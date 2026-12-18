@@ -16,9 +16,6 @@
     "usage",
     "local-first"
   ],
-  "network": {
-    "hosts": []
-  },
   "userConfig": {
     "data_directory": {
       "type": "directory",
