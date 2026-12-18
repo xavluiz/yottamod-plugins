@@ -1,0 +1,50 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "yottamod",
+  "version": "0.6.0",
+  "description": "YottaMod: Your AI. Under control. See AI spend, plan limits and project history from Codex, kept on your computer.",
+  "author": {
+    "name": "xavluiz"
+  },
+  "repository": "https://github.com/xavluiz/yottamod",
+  "keywords": [
+    "developer-intelligence",
+    "local-first",
+    "project-memory"
+  ],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "YottaMod",
+        "shortDescription": "Local AI spending, models and project intelligence",
+        "longDescription": "Ask Codex about your AI spend, plan limits and projects without leaving the chat. YottaMod keeps a local record of the projects you enroll and answers from it: $yottamod usage shows today's tokens and agent time, $yottamod spend gives the month so far, a month-end forecast, cache hit rate and spend per commit, and $yottamod weekly sums up the week's work, verified outcomes and unfinished tasks. Everything stays on your computer. Collection is opt-in per project, prompts, commands and source are never saved, and no YottaMod account is needed. The editor sidebars, this plugin and the CLI are free; the YottaMod Mac app adds the full dashboard and Chat.",
+        "developerName": "xavluiz",
+        "category": "Productivity",
+        "websiteURL": "https://yottamod.com/",
+        "privacyPolicyURL": "https://yottamod.com/privacy/",
+        "termsOfServiceURL": "https://yottamod.com/terms/",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "$yottamod usage",
+          "$yottamod spend",
+          "$yottamod weekly"
+        ],
+        "logo": "./assets/monogram.svg",
+        "logoDark": "./assets/monogram.svg",
+        "composerIcon": "./assets/icon-128.png",
+        "brandColor": "#6349ec",
+        "screenshots": [
+          "./assets/screens/codex.png",
+          "./assets/screens/overview.png",
+          "./assets/screens/models.png",
+          "./assets/screens/authorship.png",
+          "./assets/screens/spend.png"
+        ]
+      }
+    }
+  }
+}

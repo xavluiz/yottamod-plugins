@@ -1,0 +1,4 @@
+interface:
+  display_name: "YottaMod"
+  short_description: "Your AI usage and spend, by agent and model"
+  default_prompt: "$yottamod usage"

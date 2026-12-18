@@ -1,0 +1,20 @@
+{
+  "name": "yottamod",
+  "interface": {
+    "displayName": "YottaMod"
+  },
+  "plugins": [
+    {
+      "name": "yottamod",
+      "source": {
+        "source": "local",
+        "path": "./codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

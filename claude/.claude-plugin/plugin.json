@@ -1,0 +1,46 @@
+{
+  "name": "yottamod",
+  "displayName": "YottaMod",
+  "version": "0.6.0",
+  "description": "Your AI. Under control. Ask Claude about AI spend, usage, verified outcomes and unfinished work in one enrolled YottaMod project, read from your local data.",
+  "author": {
+    "name": "YottaMod",
+    "url": "https://yottamod.com/"
+  },
+  "homepage": "https://yottamod.com/",
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "./.claude-plugin/icon.png",
+  "keywords": [
+    "ai",
+    "spend",
+    "usage",
+    "local-first"
+  ],
+  "network": {
+    "hosts": []
+  },
+  "userConfig": {
+    "data_directory": {
+      "type": "directory",
+      "title": "YottaMod data directory",
+      "description": "The existing YottaMod application data directory containing ledger.sqlite.",
+      "required": true
+    },
+    "project_id": {
+      "type": "string",
+      "title": "Enrolled project UUID",
+      "description": "The UUID of the one enrolled project you want Claude to read.",
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "yottamod": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/server.mjs",
+        "${user_config.data_directory}",
+        "${user_config.project_id}"
+      ]
+    }
+  }
+}

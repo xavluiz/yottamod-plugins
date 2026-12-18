@@ -1,0 +1,25 @@
+YottaMod free components license
+
+Copyright (c) 2026 YottaMod. All rights reserved.
+
+This license covers the YottaMod extension for VS Code and compatible editors,
+the YottaMod plugins for Codex and Claude, and the YottaMod command line tool
+("the Software").
+
+You may download, install and use the Software free of charge, for personal or
+commercial work, on any number of your own computers.
+
+You may not sell, sublicense, modify, or redistribute the Software or any part
+of it, except as the law allows, and you may not remove these notices. Third-
+party components keep their own licenses, listed in THIRD_PARTY_NOTICES.txt.
+
+Your use of the Software is also governed by the YottaMod Terms of Service at
+https://yottamod.com/terms/ and the Privacy Policy at
+https://yottamod.com/privacy/.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. TO THE EXTENT THE LAW
+ALLOWS, IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH
+THE SOFTWARE OR ITS USE.

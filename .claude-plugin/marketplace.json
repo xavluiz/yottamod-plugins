@@ -1,0 +1,16 @@
+{
+  "name": "yottamod",
+  "description": "YottaMod plugins: local AI spend, usage and project history.",
+  "owner": {
+    "name": "YottaMod",
+    "url": "https://yottamod.com/"
+  },
+  "plugins": [
+    {
+      "name": "yottamod",
+      "source": "./claude",
+      "description": "Your AI. Under control. Ask Claude about AI spend, usage, verified outcomes and unfinished work in one enrolled YottaMod project, read from your local data.",
+      "version": "0.6.0"
+    }
+  ]
+}
