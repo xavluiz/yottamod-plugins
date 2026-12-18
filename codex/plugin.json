@@ -4,9 +4,10 @@
   "version": "0.6.0",
   "description": "YottaMod: Your AI. Under control. See AI spend, plan limits and project history from Codex, kept on your computer.",
   "author": {
-    "name": "xavluiz"
+    "name": "YottaMod",
+    "url": "https://yottamod.com/"
   },
-  "repository": "https://github.com/xavluiz/yottamod",
+  "repository": "https://github.com/xavluiz/yottamod-plugins",
   "keywords": [
     "developer-intelligence",
     "local-first",
@@ -19,7 +20,7 @@
         "displayName": "YottaMod",
         "shortDescription": "Local AI spending, models and project intelligence",
         "longDescription": "Ask Codex about your AI spend, plan limits and projects without leaving the chat. YottaMod keeps a local record of the projects you enroll and answers from it: $yottamod usage shows today's tokens and agent time, $yottamod spend gives the month so far, a month-end forecast, cache hit rate and spend per commit, and $yottamod weekly sums up the week's work, verified outcomes and unfinished tasks. Everything stays on your computer. Collection is opt-in per project, prompts, commands and source are never saved, and no YottaMod account is needed. The editor sidebars, this plugin and the CLI are free; the YottaMod Mac app adds the full dashboard and Chat.",
-        "developerName": "xavluiz",
+        "developerName": "YottaMod",
         "category": "Productivity",
         "websiteURL": "https://yottamod.com/",
         "privacyPolicyURL": "https://yottamod.com/privacy/",
