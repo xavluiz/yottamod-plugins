@@ -39688,7 +39688,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.7";
+      integrationVersion = "0.6.8";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -41887,7 +41887,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.7" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.8" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -64668,7 +64668,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.7";
+var appVersion = "0.6.8";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var day = 864e5;
@@ -78022,7 +78022,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.7" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.8" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -88832,7 +88832,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.7", previewUntil = null) {
+  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.8", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys2;
@@ -92803,7 +92803,7 @@ var timeEditorSetupHtml = `
     <div class="connect-dialog-heading"><h2 id="editor-setup-title">Track editor time</h2></div>
     <form method="dialog"><button class="dialog-dismiss" aria-label="Close">${dialogDismissIcon}</button></form>
   </header>
-  <p class="muted">Editor time comes from the YottaMod extension. Nothing is tracked until you click <b>Track projects</b> in its sidebar.</p>
+  <p class="muted">Editor time comes from the YottaMod extension. Nothing is tracked until you click <b>Manage</b> in its sidebar.</p>
   <div id="editor-setup-install" class="editor-setup-actions">
     <a class="button-link primary icon-label" href="vscode:extension/yottamod.yottamod">${actionIcon("add")}<span>Install in VS Code</span></a>
     <button type="button" id="editor-setup-save" class="icon-label" hidden>${actionIcon("download")}<span>Save for Cursor</span></button>
@@ -92811,7 +92811,7 @@ var timeEditorSetupHtml = `
   <div id="editor-setup-open" class="editor-setup-actions" hidden>
     <a class="button-link primary icon-label" href="vscode:">${actionIcon("link")}<span>Open VS Code</span></a>
   </div>
-  <p class="muted">Then open your project and click <b>Track projects</b> in the YottaMod sidebar.</p>
+  <p class="muted">Then open your project and click <b>Manage</b> in the YottaMod sidebar.</p>
   <p id="editor-setup-feedback" role="status" class="muted"></p>
   <form method="dialog" class="dialog-actions"><button class="primary icon-label">${actionIcon("check")}<span>Done</span></button></form>
 </dialog>`;
@@ -95043,6 +95043,9 @@ html[data-palette=christmas] main>header,html[data-palette=christmas] aside>.bra
 .sidebar-scene>svg{display:block;width:100%;height:auto}
 html:is([data-palette=evergreen],[data-palette=graphite]) #chat-sidebar{position:relative;isolation:isolate}
 html[data-palette=evergreen] .scene-evergreen,html[data-palette=graphite] .scene-graphite{display:block}
+/* Evergreen's spend card takes the trees' green: in the theme's red it read as a major error (Xavier, Dec 18 2026). */
+html[data-palette=evergreen]:not([data-theme=dark]) .spend-hero{--accent:#286c45;--accent-soft:#e4f1e9}
+html[data-palette=evergreen][data-theme=dark] .spend-hero{--accent:#5cc28a;--accent-soft:#1b3527}
 .scene-evergreen{color:#2f7a4f;opacity:.16}html[data-theme=dark] .scene-evergreen{color:#5cc28a;opacity:.14}
 .scene-graphite{color:#4a586c}html[data-theme=dark] .scene-graphite{color:#c3cbd6}
 .ym-city{opacity:.14}html[data-theme=dark] .ym-city{opacity:.1}
@@ -114469,7 +114472,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes7(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.7", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.8", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
