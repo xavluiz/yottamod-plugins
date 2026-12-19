@@ -19951,7 +19951,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.18", previewUntil = null) {
+  constructor(secure = new KeychainLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.19", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -24199,7 +24199,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.18" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.19" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
@@ -24207,7 +24207,14 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } catch (error62) {
     if (!["ENOENT", "ECONNREFUSED"].includes(error62.code ?? "")) throw error62;
   }
-  const child = spawn(process.execPath, [runtime, canonical], { detached: true, stdio: "ignore", env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR } });
+  const child = spawn(process.execPath, [runtime, canonical], { detached: true, stdio: "ignore", env: {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    TMPDIR: process.env.TMPDIR,
+    // Inside VS Code's own runtime the helper is Electron; without this the dashboard would open a new editor window (Dec 19 2026).
+    ...process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}
+  } });
   let failure2;
   child.on("error", (error62) => {
     failure2 = error62;
@@ -25161,7 +25168,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.18";
+  integrationVersion = "0.6.19";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25431,7 +25438,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync7, writeFileSync as writeFileSync2, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname2 } from "node:path";
-var help = `YottaMod 0.6.18 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.19 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25627,7 +25634,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.18", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.19", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
