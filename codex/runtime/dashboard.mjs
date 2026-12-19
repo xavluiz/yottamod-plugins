@@ -39688,7 +39688,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.8";
+      integrationVersion = "0.6.9";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -41887,7 +41887,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.8" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.9" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -64668,7 +64668,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.8";
+var appVersion = "0.6.9";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var day = 864e5;
@@ -78022,7 +78022,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.8" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.9" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -88832,7 +88832,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.8", previewUntil = null) {
+  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.9", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys2;
@@ -107822,9 +107822,12 @@ ${pricingHtml}
 <h2>Appearance</h2>
 ${themeModeHtml}
 ${themeColorsHtml}
-<label class="setting-toggle"><span>Show Daily in the sidebar</span><input id="daily-shown" class="preference-switch" type="checkbox" role="switch"><small>Schedule, Briefing and Gigs, including email applications to job posts.</small></label>
-<p id="daily-shown-status" class="muted" role="status" hidden></p>
 <p class="muted">Saved on this Mac.</p>
+</article>
+<article id="sidebar-settings" data-settings-panel="appearance" class="settings-panel" hidden>
+<h2>Sidebar</h2>
+<label class="setting-toggle"><span>Show Daily</span><input id="daily-shown" class="preference-switch" type="checkbox" role="switch"><small>Schedule, Briefing and Gigs, including email applications to job posts.</small></label>
+<p id="daily-shown-status" class="muted" role="status" hidden></p>
 </article>
 ${pulseSettingsHtml}
 ${remoteHtml}
@@ -108274,6 +108277,7 @@ ${pricingCss}
 .setting-toggle>span:first-child{color:var(--ink);font-weight:600}
 .setting-toggle:has(+ .setting-action:not([hidden]), + [hidden] + .setting-action:not([hidden])){border-bottom:0}
 .setting-toggle>.preference-switch{grid-column:2;grid-row:1 / span 2}
+#sidebar-settings .setting-toggle{border-bottom:0;padding:0}
 input.preference-switch{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:flex-start;flex:none;width:44px;height:26px;margin:0;padding:3px;border:1px solid var(--muted);border-radius:99px;background:var(--surface);cursor:pointer}
 input.preference-switch::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--muted)}
 input.preference-switch:checked{justify-content:flex-end;background:var(--accent);border-color:var(--accent)}
@@ -114472,7 +114476,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes7(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.8", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.9", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
