@@ -26,7 +26,7 @@ What leaves the Mac, and only when you use the feature:
   CA certificate, certificate and key files, reads them when connecting and never
   copies them. SSH may add the server's host key to `~/.ssh/known_hosts` the first
   time, as `ssh` itself does.
-- **Update check** and **public model pricing updates** run once a day by default.
+- **Update check** runs about once an hour while the app is open, and **public model pricing updates** once a day, by default.
   They send no activity, credentials or account details, and both can be turned off
   (see below).
 - **Send Feedback** opens yottamod.com/feedback only when you choose it, passing the
@@ -79,7 +79,7 @@ names, branch names, tool names, model/session ids and development history.
 
 ## Update check
 
-The Mac app asks `https://yottamod.com/version.json` at most once a day whether a
+The Mac app asks `https://yottamod.com/version.json` about once an hour while the app is open whether a
 newer version is published. The request carries no identifier, project or usage
 data; like any web request it reaches the site from your network address. Builds
 that carry a release key ask for the signed `https://yottamod.com/release.json`
@@ -448,6 +448,13 @@ credential and original signed entitlement are stored in macOS Keychain, not the
 activity database, process arguments, URLs or telemetry. Opening the app does not
 start a trial. Expiration preserves history, exports and privacy controls.
 
+When a trial starts, the installed app tells api.yottamod.com once. It sends the random
+license device id and the trial's start time, nothing else. The server keeps a hash of the
+id and the two dates (started, reported), so YottaMod can count trials and how many of them
+lead to a purchase (an activated Mac has the same id). The trial runs on the Mac and never
+waits for this: offline, the app tries again later, and once it is recorded it never sends it
+again. A trial already running when the app is updated is reported once too.
+
 The production licensing provider is not connected in this preview. No guessed
 activation endpoint is contacted. Once the authoritative contract and trusted
 public keys are integrated and separately approved for use, explicit activation
@@ -455,10 +462,17 @@ may send only the minimum opaque license/activation credential, product, random
 installation identifier and app/contract version. It must never send project names
 or paths, repository data, development activity, sessions, source, AI usage,
 spending, project memory or local analytics. There is no required app account, mandatory
-subscription, hosted development database or continuous online license check.
+subscription or hosted development database.
 A valid subscription entitlement works offline through its paid period (older
 perpetual preview entitlements keep working for their entitled major version);
 new server revocations cannot be learned while offline.
+
+An activated Mac checks its license with api.yottamod.com about once an hour, when you choose Re-check license, and when your signed-in account no longer lists this Mac, while the app is
+open and online. It sends the same two things as Re-check license: the saved license and the
+random device id. This is how a renewal, a refund or releasing a Mac from your account reaches
+that Mac. The license ends early only when the server says it was refunded or disputed, or that
+this Mac was released. Offline, or if the check fails for any other reason, it keeps working
+through its paid period. A Mac on a trial is never checked.
 
 ## Optional public model pricing updates
 

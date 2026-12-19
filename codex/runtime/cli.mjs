@@ -19929,6 +19929,8 @@ function licensingMessage(error62) {
     link_used: "This link was used on another Mac. Recover your purchase for a new link.",
     device_limit_reached: "Both Mac activations are in use. Manage your license to release a slot.",
     entitlement_expired: "Your trial ended. Activate a purchased license to continue.",
+    license_revoked: "This purchase was refunded or disputed, so its license ended on every Mac. Your projects and history are still here.",
+    activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this Mac to use it again. Your projects and history are still here.",
     subscription_expired: "Your paid subscription period ended. Renew, then refresh your license to continue.",
     version_not_entitled: "This license covers a different major version.",
     rate_limit_exceeded: "Too many requests. Wait before trying again.",
@@ -19949,7 +19951,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.9", previewUntil = null) {
+  constructor(secure = new KeychainLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.18", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20180,6 +20182,8 @@ var schema = external_exports.object({
   entitlement: savedToken.optional(),
   localTrialStartedAt: external_exports.number().int().nonnegative().optional(),
   retryAt: external_exports.number().optional(),
+  /** Why the server ended this Mac's license; a new activation clears it. */
+  ended: external_exports.enum(["refunded", "released"]).optional(),
   previous: external_exports.object({
     trial: savedToken.optional(),
     entitlement: savedToken.optional()
@@ -20295,8 +20299,9 @@ var YottaModLicenseService = class {
     });
     try {
       const s = this.read();
+      const ended = !s?.entitlement && s?.ended ? result(s.ended, false, licensingMessage(new LicensingError(s.ended === "refunded" ? "license_revoked" : "activation_required"))) : void 0;
       if (!s || !(s.entitlement ?? s.trial ?? s.localTrialStartedAt))
-        return result(
+        return ended ?? result(
           "not_started",
           false,
           `Start a ${trialDays}-day trial or open your purchase activation email.`
@@ -20317,7 +20322,7 @@ var YottaModLicenseService = class {
       if (!s.entitlement && s.localTrialStartedAt !== void 0) {
         seen();
         const ends = s.localTrialStartedAt + trialLengthMs(s.localTrialStartedAt), days = Math.max(0, Math.ceil((ends - now) / 864e5)), dates = { trialStartedAt: s.localTrialStartedAt, trialEndsAt: ends };
-        return days ? { ...result("trial", true, "Free trial: " + days + " day(s) remaining.", days), ...dates } : { ...result("expired", false, "Your trial ended. Buy a license to keep using the dashboard. Export and privacy controls remain available.", 0), ...dates };
+        return days ? { ...result("trial", true, "Free trial: " + days + " day(s) remaining.", days), ...dates } : ended ?? { ...result("expired", false, "Your trial ended. Buy a license to keep using the dashboard. Export and privacy controls remain available.", 0), ...dates };
       }
       seen();
       const c = this.claims(s.entitlement ?? s.trial, s, now);
@@ -20471,6 +20476,26 @@ var YottaModLicenseService = class {
     });
     return this.status(now);
   }
+  /**
+   * Tells the licensing server when this Mac's trial started, so YottaMod can count trials (Xavier, Dec 18 2026).
+   * Sends only the random license device id and the start time. The trial never waits for it or depends on it.
+   * It doesn't use request(): a refusal there would also pause activating a license.
+   */
+  async reportTrial() {
+    const s = this.read();
+    if (this.config.environment !== "production" || s?.localTrialStartedAt === void 0) return false;
+    const response = await this.transport(this.config.apiBase + "/trial-started", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId: s.deviceId, startedAt: Math.floor(s.localTrialStartedAt / 1e3) }),
+      signal: AbortSignal.timeout(5e3),
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store"
+    });
+    await response.body?.cancel();
+    return response.ok || response.status === 422;
+  }
   async activate(_key) {
     throw new LicensingError("email_link_required");
   }
@@ -20488,7 +20513,7 @@ var YottaModLicenseService = class {
     this.update((c) => {
       if (c.deviceId !== s.deviceId || c.entitlement !== s.entitlement)
         throw Error("Activation changed");
-      return { ...c, entitlement: v.token, keys: v.keys };
+      return { ...c, entitlement: v.token, keys: v.keys, ended: void 0 };
     });
     return this.status(now);
   }
@@ -20504,8 +20529,9 @@ var YottaModLicenseService = class {
       license: s.entitlement,
       deviceId: s.deviceId
     }).catch((error62) => {
-      if (error62 instanceof LicensingError && error62.code === "license_revoked")
-        this.update((current) => current.entitlement === s.entitlement ? { ...current, entitlement: void 0 } : current);
+      const code = error62 instanceof LicensingError ? error62.code : void 0, ended = code === "license_revoked" ? "refunded" : code === "activation_required" ? "released" : void 0;
+      if (ended)
+        this.update((current) => current.entitlement === s.entitlement ? { ...current, entitlement: void 0, ended } : current);
       throw error62;
     }), v = await this.verified(data, s, now);
     if (v.claims.kind !== prior.kind || prior.kind === "subscription" && v.claims.expiresAt < prior.expiresAt || v.claims.licenseId !== prior.licenseId || v.claims.activationId !== prior.activationId || v.claims.issuedAt < prior.issuedAt)
@@ -20515,6 +20541,23 @@ var YottaModLicenseService = class {
       return { ...c, entitlement: v.token, keys: v.keys };
     });
     return this.status(now);
+  }
+  /**
+   * The hourly license check (Xavier, Dec 19 2026): asks the server about a saved license it last confirmed about an hour
+   * ago, so a renewal, a refund or a release reaches this Mac by itself. Only the server saying the license was refunded
+   * or this Mac released ends it; being offline, or any other failure, changes nothing. True when the server answered.
+   */
+  async hourlyCheck(now = Date.now()) {
+    const s = this.read();
+    if (!s?.entitlement || s.entitlement === s.previous?.entitlement) return false;
+    const { issuedAt } = this.claims(s.entitlement, s, now, true);
+    if (now - issuedAt * 1e3 < 55 * 6e4) return false;
+    try {
+      await this.validate(now);
+      return true;
+    } catch (error62) {
+      return error62 instanceof LicensingError && error62.code !== "service_unavailable";
+    }
   }
   async deactivate() {
     const s = this.current(), claims = this.claims(s.entitlement, s, Date.now(), true), r = await this.request("/deactivate", {
@@ -21080,12 +21123,14 @@ var sourceIds = [
   "openrouter",
   "cursor"
 ];
+var bundledSourceIds = ["aws"];
+var entrySourceIds = [...sourceIds, ...bundledSourceIds];
 var catalogEntrySchema = external_exports.object({
   provider: external_exports.string().regex(/^[a-z0-9_-]{1,40}$/),
   model: identifier,
   aliases: external_exports.array(identifier).max(20),
   name: external_exports.string().min(1).max(160).regex(/^[^\x00-\x1f<>]+$/),
-  sourceId: external_exports.enum(sourceIds),
+  sourceId: external_exports.enum(entrySourceIds),
   source: external_exports.url().refine((v) => {
     const u = new URL(v);
     return u.protocol === "https:" && !u.username && !u.password && !u.search;
@@ -21132,6 +21177,51 @@ var band = (input2, cached2, output2, extra = {}) => ({
   cacheWrites: [],
   ...extra
 });
+
+// packages/core/bedrock-pricing.ts
+var bedrockCatalogProvider = "bedrock_converse";
+var bedrockVendors = "amazon|anthropic|openai|meta|mistral|deepseek|qwen|cohere|ai21|google|minimax|moonshotai|zai|writer|nvidia";
+var bedrockId = new RegExp(
+  "^(?:(?:global|us|us-gov|eu|apac|jp|au|ca)\\.)?(?:" + bedrockVendors + ")\\.[a-z0-9]"
+);
+function bedrockCatalogModel(model) {
+  const id = model.replace(/^bedrock(?:_converse)?\//, "");
+  return bedrockId.test(id) ? id : null;
+}
+var reviewedAt2 = "2026-12-19T00:00:00.000Z";
+var ergoCard = "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html";
+function ergo(model, route, input2, cached2, output2, write) {
+  const rates = ["standard", "flex", "batch"].map(
+    (mode) => band(input2, cached2, output2, {
+      mode,
+      cacheWrites: [{ ttl: "30m", price: write }]
+    })
+  );
+  return catalogEntrySchema.parse({
+    provider: bedrockCatalogProvider,
+    model,
+    aliases: [],
+    name: "Amazon Ergo 1.0 (" + route + ")",
+    sourceId: "aws",
+    source: ergoCard,
+    retrievedAt: reviewedAt2,
+    effectiveFrom: null,
+    effectiveUntil: null,
+    verification: "official",
+    rates,
+    contextTokens: 1e6,
+    modalities: ["text"],
+    reasoning: true,
+    reasoningBilling: "included_in_output",
+    availability: "listed",
+    deprecationDate: null,
+    note: "Amazon Bedrock " + route + " inference profile, from the Amazon Ergo 1.0 model card. Snapshot date is not an effective price date."
+  });
+}
+var bedrockModels = [
+  ergo("global.amazon.ergo-1.0", "Global", 1, 0.03, 3, 1.25),
+  ergo("us.amazon.ergo-1.0", "US Geo", 1.1, 0.033, 3.3, 1.375)
+];
 
 // packages/core/pricing-catalog.ts
 var retainedSource = (id) => sourceIds.includes(id);
@@ -21182,7 +21272,7 @@ var initialPricingSnapshot = {
       deprecationDate: null,
       note: m.pricingNote + " Snapshot date is not an effective price date."
     })
-  )
+  ).concat(bedrockModels)
 };
 var snapshotCache = /* @__PURE__ */ new WeakMap();
 var currentModelCache = /* @__PURE__ */ new WeakMap();
@@ -21522,7 +21612,8 @@ var PricingCatalog = class {
         note: missingFromLatest ? "Absent from the latest source listing; historical snapshot retained. This does not establish deprecation." : selected.model.note,
         id: catalogId(selected.model),
         snapshotId: selected.snapshotId,
-        stale: missingFromLatest || Date.now() - Date.parse(
+        // Bundled-only sources (the Bedrock model cards) are reviewed by hand, never fetched.
+        stale: missingFromLatest || sourceIds.includes(selected.model.sourceId) && Date.now() - Date.parse(
           freshness.get(selected.model.sourceId) ?? selected.model.retrievedAt
         ) > 3 * day2,
         conflictingSources: conflicts
@@ -21867,7 +21958,8 @@ function buildEstimator(snapshots) {
   return (usage) => {
     const time3 = Date.parse(usage.timestamp);
     if (!Number.isFinite(time3)) throw Error("Invalid usage timestamp");
-    const matches = groups.get(usage.provider + "/" + usage.model) ?? [];
+    const bedrock = bedrockCatalogModel(usage.model);
+    const matches = groups.get(usage.provider + "/" + usage.model) ?? (bedrock ? groups.get(bedrockCatalogProvider + "/" + bedrock) : void 0) ?? [];
     if (new Set(matches.map((r) => r.model.model)).size !== 1) return null;
     const inRange = matches.filter(
       (r) => (r.model.effectiveFrom === null || Date.parse(r.model.effectiveFrom) <= time3) && (r.model.effectiveUntil === null || time3 < Date.parse(r.model.effectiveUntil))
@@ -22033,7 +22125,7 @@ var spendingConfigSchema = external_exports.object({
   ).max(100),
   preferences: external_exports.object({
     appearance: external_exports.enum(["system", "light", "dark"]).default("system"),
-    palette: external_exports.enum(["default", "ocean", "forest", "rose", "graphite", "evergreen", "christmas", "hanukkah", "seasonal"]).default("default"),
+    palette: external_exports.enum(["default", "classic", "ocean", "forest", "rose", "graphite", "evergreen", "christmas", "hanukkah", "seasonal"]).default("default"),
     preferredProviders: external_exports.array(provider).max(30),
     excludedModels: external_exports.array(identifier3).max(100),
     prioritize: external_exports.enum(["economy", "capability", "subscription"])
@@ -24107,7 +24199,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.9" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.18" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
@@ -25069,7 +25161,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.9";
+  integrationVersion = "0.6.18";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25339,7 +25431,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync7, writeFileSync as writeFileSync2, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname2 } from "node:path";
-var help = `YottaMod 0.6.9 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.18 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25535,7 +25627,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.9", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.18", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
