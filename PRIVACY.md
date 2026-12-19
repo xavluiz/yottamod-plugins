@@ -433,8 +433,11 @@ requests remain scoped to an enrolled project and carry no external telemetry.
 Optional macOS notifications use the local UserNotifications framework after
 normal OS permission review and the existing destination/quiet-hour preferences.
 The application can inspect only its own delivered-notification list to report
-local delivery status. Opening or uninstalling the app never grants collection,
-creates a new history store or deletes existing activity. The bundled runtime
+local delivery status. Opening or uninstalling the app never grants collection
+or deletes existing activity. On first launch the app creates its private local
+database and one private starter project, "General", in a folder of its own
+beside the data folder, so the dashboard and Chat open right away; that folder
+holds no code and nothing is collected until the user chooses a folder to track. The bundled runtime
 requires no cloud account, API key or website connection.
 
 ## Trial and commercial licensing

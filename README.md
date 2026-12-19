@@ -15,7 +15,8 @@ YottaMod command line, editor extension or Mac app creates.
 /plugin install yottamod@yottamod
 ```
 
-Claude Code asks for your YottaMod data directory and the project to read.
+Start Claude Code in a project YottaMod tracks, then try `/yottamod:spend`. There is nothing
+to configure.
 
 ## Codex
 
@@ -32,4 +33,4 @@ Free to use under the [YottaMod free components license](LICENSE). See
 [PRIVACY.md](PRIVACY.md) and [yottamod.com/privacy](https://yottamod.com/privacy/).
 Support: [yottamod.com/support](https://yottamod.com/support/).
 
-This repository is generated from YottaMod's private source for version 0.6.0.
+This repository is generated from YottaMod's private source for version 0.6.7.

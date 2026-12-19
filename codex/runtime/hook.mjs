@@ -20462,8 +20462,15 @@ var LedgerStore = class {
   enroll(path, name) {
     return coordinated(this.dataDir, () => this.enrollCoordinated(path, name));
   }
-  enrollCoordinated(path, name) {
-    const root = gitRoot(path);
+  /** For a folder YottaMod made and gave its own empty repository: enrolls it without running Git, which on a Mac
+   * without developer tools would open Apple's installer on the app's first launch. */
+  enrollOwnRepository(root, name) {
+    const canonical = realpathSync2(root);
+    if (!existsSync6(join6(canonical, ".git", "HEAD"))) throw new Error("Only a folder with its own repository can be enrolled this way");
+    return coordinated(this.dataDir, () => this.enrollCoordinated(canonical, name, canonical));
+  }
+  enrollCoordinated(path, name, knownRoot) {
+    const root = knownRoot ?? gitRoot(path);
     if (within(this.dataDir, root)) throw new Error("Activity data must stay outside enrolled repositories");
     const old = this.db.prepare("SELECT * FROM projects WHERE root = ?").get(root);
     if (old) return old;
@@ -20959,7 +20966,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.0";
+  integrationVersion = "0.6.7";
   capabilities = {
     sessions: "supported",
     tools: "supported",

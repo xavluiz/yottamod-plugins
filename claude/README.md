@@ -18,10 +18,9 @@ Install in Claude Code:
 - `/yottamod:weekly`: this week's review, Monday through now.
 
 Read activity, reported usage, project decisions, verified outcomes, and open
-work for one enrolled YottaMod project. Configure the connector with the
-existing YottaMod data directory and the UUID of the project you want Claude
-to read. Use `/yottamod:briefing` in a local Claude Code or Cowork session with
-access to that directory.
+work for one enrolled YottaMod project. In Claude Code there is nothing to configure:
+it reads the tracked project you opened. The Claude Desktop extension asks for
+the YottaMod data directory and the project UUID.
 
 The server runs on Node 24 or 26 and opens YottaMod's SQLite database read-only.
 This private plugin contains no collection hooks. MCP results you request can

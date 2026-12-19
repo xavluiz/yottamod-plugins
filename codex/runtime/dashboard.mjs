@@ -21286,8 +21286,15 @@ var init_storage = __esm({
       enroll(path2, name) {
         return coordinated(this.dataDir, () => this.enrollCoordinated(path2, name));
       }
-      enrollCoordinated(path2, name) {
-        const root2 = gitRoot(path2);
+      /** For a folder YottaMod made and gave its own empty repository: enrolls it without running Git, which on a Mac
+       * without developer tools would open Apple's installer on the app's first launch. */
+      enrollOwnRepository(root2, name) {
+        const canonical = realpathSync2(root2);
+        if (!existsSync5(join6(canonical, ".git", "HEAD"))) throw new Error("Only a folder with its own repository can be enrolled this way");
+        return coordinated(this.dataDir, () => this.enrollCoordinated(canonical, name, canonical));
+      }
+      enrollCoordinated(path2, name, knownRoot) {
+        const root2 = knownRoot ?? gitRoot(path2);
         if (within(this.dataDir, root2)) throw new Error("Activity data must stay outside enrolled repositories");
         const old = this.db.prepare("SELECT * FROM projects WHERE root = ?").get(root2);
         if (old) return old;
@@ -39681,7 +39688,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.0";
+      integrationVersion = "0.6.7";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -41880,7 +41887,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.0" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.7" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -64661,7 +64668,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.0";
+var appVersion = "0.6.7";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var day = 864e5;
@@ -75289,14 +75296,22 @@ Files the person added for context are in the \`context\` folder. Read them when
 `, { mode: 384 });
   }
 }
-function createChatOnlyProject(store, input3) {
+function emptyRepository(root2) {
+  const git2 = join8(root2, ".git");
+  for (const dir of ["objects/info", "objects/pack", "refs/heads", "refs/tags", "info"]) mkdirSync3(join8(git2, dir), { recursive: true, mode: 448 });
+  writeFileSync2(join8(git2, "HEAD"), "ref: refs/heads/main\n", { mode: 384 });
+  writeFileSync2(join8(git2, "config"), "[core]\n	repositoryformatversion = 0\n	filemode = true\n	bare = false\n	logallrefupdates = true\n	ignorecase = true\n	precomposeunicode = true\n", { mode: 384 });
+  writeFileSync2(join8(git2, "description"), "Unnamed repository; edit this file 'description' to name the repository.\n", { mode: 384 });
+}
+function createChatOnlyProject(store, input3, { withoutGit = false } = {}) {
   const parent = chatProjectsFolder(store);
   mkdirSync3(parent, { recursive: true, mode: 448 });
   const root2 = join8(parent, randomUUID4());
   mkdirSync3(join8(root2, "context"), { recursive: true, mode: 448 });
-  execFileSync2("git", ["init", "-q", root2], { stdio: "ignore", timeout: 5e3 });
+  if (withoutGit) emptyRepository(root2);
+  else execFileSync2("git", ["init", "-q", root2], { stdio: "ignore", timeout: 5e3 });
   writeInstructions(root2, input3.name, input3.instructions);
-  const project = store.enroll(root2, input3.name);
+  const project = withoutGit ? store.enrollOwnRepository(root2, input3.name) : store.enroll(root2, input3.name);
   save(store, { ...all(store), [project.id]: { instructions: input3.instructions.trim() } });
   return project;
 }
@@ -78007,7 +78022,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.0" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.7" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -88817,7 +88832,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.0", previewUntil = null) {
+  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.7", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys2;
@@ -92788,20 +92803,22 @@ var timeEditorSetupHtml = `
     <div class="connect-dialog-heading"><h2 id="editor-setup-title">Track editor time</h2></div>
     <form method="dialog"><button class="dialog-dismiss" aria-label="Close">${dialogDismissIcon}</button></form>
   </header>
-  <p class="muted">Editor time comes from the YottaMod extension in VS Code or Cursor. It only tracks projects you turn on there.</p>
-  <ol class="cursor-setup-steps">
-    <li id="editor-setup-install"><strong>Install the YottaMod extension</strong>
-      <p id="editor-setup-package-hint">Use your YottaMod VSIX file.</p>
-      <button type="button" id="editor-setup-save" hidden>Save extension file</button>
-      <p>In VS Code or Cursor, open the Command Palette with <kbd>\u2318\u21E7P</kbd>, choose <b>Extensions: Install from VSIX\u2026</b> and select the file.</p></li>
-    <li><strong>Open your project</strong><p>Open the project's Git folder in VS Code or Cursor as a trusted local folder.</p></li>
-    <li><strong>Turn on editor tracking</strong><p>In the YottaMod sidebar, choose the circled + button at the top (<b>Enable editor tracking for current folder</b>), or run <b>YottaMod: Enable Selected Workspace Folder</b> from the Command Palette. Then choose <b>Enable selected folder</b>. Turn it on once for each project.</p></li>
-    <li><strong>Edit as usual</strong><p>Time counts while the editor window is focused, up to two minutes after your last keypress or click. It shows here within a minute.</p></li>
-  </ol>
+  <p class="muted">Editor time comes from the YottaMod extension. Nothing is tracked until you click <b>Track projects</b> in its sidebar.</p>
+  <div id="editor-setup-install" class="editor-setup-actions">
+    <a class="button-link primary icon-label" href="vscode:extension/yottamod.yottamod">${actionIcon("add")}<span>Install in VS Code</span></a>
+    <button type="button" id="editor-setup-save" class="icon-label" hidden>${actionIcon("download")}<span>Save for Cursor</span></button>
+  </div>
+  <div id="editor-setup-open" class="editor-setup-actions" hidden>
+    <a class="button-link primary icon-label" href="vscode:">${actionIcon("link")}<span>Open VS Code</span></a>
+  </div>
+  <p class="muted">Then open your project and click <b>Track projects</b> in the YottaMod sidebar.</p>
   <p id="editor-setup-feedback" role="status" class="muted"></p>
   <form method="dialog" class="dialog-actions"><button class="primary icon-label">${actionIcon("check")}<span>Done</span></button></form>
 </dialog>`;
 var timeCss = `
+.editor-setup-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.editor-setup-actions .button-link.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.editor-setup-actions[hidden],.editor-setup-actions [hidden]{display:none}
 #time{display:grid;gap:18px}
 #time>article,.time-split>article{margin:0}
 .time-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
@@ -92914,22 +92931,20 @@ function timeMetricAction(index, gap, empty) {
 const editorSetupBridge = window.webkit?.messageHandlers?.yottamodCursorIntegration;
 function openEditorSetup() {
     const extensions = state?.editorExtensions;
-    $('editor-setup-install').hidden = Boolean(extensions && (extensions.vscode || extensions.cursor));
+    const installed = Boolean(extensions && (extensions.vscode || extensions.cursor));
+    $('editor-setup-install').hidden = installed;
+    $('editor-setup-open').hidden = !installed;
     $('editor-setup-feedback').textContent = '';
     $('editor-setup-save').hidden = true;
     $('editor-setup-dialog').showModal();
-    editorSetupBridge?.postMessage('status').then(status => {
-        $('editor-setup-save').hidden = !status.packageAvailable;
-        $('editor-setup-package-hint').textContent = status.packageAvailable
-            ? 'Save the extension file from this app.' : 'Use your YottaMod VSIX file.';
-    }).catch(() => {});
+    editorSetupBridge?.postMessage('status').then(status => { $('editor-setup-save').hidden = !status.packageAvailable; }).catch(() => {});
 }
 $('editor-setup-save').onclick = async () => {
     const button = $('editor-setup-save'), feedback = $('editor-setup-feedback');
     button.disabled = true;
     feedback.textContent = '';
     try {
-        if (await editorSetupBridge.postMessage('save-extension')) feedback.textContent = 'Extension saved. Select it in the editor’s Install from VSIX dialog.';
+        if (await editorSetupBridge.postMessage('save-extension')) feedback.textContent = 'Saved. Drag the file onto Cursor’s Extensions view to install it.';
     } catch (error) {
         feedback.textContent = error.message;
     } finally {
@@ -94363,7 +94378,7 @@ var pulseSettingsHtml = `
 <label><input type="radio" name="pulse-menu-bar" value="today"><span>Today\u2019s spend</span></label>
 <label><input type="radio" name="pulse-menu-bar" value="month"><span>This month\u2019s spend</span></label>
 <label><input type="radio" name="pulse-menu-bar" value="off"><span>Don\u2019t show</span></label>
-<small id="pulse-menu-bar-note" class="pulse-choice-note">Shown beside the menu bar icon and next to Overview in the sidebar. A plan running low shows there in either case.</small>
+<small id="pulse-menu-bar-note" class="pulse-choice-note">Shown beside the menu bar icon, next to Overview in the sidebar and as this chat\u2019s cost under the message box. A plan running low still shows in the menu bar and sidebar.</small>
 </fieldset>
 <label class="setting-toggle"><span>Monday recap</span><input id="pulse-weekly" class="preference-switch" type="checkbox" role="switch"><small>A notification on Monday morning with last week\u2019s AI spend, the change from the week before and where most of it went.</small></label>
 <label class="setting-toggle"><span>Month in review</span><input id="pulse-monthly" class="preference-switch" type="checkbox" role="switch"><small>A notification on the 1st with last month\u2019s spend, and a month in review at the top of Overview for the first week.</small></label>
@@ -94496,6 +94511,7 @@ async function renderNavStat() {
     if (!stat || !card || !button) return;
     let data = null;
     try { data = await loadPulse(); } catch {}
+    if (typeof renderChatCost === 'function' && typeof chatCurrent !== 'undefined') renderChatCost(chatCurrent);
     const pick = navStatPick(data);
     if (!pick) {
         stat.hidden = true;
@@ -94570,6 +94586,7 @@ async function savePulseSetting(change, input) {
         if ('monthly' in change && state?.efficiency) renderMonthRecap(state.efficiency);
         // The Mac app redraws its menu bar figure now instead of at its next minute (Dec 18 2026).
         if ('menuBar' in change) void renderNavStat();
+        if ('menuBar' in change && typeof renderChatCost === 'function' && typeof chatCurrent !== 'undefined') renderChatCost(chatCurrent);
         if ('menuBar' in change) try { void window.webkit?.messageHandlers?.yottamodMenuBar?.postMessage({})?.catch?.(() => {}); } catch {}
     } catch {
         if (input?.type === 'checkbox') input.checked = !input.checked;
@@ -94857,6 +94874,8 @@ var themeArt = {
 var christmasLights = '<svg viewBox="0 0 2400 40" preserveAspectRatio="xMinYMin slice" aria-hidden="true" focusable="false"><path d="M0 2 Q80.0 22.0 160.0 2 Q240.0 22.0 320.0 2 Q400.0 22.0 480.0 2 Q560.0 22.0 640.0 2 Q720.0 22.0 800.0 2 Q880.0 22.0 960.0 2 Q1040.0 22.0 1120.0 2 Q1200.0 22.0 1280.0 2 Q1360.0 22.0 1440.0 2 Q1520.0 22.0 1600.0 2 Q1680.0 22.0 1760.0 2 Q1840.0 22.0 1920.0 2 Q2000.0 22.0 2080.0 2 Q2160.0 22.0 2240.0 2 Q2320.0 22.0 2400.0 2" fill="none" stroke="#6d8177" stroke-width="1.6" stroke-linecap="round"/><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="40.0" cy="17.5" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="38.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="40.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="80.0" cy="20.0" r="10.5" fill="#ffd166" opacity=".16"/><rect x="78.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="80.0" cy="20.0" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="120.0" cy="17.5" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="118.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="120.0" cy="17.5" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="200.0" cy="17.5" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="198.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="200.0" cy="17.5" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="240.0" cy="20.0" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="238.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="240.0" cy="20.0" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="280.0" cy="17.5" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="278.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="280.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="360.0" cy="17.5" r="10.5" fill="#ffd166" opacity=".16"/><rect x="358.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="360.0" cy="17.5" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="400.0" cy="20.0" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="398.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="400.0" cy="20.0" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="440.0" cy="17.5" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="438.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="440.0" cy="17.5" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="520.0" cy="17.5" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="518.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="520.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="560.0" cy="20.0" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="558.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="560.0" cy="20.0" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="600.0" cy="17.5" r="10.5" fill="#ffd166" opacity=".16"/><rect x="598.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="600.0" cy="17.5" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="680.0" cy="17.5" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="678.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="680.0" cy="17.5" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="720.0" cy="20.0" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="718.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="720.0" cy="20.0" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="760.0" cy="17.5" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="758.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="760.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="840.0" cy="17.5" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="838.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="840.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="880.0" cy="20.0" r="10.5" fill="#ffd166" opacity=".16"/><rect x="878.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="880.0" cy="20.0" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="920.0" cy="17.5" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="918.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="920.0" cy="17.5" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="1000.0" cy="17.5" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="998.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1000.0" cy="17.5" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="1040.0" cy="20.0" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="1038.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1040.0" cy="20.0" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="1080.0" cy="17.5" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="1078.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1080.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="1160.0" cy="17.5" r="10.5" fill="#ffd166" opacity=".16"/><rect x="1158.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1160.0" cy="17.5" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="1200.0" cy="20.0" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="1198.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1200.0" cy="20.0" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="1240.0" cy="17.5" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="1238.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1240.0" cy="17.5" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="1320.0" cy="17.5" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="1318.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1320.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="1360.0" cy="20.0" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="1358.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1360.0" cy="20.0" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="1400.0" cy="17.5" r="10.5" fill="#ffd166" opacity=".16"/><rect x="1398.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1400.0" cy="17.5" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="1480.0" cy="17.5" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="1478.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1480.0" cy="17.5" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="1520.0" cy="20.0" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="1518.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1520.0" cy="20.0" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="1560.0" cy="17.5" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="1558.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1560.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="1640.0" cy="17.5" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="1638.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1640.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="1680.0" cy="20.0" r="10.5" fill="#ffd166" opacity=".16"/><rect x="1678.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1680.0" cy="20.0" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="1720.0" cy="17.5" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="1718.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1720.0" cy="17.5" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="1800.0" cy="17.5" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="1798.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1800.0" cy="17.5" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="1840.0" cy="20.0" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="1838.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1840.0" cy="20.0" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="1880.0" cy="17.5" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="1878.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1880.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="1960.0" cy="17.5" r="10.5" fill="#ffd166" opacity=".16"/><rect x="1958.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="1960.0" cy="17.5" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="2000.0" cy="20.0" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="1998.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2000.0" cy="20.0" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="2040.0" cy="17.5" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="2038.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2040.0" cy="17.5" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="2120.0" cy="17.5" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="2118.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2120.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="2160.0" cy="20.0" r="10.5" fill="#ff5a5f" opacity=".16"/><rect x="2158.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2160.0" cy="20.0" rx="3.6" ry="5.0" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="2200.0" cy="17.5" r="10.5" fill="#ffd166" opacity=".16"/><rect x="2198.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2200.0" cy="17.5" rx="3.6" ry="5.0" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="2280.0" cy="17.5" r="10.5" fill="#3ecf8e" opacity=".16"/><rect x="2278.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2280.0" cy="17.5" rx="3.6" ry="5.0" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="2320.0" cy="20.0" r="10.5" fill="#5aa9ff" opacity=".16"/><rect x="2318.4" y="11.0" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2320.0" cy="20.0" rx="3.6" ry="5.0" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="2360.0" cy="17.5" r="10.5" fill="#ff9f43" opacity=".16"/><rect x="2358.4" y="8.5" width="3.2" height="4" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="2360.0" cy="17.5" rx="3.6" ry="5.0" fill="#ff9f43"/></g></svg>';
 var christmasDividerLights = '<svg viewBox="0 0 480 24" preserveAspectRatio="xMinYMin slice" aria-hidden="true" focusable="false"><path d="M0 1 Q20 13 40 1 Q60 13 80 1 Q100 13 120 1 Q140 13 160 1 Q180 13 200 1 Q220 13 240 1 Q260 13 280 1 Q300 13 320 1 Q340 13 360 1 Q380 13 400 1 Q420 13 440 1 Q460 13 480 1" fill="none" stroke="#6d8177" stroke-width="1.4" stroke-linecap="round"/><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="20" cy="14.5" r="7.5" fill="#ff5a5f" opacity=".16"/><rect x="18.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="20" cy="14.5" rx="2.7" ry="3.8" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="60" cy="14.5" r="7.5" fill="#ffd166" opacity=".16"/><rect x="58.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="60" cy="14.5" rx="2.7" ry="3.8" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="100" cy="14.5" r="7.5" fill="#3ecf8e" opacity=".16"/><rect x="98.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="100" cy="14.5" rx="2.7" ry="3.8" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="140" cy="14.5" r="7.5" fill="#5aa9ff" opacity=".16"/><rect x="138.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="140" cy="14.5" rx="2.7" ry="3.8" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="180" cy="14.5" r="7.5" fill="#ff9f43" opacity=".16"/><rect x="178.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="180" cy="14.5" rx="2.7" ry="3.8" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="220" cy="14.5" r="7.5" fill="#ff5a5f" opacity=".16"/><rect x="218.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="220" cy="14.5" rx="2.7" ry="3.8" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="260" cy="14.5" r="7.5" fill="#ffd166" opacity=".16"/><rect x="258.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="260" cy="14.5" rx="2.7" ry="3.8" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-halo" cx="300" cy="14.5" r="7.5" fill="#3ecf8e" opacity=".16"/><rect x="298.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="300" cy="14.5" rx="2.7" ry="3.8" fill="#3ecf8e"/></g><g class="ym-bulb ym-b3"><circle class="ym-halo" cx="340" cy="14.5" r="7.5" fill="#5aa9ff" opacity=".16"/><rect x="338.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="340" cy="14.5" rx="2.7" ry="3.8" fill="#5aa9ff"/></g><g class="ym-bulb ym-b4"><circle class="ym-halo" cx="380" cy="14.5" r="7.5" fill="#ff9f43" opacity=".16"/><rect x="378.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="380" cy="14.5" rx="2.7" ry="3.8" fill="#ff9f43"/></g><g class="ym-bulb ym-b0"><circle class="ym-halo" cx="420" cy="14.5" r="7.5" fill="#ff5a5f" opacity=".16"/><rect x="418.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="420" cy="14.5" rx="2.7" ry="3.8" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-halo" cx="460" cy="14.5" r="7.5" fill="#ffd166" opacity=".16"/><rect x="458.7" y="6.6" width="2.6" height="3.2" rx="1" fill="#55665d"/><ellipse class="ym-glass" cx="460" cy="14.5" rx="2.7" ry="3.8" fill="#ffd166"/></g></svg>';
 var hanukkahFlames = '<svg viewBox="0 0 202 50" aria-hidden="true" focusable="false"><g class="ym-flame ym-f0"><rect x="18.2" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M20.2 12.0 C25.2 18.0 24.2 23.0 20.2 23.0 C16.2 23.0 15.2 18.0 20.2 12.0Z" fill="#ffcf5a"/><circle cx="20.2" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f1"><rect x="38.4" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M40.4 12.0 C45.4 18.0 44.4 23.0 40.4 23.0 C36.4 23.0 35.4 18.0 40.4 12.0Z" fill="#ffcf5a"/><circle cx="40.4" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f2"><rect x="58.6" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M60.6 12.0 C65.6 18.0 64.6 23.0 60.6 23.0 C56.6 23.0 55.6 18.0 60.6 12.0Z" fill="#ffcf5a"/><circle cx="60.6" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f0"><rect x="78.8" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M80.8 12.0 C85.8 18.0 84.8 23.0 80.8 23.0 C76.8 23.0 75.8 18.0 80.8 12.0Z" fill="#ffcf5a"/><circle cx="80.8" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f1"><rect x="99.0" y="20.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M101.0 6.0 C106.0 12.0 105.0 20.0 101.0 20.0 C97.0 20.0 96.0 12.0 101.0 6.0Z" fill="#ffcf5a"/><circle cx="101.0" cy="14.4" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f2"><rect x="119.2" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M121.2 12.0 C126.2 18.0 125.2 23.0 121.2 23.0 C117.2 23.0 116.2 18.0 121.2 12.0Z" fill="#ffcf5a"/><circle cx="121.2" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f0"><rect x="139.4" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M141.4 12.0 C146.4 18.0 145.4 23.0 141.4 23.0 C137.4 23.0 136.4 18.0 141.4 12.0Z" fill="#ffcf5a"/><circle cx="141.4" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f1"><rect x="159.6" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M161.6 12.0 C166.6 18.0 165.6 23.0 161.6 23.0 C157.6 23.0 156.6 18.0 161.6 12.0Z" fill="#ffcf5a"/><circle cx="161.6" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f2"><rect x="179.8" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M181.8 12.0 C186.8 18.0 185.8 23.0 181.8 23.0 C177.8 23.0 176.8 18.0 181.8 12.0Z" fill="#ffcf5a"/><circle cx="181.8" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g></svg>';
+var evergreenTrees = '<svg viewBox="0 0 236 130" aria-hidden="true" focusable="false"><path fill="currentColor" d="M34 26L48.6 61.4H41.9L55.9 90.5H45.8L62.1 120.6H37.4V130H30.6V120.6H5.9L22.2 90.5H12.1L26.1 61.4H19.4ZM76 74L83.9 93H80.2L87.8 108.7H82.4L91.1 125H77.8V130H74.2V125H60.9L69.6 108.7H64.2L71.8 93H68.1ZM158 56L168.4 81.2H163.6L173.6 101.9H166.4L178 123.3H160.4V130H155.6V123.3H138L149.6 101.9H142.4L152.4 81.2H147.6ZM200 10L216.8 50.8H209.1L225.3 84.4H213.6L232.4 119.2H203.9V130H196.1V119.2H167.6L186.4 84.4H174.7L190.9 50.8H183.2Z"/></svg>';
+var graphiteSkyline = '<svg viewBox="0 0 236 130" aria-hidden="true" focusable="false"><path class="ym-city" fill="currentColor" fill-rule="evenodd" d="M8 74h24v56h-24zM13.3 83h4v6h-4zM13.3 96h4v6h-4zM22.7 96h4v6h-4zM22.7 109h4v6h-4zM13.3 122h4v6h-4zM35 38h28v92h-28zM39.0 47h4v6h-4zM55.0 47h4v6h-4zM39.0 60h4v6h-4zM47.0 60h4v6h-4zM47.0 73h4v6h-4zM55.0 73h4v6h-4zM39.0 86h4v6h-4zM55.0 86h4v6h-4zM47.0 99h4v6h-4zM39.0 112h4v6h-4zM47.0 112h4v6h-4zM39.0 125h4v6h-4zM55.0 125h4v6h-4zM48 24h2v14h-2zM66 92h20v38h-20zM70.0 101h4v6h-4zM78.0 101h4v6h-4zM78.0 114h4v6h-4zM142 84h24v46h-24zM156.7 93h4v6h-4zM147.3 106h4v6h-4zM156.7 106h4v6h-4zM147.3 119h4v6h-4zM169 28h30v102h-30zM173.5 37h4v6h-4zM182.0 37h4v6h-4zM182.0 50h4v6h-4zM190.5 50h4v6h-4zM173.5 63h4v6h-4zM190.5 63h4v6h-4zM173.5 76h4v6h-4zM182.0 76h4v6h-4zM190.5 89h4v6h-4zM173.5 102h4v6h-4zM182.0 102h4v6h-4zM190.5 102h4v6h-4zM173.5 115h4v6h-4zM174 28a10 10 0 0 1 20 0zM183 8h2v10h-2zM202 62h26v68h-26zM208.0 71h4v6h-4zM218.0 84h4v6h-4zM208.0 97h4v6h-4zM218.0 97h4v6h-4zM208.0 110h4v6h-4zM218.0 123h4v6h-4z"/><path class="ym-city-lights" d="M13.3 96h4v6h-4zM55.0 47h4v6h-4zM39.0 86h4v6h-4zM47.0 112h4v6h-4zM78.0 114h4v6h-4zM147.3 119h4v6h-4zM173.5 63h4v6h-4zM182.0 102h4v6h-4zM218.0 97h4v6h-4z"/></svg>';
 
 // packages/dashboard/themes.ts
 var basicPalettes = [
@@ -94904,7 +94923,8 @@ var themeSeasons = [
     // selected item and on buttons. Dark mode uses the bulbs' own green and red; light mode deepens the same hues to
     // stay readable on white. Buttons use the nearest red white text can sit on.
     // The other bulbs join in too: yellow for the sidebar's new-chat icons and blue for its Workspace header.
-    light: { ...evergreen.light, accent: "#17734b", side: "#c4343a", soft: "#e2f5ec", chart: "#c4343a", agent: "#3ecf8e", fill: ["#d9363e", "#c4343a"], spark: "#9a6a00", label: "#1f63c4" },
+    // Light surfaces are close to white (Xavier, Dec 18 2026); Evergreen's green tint read as gray behind the lights.
+    light: { ...evergreen.light, bg: "#fdfefd", nav: "#f7faf8", raised: "#f4f8f5", accent: "#17734b", side: "#c4343a", soft: "#e2f5ec", chart: "#c4343a", agent: "#3ecf8e", fill: ["#d9363e", "#c4343a"], spark: "#9a6a00", label: "#1f63c4" },
     dark: { ...evergreen.dark, accent: "#3ecf8e", side: "#ff5a5f", soft: "#173628", chart: "#ff5a5f", agent: "#3ecf8e", fill: ["#d9363e", "#c63a3c"], spark: "#ffd166", label: "#5aa9ff" }
   },
   {
@@ -95018,6 +95038,17 @@ html[data-palette=christmas] :is(#sidebar-account .account-avatar,.license-avata
 html[data-palette=christmas] :is(#sidebar-account .account-avatar,.license-avatar)::after{content:"";position:absolute;top:-6px;left:50%;width:30%;height:8px;transform:translateX(-50%);background:radial-gradient(circle at 50% 2.5px,#0000 0 1.3px,#a8781f 1.5px 2.3px,#0000 2.5px) top/100% 5px no-repeat,linear-gradient(90deg,#9c6d1c,#f2d06b 45%,#b98a2a) bottom/100% 4px no-repeat;border-radius:0 0 1px 1px;pointer-events:none}
 html[data-palette=christmas] .license-avatar::after{top:-8px;height:10px;background:radial-gradient(circle at 50% 3px,#0000 0 1.6px,#a8781f 1.8px 2.8px,#0000 3px) top/100% 6px no-repeat,linear-gradient(90deg,#9c6d1c,#f2d06b 45%,#b98a2a) bottom/100% 5px no-repeat}
 html[data-palette=christmas] main>header,html[data-palette=christmas] aside>.brand{margin-top:14px}
+/* Faded scenery standing on the sidebar's account line, behind the chats (Xavier, Dec 18 2026): a few trees for Evergreen, a skyline for Graphite. */
+.sidebar-scene{display:none;position:absolute;left:-8px;right:-8px;bottom:-12px;z-index:-1;pointer-events:none}
+.sidebar-scene>svg{display:block;width:100%;height:auto}
+html:is([data-palette=evergreen],[data-palette=graphite]) #chat-sidebar{position:relative;isolation:isolate}
+html[data-palette=evergreen] .scene-evergreen,html[data-palette=graphite] .scene-graphite{display:block}
+.scene-evergreen{color:#2f7a4f;opacity:.16}html[data-theme=dark] .scene-evergreen{color:#5cc28a;opacity:.14}
+.scene-graphite{color:#4a586c}html[data-theme=dark] .scene-graphite{color:#c3cbd6}
+.ym-city{opacity:.14}html[data-theme=dark] .ym-city{opacity:.1}
+/* The lit windows are for dark mode only (Xavier, Dec 18 2026). */
+.ym-city-lights{display:none}html[data-theme=dark] .ym-city-lights{display:block;fill:#ffd98a;opacity:.6}
+html body[data-sidebar=compact] .sidebar-scene.sidebar-scene{display:none}
 html[data-palette=hanukkah] .season-flames{display:block;margin:auto 0 8px;padding:0 8px;pointer-events:none}
 html[data-palette=hanukkah] #sidebar-account{margin-top:0}
 .season-flames>svg{display:block;width:100%;max-width:200px;height:auto;margin:0 auto}
@@ -95054,6 +95085,7 @@ ${themeSeasons.map((p2) => tile("palette", p2.id, p2.name, themeArt[p2.id], ` da
 </fieldset>
 </div>`;
 var seasonLightsHtml = `<div class="season-lights" aria-hidden="true">${christmasLights}</div>`;
+var sidebarScenesHtml = `<div class="sidebar-scene scene-evergreen" aria-hidden="true">${evergreenTrees}</div><div class="sidebar-scene scene-graphite" aria-hidden="true">${graphiteSkyline}</div>`;
 var seasonDividerLightsHtml = `<div class="season-lights-divider" aria-hidden="true">${christmasDividerLights}</div>`;
 var seasonFlamesHtml = `<div class="season-flames" aria-hidden="true">${hanukkahFlames}</div>`;
 var themeScript = `
@@ -95948,7 +95980,7 @@ ${aiProviders.flatMap((provider4) => provider4.usageLink ? [`<template id="${pro
 )}
     <fieldset id="chat-account-fields">
       <legend class="sr-only">Account details</legend>
-      <label>Account name <small>Optional</small><span class="account-name-field"><span id="chat-account-name-prefix" class="account-name-prefix" aria-hidden="true"></span><input name="name" maxlength="60" autocomplete="off" placeholder="Personal, Work\u2026"></span></label>
+      <label id="chat-account-name-field">Account name<span class="account-name-field"><span id="chat-account-name-prefix" class="account-name-prefix" aria-hidden="true"></span><input name="name" maxlength="60" autocomplete="off" placeholder="Personal, Work\u2026"></span></label>
       <fieldset id="chat-account-label" class="account-label-choice"><legend>Account type <small>Optional</small></legend>
         <label><input type="radio" name="label" value="personal"> Personal</label>
         <label><input type="radio" name="label" value="work"> Work</label>
@@ -96266,7 +96298,8 @@ async function checkCursorSession() {
         const { status, login, models, additional } = await api('chat/accounts', { action: 'check-' + provider }, undefined, AbortSignal.timeout(20000));
         if (version !== cursorCheckVersion) return;
         form.dataset.cursorStatus = status;
-        if (additional && form.elements.name.value === 'Personal') form.elements.name.value = 'Work';
+        const choices = [...form.querySelectorAll('input[name=label]')];
+        if (additional && choices.some(choice => choice.value === 'personal' && choice.checked)) for (const choice of choices) choice.checked = choice.value === 'work';
         $('cursor-install').hidden = status !== 'missing';
         save.hidden = status === 'missing';
         $('chat-account-fields').hidden = status === 'missing';
@@ -96431,8 +96464,10 @@ function openAccountEditor(account, provider = account?.provider || 'openai', me
     // The provider part of the name is fixed; people edit only what follows it ("Claude - " + "Personal").
     $('chat-account-name-prefix').textContent = accountPrefixes[provider] + ' -';
     form.elements.name.setAttribute?.('aria-label', 'Account name after ' + accountPrefixes[provider]);
-    form.elements.name.value = account ? accountNameLabel(account) : provider === 'cursor' ? 'Personal' : '';
-    for (const choice of form.querySelectorAll('input[name=label]')) choice.checked = choice.value === account?.label;
+    // Adding names the account from its type ("OpenAI - Personal", then "OpenAI - Personal 2"); renaming is Edit account (Xavier, Dec 18 2026).
+    form.elements.name.value = account ? accountNameLabel(account) : '';
+    $('chat-account-name-field').hidden = !account;
+    for (const choice of form.querySelectorAll('input[name=label]')) choice.checked = choice.value === (account ? account.label : provider === 'cursor' ? 'personal' : undefined);
     $('chat-account-label').hidden = !account && ['muse', 'antigravity', 'opencode', 'copilot', 'grok', 'goose', 'qwen'].includes(provider);
     $('chat-account-automatic-routing').hidden = !account;
     form.elements.automaticRouting.checked = Boolean(account?.automaticRouting);
@@ -101909,7 +101944,9 @@ function chatCostText(usd) {
 function renderChatCost(thread) {
   const node = $("chat-cost");
   if (!node) return;
-  const usd = thread?.turns?.length ? thread.spendUsd : null;
+  // Hidden with the sidebar figure when Settings › Appearance › Spend figure is Don't show (Xavier, Dec 18 2026).
+  const prefs = (typeof pulseCache !== "undefined" && pulseCache?.preferences) || (typeof state !== "undefined" && state?.spendPulse);
+  const usd = thread?.turns?.length && prefs?.menuBar !== "off" ? thread.spendUsd : null;
   node.hidden = usd == null;
   node.textContent = usd == null ? "" : "This chat: " + chatCostText(usd);
   node.title = usd == null ? "" : "What this chat has cost so far: reported charges, else estimates at list prices.";
@@ -103623,6 +103660,7 @@ var chatNewHtml = `<button id="chat-new" type="button" aria-label="New chat" tit
     </button>`;
 var chatSidebarHtml = `<section id="chat-sidebar" aria-label="Chat conversations" hidden>
   ${seasonDividerLightsHtml}
+  ${sidebarScenesHtml}
   <button id="chat-history-toggle" type="button" aria-label="Chat history" title="Chat history" aria-haspopup="dialog" aria-controls="chat-history-dialog">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 17v-5h5m4-5v5l3 2"/></svg>
   </button>
@@ -114431,7 +114469,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes7(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.0", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.7", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
