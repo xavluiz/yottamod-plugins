@@ -197,6 +197,14 @@ A hostile page can try to instruct the AI, including to send out project files
 the run can read. Hiding the panel does not turn browsing off; a new browser
 command shows it again. Turn AI browsing off in Settings, Privacy & data.
 
+## Teleprompter (Beta)
+
+The recorder uses the camera and microphone only while its window is open, and saves videos to Movies › YottaMod on
+this Mac. Send to Phone puts the script inside the link it makes (the part after `#`), which browsers don't send to a
+server, so YottaMod never receives it; anyone you give the link to can read it. The phone page at
+yottamod.com/prompter/ keeps your last script in that browser until you choose Clear script, and videos stay on the
+phone until you save or share them.
+
 ## Daily
 
 Gigs: when you open the Gigs tab, YottaMod downloads public job listings from
