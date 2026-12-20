@@ -39746,7 +39746,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.20";
+      integrationVersion = "0.6.21";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -41945,7 +41945,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.20" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.21" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -64731,7 +64731,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.20";
+var appVersion = "0.6.21";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -75952,7 +75952,8 @@ var teleprompterPlugin = {
   name: "Teleprompter",
   // Opening the recorder changes nothing: the user still presses Record. So it needs no approval and works read-only.
   reads: ["open_teleprompter", "send_script_to_phone"],
-  guidance: "Use the yottamod_teleprompter tools when the user wants to record a video of themselves reading a script. Write the script for speaking: about 140 words per minute (a 30-second script is about 70 words), short lines of about 4 to 8 words, one phrase per line, plain spoken words only. Never put stage directions, camera or b-roll notes, headings, speaker labels, bracketed cues or emoji in the script text. Show the script in your reply, then call open_teleprompter with it, and target_seconds when the user gave a length. The user records in the window that opens; you can't start or stop recording. When they say they're done, get_last_recording gives the newest video's path. When they want to film on their phone away from the Mac, call send_script_to_phone instead."
+  starters: { open_teleprompter: "Write a __-second script about __", send_script_to_phone: "Write a __-second script about __" },
+  guidance: "Use the yottamod_teleprompter tools when the user wants to record a video of themselves reading a script. When they ask for a script to say on camera or in a video and don't mention the teleprompter, write it and offer to open it there; open it once they agree. The script must come from the user: their own words, a script already in this conversation, or one you write about the topic they gave. Never make up a topic or open a practice, sample or placeholder script. If there is no topic, don't call a tool: ask what the video is about and how long it should be. Write the script for speaking: about 140 words per minute (a 30-second script is about 70 words), short lines of about 4 to 8 words, one phrase per line, plain spoken words only. Never put stage directions, camera or b-roll notes, headings, speaker labels, bracketed cues or emoji in the script text. Show the script in your reply, then call open_teleprompter with it, and target_seconds when the user gave a length. The user records in the window that opens; you can't start or stop recording. When they say they're done, get_last_recording gives the newest video's path. When they want to film on their phone away from the Mac, call send_script_to_phone instead."
 };
 var key2 = "chat_teleprompter_on";
 var teleprompterEnabled = (store) => store.setting(key2) === true;
@@ -75973,7 +75974,7 @@ var tools = [
   {
     name: "open_teleprompter",
     title: "Open the teleprompter",
-    description: "Open the teleprompter recorder on the user's Mac with this script loaded. The script scrolls over the camera preview and is never part of the video. Returns once the window is open; the user records there.",
+    description: "Open the teleprompter recorder on the user's Mac with this script loaded. Only with a script the user gave or asked for; with no topic, ask first. The script scrolls over the camera preview and is never part of the video. Returns once the window is open; the user records there.",
     annotations: { readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: "object", additionalProperties: false, required: ["script"], properties: {
       script: { type: "string", description: "The words to read aloud, one short phrase per line. No stage directions." },
@@ -75984,7 +75985,7 @@ var tools = [
   {
     name: "send_script_to_phone",
     title: "Send the script to the user's phone",
-    description: "Show a QR code and AirDrop button on the user's Mac that open this script in a teleprompter page on their phone. They film there with the phone's front camera, and it works without the Mac. Only when the user wants to film on their phone by itself.",
+    description: "Show a QR code and AirDrop button on the user's Mac that open this script in a teleprompter page on their phone. Only with a script the user gave or asked for; with no topic, ask first. They film there with the phone's front camera, and it works without the Mac. Only when the user wants to film on their phone by itself.",
     annotations: { readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: "object", additionalProperties: false, required: ["script"], properties: {
       script: { type: "string", description: "The words to read aloud, one short phrase per line. No stage directions." },
@@ -78180,7 +78181,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.20" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.21" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -86525,7 +86526,8 @@ function toolCommands(plugin, tools8) {
     name: tool3.name,
     label: tool3.title ?? tool3.annotations?.title ?? commandLabel(tool3.name, plugin.id),
     about: commandAbout(tool3.description),
-    ...!read6 && { change: true }
+    ...!read6 && { change: true },
+    ...plugin.starters?.[tool3.name] && { starter: plugin.starters[tool3.name] }
   })).filter((command) => /^[\w.-]{1,128}$/.test(command.name)).sort((a, b) => Number(Boolean(a.change)) - Number(Boolean(b.change)));
 }
 async function localCommands(plugin, client) {
@@ -86557,7 +86559,7 @@ function commandGuidance(prompt, attached) {
     if (plugin === "web") return [`/${command}: use your own web ${tool3 === "read" ? "page reading" : "search"}.`];
     return [tools8.includes(tool3) ? `/${command}: use the ${tool3} tool of yottamod_${plugin}.` : `/${command}: not available in this chat. Say so; if it makes a change, the chat needs edit access.`];
   });
-  return lines.length ? "The user picked these plugin commands from YottaMod's / menu. They are not shell or agent commands:\n" + lines.join("\n") + "\n" : "";
+  return lines.length ? "The user picked these plugin commands from YottaMod's / menu. They are not shell or agent commands:\n" + lines.join("\n") + "\nA command may come with no details. If neither the message nor the conversation says what it needs, ask for that instead of making something up.\n" : "";
 }
 var steeredPrompt = (prompt) => /^\/[a-z][a-z0-9-]*:/.test(prompt) ? "Use this connected plugin command: " + prompt : prompt;
 
@@ -89566,7 +89568,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.20", previewUntil = null) {
+  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.21", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys2;
@@ -101077,6 +101079,7 @@ var chatCommandsScript = String.raw`
 var chatCommandPlugins = ${JSON.stringify(plugins.map(({ id: id2, name, logo: logo2 }) => ({ id: id2, name, logo: logo2 })))};
 // The list is kept for a minute per project; closed is where Escape was pressed, so the menu stays away until a new "/".
 var chatCommands = { project: undefined, at: 0, plugins: [], loading: false, visit: 0, options: [], index: 0, closed: -1 };
+const chatBlankHint = "Fill in the blanks. Enter goes to the next one, then sends.";
 /** The "/…" being typed right before the caret, or undefined. */
 function chatCommandToken() {
   const caret = chatPrompt.selectionStart;
@@ -101107,6 +101110,7 @@ function loadChatCommands() {
   });
 }
 function chatCommandsTyped() {
+  if ($("chat-status").textContent === chatBlankHint && chatBlank() < 0) chatStatus("");
   const token = chatCommandToken();
   if (!token) { chatCommands.closed = -1; closeChatCommands(); return; }
   if (chatCommands.closed === token.start) return;
@@ -101160,7 +101164,7 @@ function renderChatCommands() {
     heading.append(logo, el("span", facts.name));
     nodes.push(heading);
     for (const command of commands)
-      option(command.label, command.about, command.change ? edits ? "Asks first" : "Needs edit access" : "", "/" + plugin.id + ":" + command.name + " ");
+      option(command.label, command.about, command.change ? edits ? "Asks first" : "Needs edit access" : "", "/" + plugin.id + ":" + command.name + " " + (command.starter || ""));
     if (more) option("All " + more + " commands", "", "", "/" + plugin.id + ":").classList.add("chat-command-more");
   }
   if (!options.length) {
@@ -101202,6 +101206,23 @@ function pickChatCommand(index) {
   chatPrompt.setRangeText(picked.insert, token.start, token.end, "end");
   // Runs the same listeners as typing, which redraws the menu: "All … commands" opens that plugin's list, a command closes it.
   chatPrompt.dispatchEvent(new Event("input", { bubbles: true }));
+  selectChatBlank(token.start);
+}
+/** Where the next "__" of a picked command's starter is, or -1. Other messages may hold "__" as they like. */
+function chatBlank(from = 0) {
+  const text = chatPrompt.value;
+  if (!/(?:^|\s)\/[a-z][a-z0-9-]*:[\w.-]+/.test(text)) return -1;
+  const found = /(^|\W)__(?!\w)/.exec(text.slice(from));
+  return found ? from + found.index + found[1].length : -1;
+}
+/** Selects the next blank so typing replaces it. True while one is left, which also holds the message back from sending. */
+function selectChatBlank(from = 0) {
+  const at = chatBlank(from);
+  if (at < 0) return false;
+  chatPrompt.focus();
+  chatPrompt.setSelectionRange(at, at + 2);
+  chatStatus(chatBlankHint);
+  return true;
 }
 /** True when the menu used the key. */
 function chatCommandsKey(event) {
@@ -105923,6 +105944,7 @@ async function submitChat() {
     chatPrompt.focus();
     return;
   }
+  if (selectChatBlank()) return;
   if (chatResponding() || queue.length) {
     if (queue.length >= chatMaxQueued) {
       chatStatus("Up to " + chatMaxQueued + " messages can wait in the queue.");
@@ -116510,7 +116532,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes8(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.20", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.21", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
