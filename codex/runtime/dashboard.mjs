@@ -16234,12 +16234,12 @@ function rewriteKeyNames(ctx) {
   const rewrites = /* @__PURE__ */ new Map();
   for (const record3 of pendingRecords.get(ctx) ?? []) {
     const seen = ctx.seen.get(record3);
-    const names2 = (seen?.def ?? seen?.schema)?.propertyNames;
-    if (!names2 || names2 === true || rewrites.has(names2))
+    const names3 = (seen?.def ?? seen?.schema)?.propertyNames;
+    if (!names3 || names3 === true || rewrites.has(names3))
       continue;
-    const rewritten = stringifyKeyNames(bySchema, names2, /* @__PURE__ */ new Set());
-    if (rewritten !== names2)
-      rewrites.set(names2, rewritten);
+    const rewritten = stringifyKeyNames(bySchema, names3, /* @__PURE__ */ new Set());
+    if (rewritten !== names3)
+      rewrites.set(names3, rewritten);
   }
   if (!rewrites.size)
     return;
@@ -20510,8 +20510,8 @@ function recoverDeadOwner(dataDir, path2) {
     } catch (error62) {
       if (error62.code !== "ESRCH") return false;
     }
-    const current = lstatSync(path2);
-    if (current.ino !== info.ino || current.dev !== info.dev || readFileSync(path2, "utf8") !== value) return false;
+    const current2 = lstatSync(path2);
+    if (current2.ino !== info.ino || current2.dev !== info.dev || readFileSync(path2, "utf8") !== value) return false;
     unlinkSync(path2);
     return true;
   } catch {
@@ -20582,13 +20582,13 @@ function atomicPrivateWrite(path2, content) {
 function pruneCoordinationLeftovers(dataDir, options = {}) {
   const now = options.now ?? Date.now(), ownerStaleMs = options.ownerStaleMs ?? 36e5, temporaryStaleMs = options.temporaryStaleMs ?? 6e5;
   const result2 = { owners: 0, temporaries: 0, kept: 0 };
-  let names2;
+  let names3;
   try {
-    names2 = readdirSync(dataDir);
+    names3 = readdirSync(dataDir);
   } catch {
     return result2;
   }
-  for (const name of names2) {
+  for (const name of names3) {
     const owner = ownerName.test(name);
     if (!owner && !temporaryName.test(name)) continue;
     const path2 = join2(dataDir, name);
@@ -20655,10 +20655,10 @@ function resolveDataLocation(path2, seen = /* @__PURE__ */ new Set()) {
   return resolveDataLocation(value.target, seen);
 }
 function resolveDefaultDataDir(env = process.env, home = homedir2(), platform = process.platform) {
-  const current = env.YOTTAMOD_DATA_DIR, legacy = env.DEVLEDGER_DATA_DIR;
-  for (const value of [current, legacy]) if (value && !isAbsolute(value)) throw new Error("YOTTAMOD_DATA_DIR (or legacy DEVLEDGER_DATA_DIR) must be absolute");
-  if (current && legacy && resolveDataLocation(current) !== resolveDataLocation(legacy)) throw new Error("Conflicting application data directory aliases");
-  if (current || legacy) return resolveDataLocation(current || legacy);
+  const current2 = env.YOTTAMOD_DATA_DIR, legacy = env.DEVLEDGER_DATA_DIR;
+  for (const value of [current2, legacy]) if (value && !isAbsolute(value)) throw new Error("YOTTAMOD_DATA_DIR (or legacy DEVLEDGER_DATA_DIR) must be absolute");
+  if (current2 && legacy && resolveDataLocation(current2) !== resolveDataLocation(legacy)) throw new Error("Conflicting application data directory aliases");
+  if (current2 || legacy) return resolveDataLocation(current2 || legacy);
   const parent = platform === "darwin" ? join3(home, "Library", "Application Support") : env.XDG_DATA_HOME || join3(home, ".local", "share");
   const modern = join3(parent, platform === "darwin" ? "YottaMod" : "yottamod"), old = join3(parent, platform === "darwin" ? "DevLedger" : "devledger");
   const populated = (p2) => existsSync2(join3(p2, "ledger.sqlite")) || existsSync2(join3(p2, "ledger.sqlite-wal")) || existsSync2(join3(p2, "queue")) || existsSync2(join3(p2, "yottamod-location.json"));
@@ -20677,11 +20677,30 @@ function within(child, parent) {
   return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 function gitRoot(path2) {
-  return realpathSync(execFileSync("git", ["-C", realpathSync(path2), "rev-parse", "--show-toplevel"], {
-    encoding: "utf8",
-    timeout: 1500,
-    stdio: ["ignore", "pipe", "ignore"]
-  }).trim());
+  try {
+    return realpathSync(execFileSync("git", ["-C", realpathSync(path2), "rev-parse", "--show-toplevel"], {
+      encoding: "utf8",
+      timeout: 1500,
+      stdio: ["ignore", "pipe", "ignore"]
+    }).trim());
+  } catch (error62) {
+    if (error62.code !== "ENOENT") throw error62;
+    return gitRootWithoutGit(path2);
+  }
+}
+function gitRootWithoutGit(path2) {
+  const start = realpathSync(path2);
+  if (start.split(sep).includes(".git")) throw new Error("Not inside a Git work tree");
+  for (let folder = start; ; folder = dirname(folder)) {
+    const marker = join3(folder, ".git");
+    try {
+      const info = lstatSync2(marker);
+      if (info.isDirectory() && existsSync2(join3(marker, "HEAD"))) return folder;
+      if (info.isFile() && readFileSync2(marker, "utf8").startsWith("gitdir:")) return folder;
+    } catch {
+    }
+    if (dirname(folder) === folder) throw new Error("Not inside a Git repository");
+  }
 }
 function privateDirectory(path2, { readOnly = false } = {}) {
   const target = resolve(path2);
@@ -20729,10 +20748,10 @@ function diagnostics(dataDir) {
 }
 function countDiagnostic(dataDir, key6, changes) {
   try {
-    const all2 = diagnostics(dataDir), current = all2[key6] ?? Object.fromEntries(diagnosticKeys.map((name) => [name, 0]));
-    for (const name of diagnosticKeys) if (changes[name]) current[name] = (current[name] ?? 0) + changes[name];
-    if (changes.persisted) current.lastSuccessfulObservation = (/* @__PURE__ */ new Date()).toISOString();
-    all2[key6] = current;
+    const all2 = diagnostics(dataDir), current2 = all2[key6] ?? Object.fromEntries(diagnosticKeys.map((name) => [name, 0]));
+    for (const name of diagnosticKeys) if (changes[name]) current2[name] = (current2[name] ?? 0) + changes[name];
+    if (changes.persisted) current2.lastSuccessfulObservation = (/* @__PURE__ */ new Date()).toISOString();
+    all2[key6] = current2;
     atomicPrivateWrite(join4(dataDir, "collection-health.json"), JSON.stringify(all2));
   } catch {
   }
@@ -21077,16 +21096,16 @@ function restoreBackup(db, dataDir, name, schemaVersion) {
     try {
       db.exec("PRAGMA defer_foreign_keys = ON");
       const tables = (schema2) => db.prepare(`SELECT name, sql FROM ${schema2}.sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'`).all().map((row) => ({ name: String(row.name), sql: String(row.sql) }));
-      const current = tables("main"), saved3 = tables("restored");
-      for (const table of current) db.exec("DELETE FROM main." + quote(table.name));
+      const current2 = tables("main"), saved3 = tables("restored");
+      for (const table of current2) db.exec("DELETE FROM main." + quote(table.name));
       for (const table of saved3) {
-        if (!current.some((other) => other.name === table.name)) {
+        if (!current2.some((other) => other.name === table.name)) {
           db.exec(table.sql);
           for (const index of db.prepare("SELECT sql FROM restored.sqlite_schema WHERE type='index' AND tbl_name=? AND sql IS NOT NULL").all(table.name))
             db.exec(String(index.sql));
         }
         const columns = (schema2) => db.prepare(`PRAGMA ${schema2}.table_info(${quote(table.name)})`).all().map((row) => String(row.name));
-        const mine = new Set(columns("main")), shared2 = columns("restored").filter((column) => mine.has(column)).map(quote).join(",");
+        const mine2 = new Set(columns("main")), shared2 = columns("restored").filter((column) => mine2.has(column)).map(quote).join(",");
         if (shared2) db.exec(`INSERT INTO main.${quote(table.name)} (${shared2}) SELECT ${shared2} FROM restored.${quote(table.name)}`);
       }
       if (db.prepare("PRAGMA main.foreign_key_check").all().length) throw new Error("That backup\u2019s records don\u2019t fit together, so nothing was changed.");
@@ -21183,10 +21202,10 @@ var init_storage = __esm({
         }
       }
       migrate() {
-        const current = Number(this.db.prepare("PRAGMA user_version").get().user_version);
-        if (current === 2) return;
-        if (current > 2) throw new Error("Database was created by a newer YottaMod version");
-        if (current > 0) createBackup(this.db, this.dataDir, "upgrade");
+        const current2 = Number(this.db.prepare("PRAGMA user_version").get().user_version);
+        if (current2 === 2) return;
+        if (current2 > 2) throw new Error("Database was created by a newer YottaMod version");
+        if (current2 > 0) createBackup(this.db, this.dataDir, "upgrade");
         this.transaction(() => {
           const version3 = Number(this.db.prepare("PRAGMA user_version").get().user_version);
           if (version3 > 2) throw new Error("Database was created by a newer YottaMod version");
@@ -21428,15 +21447,15 @@ var init_storage = __esm({
         const { taskId, status, evidenceIds } = outcomeStatusInput.parse(input3);
         return this.transaction(() => {
           this.project(projectId);
-          const current = this.db.prepare("SELECT * FROM outcomes WHERE id=? AND project_id=?").get(taskId, projectId);
-          if (!current) throw new Error("Unknown project task");
-          const evidence = [.../* @__PURE__ */ new Set([...JSON.parse(current.evidence_ids), ...evidenceIds])];
+          const current2 = this.db.prepare("SELECT * FROM outcomes WHERE id=? AND project_id=?").get(taskId, projectId);
+          if (!current2) throw new Error("Unknown project task");
+          const evidence = [.../* @__PURE__ */ new Set([...JSON.parse(current2.evidence_ids), ...evidenceIds])];
           outcomeInput.shape.evidenceIds.parse(evidence);
           this.checkEvidence(projectId, evidence);
           if (status === "verified" && !evidence.length) throw new Error("Verification requires retained evidence");
           const previous = this.db.prepare("SELECT payload FROM task_history WHERE task_id=? ORDER BY timestamp DESC,rowid DESC LIMIT 1").get(taskId);
           const provider4 = previous ? JSON.parse(String(previous.payload)).provider : void 0;
-          const entry4 = { ...current, status, source: "user", evidence_ids: JSON.stringify(evidence), created_at: (/* @__PURE__ */ new Date()).toISOString() };
+          const entry4 = { ...current2, status, source: "user", evidence_ids: JSON.stringify(evidence), created_at: (/* @__PURE__ */ new Date()).toISOString() };
           this.db.prepare("UPDATE outcomes SET status=?,source=?,evidence_ids=?,created_at=? WHERE id=? AND project_id=?").run(entry4.status, entry4.source, entry4.evidence_ids, entry4.created_at, taskId, projectId);
           this.recordOutcomeHistory(entry4, evidenceIds, provider4 ?? void 0);
           return entry4;
@@ -21584,6 +21603,47 @@ var init_storage = __esm({
   }
 });
 
+// packages/native/windows-contract.ts
+function runtimeEnvironment(env) {
+  const kept = {};
+  for (const key6 of [
+    "SystemRoot",
+    "windir",
+    "SystemDrive",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "USERNAME",
+    "USERDOMAIN",
+    "COMPUTERNAME",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "ProgramData",
+    "ProgramFiles",
+    "ProgramFiles(x86)",
+    "ProgramW6432",
+    "CommonProgramFiles",
+    "PROCESSOR_ARCHITECTURE",
+    "NUMBER_OF_PROCESSORS",
+    "OS",
+    "PSModulePath",
+    "TEMP",
+    "TMP",
+    "PATH",
+    "PATHEXT",
+    "ComSpec",
+    "XDG_DATA_HOME"
+  ])
+    if (env[key6]) kept[key6] = env[key6];
+  if (env.YOTTAMOD_DATA_DIR && /^[A-Za-z]:\\/.test(env.YOTTAMOD_DATA_DIR)) kept.YOTTAMOD_DATA_DIR = env.YOTTAMOD_DATA_DIR;
+  return kept;
+}
+var init_windows_contract = __esm({
+  "packages/native/windows-contract.ts"() {
+    "use strict";
+  }
+});
+
 // packages/chat/providers.ts
 function aiProvider(id2) {
   return aiProviders.find((provider4) => provider4.id === id2);
@@ -21601,7 +21661,7 @@ function accountDisplayName(provider4, name) {
   label4 = label4.replace(/\s+-\s+|\s+/g, " ").replace(/^[\s\-–—:·]+|[\s\-–—:·]+$/g, "").trim();
   return label4 ? prefix + " - " + label4 : prefix;
 }
-var aiProviders, providerIds, chatProviderIds, activeProviders, pausedProviderIds, listed, names, pluginAgentIds, webAgentIds, pluginProducts, webProducts, pluginGaps;
+var aiProviders, providerIds, chatProviderIds, activeProviders, pausedProviderIds, listed, names2, pluginAgentIds, webAgentIds, pluginProducts, webProducts, pluginGaps;
 var init_providers = __esm({
   "packages/chat/providers.ts"() {
     "use strict";
@@ -21618,6 +21678,7 @@ var init_providers = __esm({
         commitMarks: ["chatgpt-codex-connector", "noreply@openai.com", "codex"],
         accounts: "multiple",
         chat: true,
+        windows: true,
         usage: "reported",
         spend: "admin-key",
         spendAccounts: "all",
@@ -21642,6 +21703,7 @@ var init_providers = __esm({
         commitMarks: ["noreply@anthropic.com", "claude"],
         accounts: "multiple",
         chat: true,
+        windows: true,
         usage: "reported",
         spend: "admin-key",
         spendAccounts: "api-key",
@@ -21825,12 +21887,12 @@ var init_providers = __esm({
     activeProviders = aiProviders.filter((provider4) => !("paused" in provider4 && provider4.paused));
     pausedProviderIds = aiProviders.filter((provider4) => !activeProviders.includes(provider4)).map((provider4) => provider4.id);
     listed = (field) => activeProviders.filter((provider4) => field in provider4 && provider4[field]);
-    names = (products, join45) => products.length < 2 ? products.join("") : products.slice(0, -1).join(", ") + " " + join45 + " " + products.at(-1);
+    names2 = (products, join47) => products.length < 2 ? products.join("") : products.slice(0, -1).join(", ") + " " + join47 + " " + products.at(-1);
     pluginAgentIds = listed("plugins").map((provider4) => provider4.agent);
     webAgentIds = listed("webTools").map((provider4) => provider4.agent);
-    pluginProducts = (join45 = "and") => names(listed("plugins").map((provider4) => provider4.name === "Anthropic" || provider4.name === "OpenAI" ? provider4.product : provider4.name), join45);
-    webProducts = (join45 = "and") => names(listed("webTools").map((provider4) => provider4.product), join45);
-    pluginGaps = () => names(activeProviders.filter((provider4) => provider4.chat && !("plugins" in provider4 && provider4.plugins)).map((provider4) => provider4.name), "and");
+    pluginProducts = (join47 = "and") => names2(listed("plugins").map((provider4) => provider4.name === "Anthropic" || provider4.name === "OpenAI" ? provider4.product : provider4.name), join47);
+    webProducts = (join47 = "and") => names2(listed("webTools").map((provider4) => provider4.product), join47);
+    pluginGaps = () => names2(activeProviders.filter((provider4) => provider4.chat && !("plugins" in provider4 && provider4.plugins)).map((provider4) => provider4.name), "and");
   }
 });
 
@@ -21882,10 +21944,10 @@ var require_code = __commonJS({
       }
       get names() {
         var _a4;
-        return (_a4 = this._names) !== null && _a4 !== void 0 ? _a4 : this._names = this._items.reduce((names2, c) => {
+        return (_a4 = this._names) !== null && _a4 !== void 0 ? _a4 : this._names = this._items.reduce((names3, c) => {
           if (c instanceof Name)
-            names2[c.str] = (names2[c.str] || 0) + 1;
-          return names2;
+            names3[c.str] = (names3[c.str] || 0) + 1;
+          return names3;
         }, {});
       }
     };
@@ -22211,11 +22273,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names2, constants11) {
-        if (!names2[this.name.str])
+      optimizeNames(names3, constants11) {
+        if (!names3[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names2, constants11);
+          this.rhs = optimizeExpr(this.rhs, names3, constants11);
         return this;
       }
       get names() {
@@ -22232,15 +22294,15 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names2, constants11) {
-        if (this.lhs instanceof code_1.Name && !names2[this.lhs.str] && !this.sideEffects)
+      optimizeNames(names3, constants11) {
+        if (this.lhs instanceof code_1.Name && !names3[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names2, constants11);
+        this.rhs = optimizeExpr(this.rhs, names3, constants11);
         return this;
       }
       get names() {
-        const names2 = this.lhs instanceof code_1.Name ? {} : { ...this.lhs.names };
-        return addExprNames(names2, this.rhs);
+        const names3 = this.lhs instanceof code_1.Name ? {} : { ...this.lhs.names };
+        return addExprNames(names3, this.rhs);
       }
     };
     var AssignOp = class extends Assign {
@@ -22296,8 +22358,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names2, constants11) {
-        this.code = optimizeExpr(this.code, names2, constants11);
+      optimizeNames(names3, constants11) {
+        this.code = optimizeExpr(this.code, names3, constants11);
         return this;
       }
       get names() {
@@ -22326,20 +22388,20 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names2, constants11) {
+      optimizeNames(names3, constants11) {
         const { nodes } = this;
         let i2 = nodes.length;
         while (i2--) {
           const n2 = nodes[i2];
-          if (n2.optimizeNames(names2, constants11))
+          if (n2.optimizeNames(names3, constants11))
             continue;
-          subtractNames(names2, n2.names);
+          subtractNames(names3, n2.names);
           nodes.splice(i2, 1);
         }
         return nodes.length > 0 ? this : void 0;
       }
       get names() {
-        return this.nodes.reduce((names2, n2) => addNames(names2, n2.names), {});
+        return this.nodes.reduce((names3, n2) => addNames(names3, n2.names), {});
       }
     };
     var BlockNode = class extends ParentNode {
@@ -22384,20 +22446,20 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names2, constants11) {
+      optimizeNames(names3, constants11) {
         var _a4;
-        this.else = (_a4 = this.else) === null || _a4 === void 0 ? void 0 : _a4.optimizeNames(names2, constants11);
-        if (!(super.optimizeNames(names2, constants11) || this.else))
+        this.else = (_a4 = this.else) === null || _a4 === void 0 ? void 0 : _a4.optimizeNames(names3, constants11);
+        if (!(super.optimizeNames(names3, constants11) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names2, constants11);
+        this.condition = optimizeExpr(this.condition, names3, constants11);
         return this;
       }
       get names() {
-        const names2 = super.names;
-        addExprNames(names2, this.condition);
+        const names3 = super.names;
+        addExprNames(names3, this.condition);
         if (this.else)
-          addNames(names2, this.else.names);
-        return names2;
+          addNames(names3, this.else.names);
+        return names3;
       }
     };
     If.kind = "if";
@@ -22412,10 +22474,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names2, constants11) {
-        if (!super.optimizeNames(names2, constants11))
+      optimizeNames(names3, constants11) {
+        if (!super.optimizeNames(names3, constants11))
           return;
-        this.iteration = optimizeExpr(this.iteration, names2, constants11);
+        this.iteration = optimizeExpr(this.iteration, names3, constants11);
         return this;
       }
       get names() {
@@ -22436,8 +22498,8 @@ var require_codegen = __commonJS({
         return `for(${varKind} ${name}=${from}; ${name}<${to}; ${name}++)` + super.render(opts);
       }
       get names() {
-        const names2 = addExprNames(super.names, this.from);
-        return addExprNames(names2, this.to);
+        const names3 = addExprNames(super.names, this.from);
+        return addExprNames(names3, this.to);
       }
     };
     var ForIter = class extends For {
@@ -22451,10 +22513,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names2, constants11) {
-        if (!super.optimizeNames(names2, constants11))
+      optimizeNames(names3, constants11) {
+        if (!super.optimizeNames(names3, constants11))
           return;
-        this.iterable = optimizeExpr(this.iterable, names2, constants11);
+        this.iterable = optimizeExpr(this.iterable, names3, constants11);
         return this;
       }
       get names() {
@@ -22496,20 +22558,20 @@ var require_codegen = __commonJS({
         (_b2 = this.finally) === null || _b2 === void 0 ? void 0 : _b2.optimizeNodes();
         return this;
       }
-      optimizeNames(names2, constants11) {
+      optimizeNames(names3, constants11) {
         var _a4, _b2;
-        super.optimizeNames(names2, constants11);
-        (_a4 = this.catch) === null || _a4 === void 0 ? void 0 : _a4.optimizeNames(names2, constants11);
-        (_b2 = this.finally) === null || _b2 === void 0 ? void 0 : _b2.optimizeNames(names2, constants11);
+        super.optimizeNames(names3, constants11);
+        (_a4 = this.catch) === null || _a4 === void 0 ? void 0 : _a4.optimizeNames(names3, constants11);
+        (_b2 = this.finally) === null || _b2 === void 0 ? void 0 : _b2.optimizeNames(names3, constants11);
         return this;
       }
       get names() {
-        const names2 = super.names;
+        const names3 = super.names;
         if (this.catch)
-          addNames(names2, this.catch.names);
+          addNames(names3, this.catch.names);
         if (this.finally)
-          addNames(names2, this.finally.names);
-        return names2;
+          addNames(names3, this.finally.names);
+        return names3;
       }
     };
     var Catch = class extends BlockNode {
@@ -22793,15 +22855,15 @@ var require_codegen = __commonJS({
       }
     };
     exports.CodeGen = CodeGen;
-    function addNames(names2, from) {
+    function addNames(names3, from) {
       for (const n2 in from)
-        names2[n2] = (names2[n2] || 0) + (from[n2] || 0);
-      return names2;
+        names3[n2] = (names3[n2] || 0) + (from[n2] || 0);
+      return names3;
     }
-    function addExprNames(names2, from) {
-      return from instanceof code_1._CodeOrName ? addNames(names2, from.names) : names2;
+    function addExprNames(names3, from) {
+      return from instanceof code_1._CodeOrName ? addNames(names3, from.names) : names3;
     }
-    function optimizeExpr(expr, names2, constants11) {
+    function optimizeExpr(expr, names3, constants11) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -22817,18 +22879,18 @@ var require_codegen = __commonJS({
       }, []));
       function replaceName(n2) {
         const c = constants11[n2.str];
-        if (c === void 0 || names2[n2.str] !== 1)
+        if (c === void 0 || names3[n2.str] !== 1)
           return n2;
-        delete names2[n2.str];
+        delete names3[n2.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names2[c.str] === 1 && constants11[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names3[c.str] === 1 && constants11[c.str] !== void 0);
       }
     }
-    function subtractNames(names2, from) {
+    function subtractNames(names3, from) {
       for (const n2 in from)
-        names2[n2] = (names2[n2] || 0) - (from[n2] || 0);
+        names3[n2] = (names3[n2] || 0) - (from[n2] || 0);
     }
     function not(x2) {
       return typeof x2 == "boolean" || typeof x2 == "number" || x2 === null ? !x2 : (0, code_1._)`!${par(x2)}`;
@@ -23026,7 +23088,7 @@ var require_names = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
-    var names2 = {
+    var names3 = {
       // validation function arguments
       data: new codegen_1.Name("data"),
       // data passed to validation function
@@ -23055,7 +23117,7 @@ var require_names = __commonJS({
       jsonLen: new codegen_1.Name("jsonLen"),
       jsonPart: new codegen_1.Name("jsonPart")
     };
-    exports.default = names2;
+    exports.default = names3;
   }
 });
 
@@ -30331,7 +30393,7 @@ var require_utils3 = __commonJS({
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes9,
+      randomBytes: randomBytes10,
       deriveKey,
       sha256,
       hashByName,
@@ -30341,7 +30403,7 @@ var require_utils3 = __commonJS({
     var webCrypto = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes9(length) {
+    function randomBytes10(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string4) {
@@ -31396,10 +31458,10 @@ var require_messages = __commonJS({
     };
     exports.CopyDataMessage = CopyDataMessage;
     var CopyResponse = class {
-      constructor(length, name, binary, columnCount) {
+      constructor(length, name, binary2, columnCount) {
         this.length = length;
         this.name = name;
-        this.binary = binary;
+        this.binary = binary2;
         this.columnTypes = new Array(columnCount);
       }
     };
@@ -31709,7 +31771,7 @@ var require_serializer = __commonJS({
     var bind = (config3 = {}) => {
       const portal = config3.portal || "";
       const statement = config3.statement || "";
-      const binary = config3.binary || false;
+      const binary2 = config3.binary || false;
       const values = config3.values || emptyArray;
       const len = values.length;
       writer.addCString(portal).addCString(statement);
@@ -31724,7 +31786,7 @@ var require_serializer = __commonJS({
       }
       writer.addInt16(1);
       writer.addInt16(
-        binary ? 1 : 0
+        binary2 ? 1 : 0
         /* ParamType.STRING */
       );
       return writer.flush(
@@ -33516,7 +33578,7 @@ var require_pg_pool = __commonJS({
     function throwOnDoubleRelease() {
       throw new Error("Release called on client which has already been released to the pool.");
     }
-    function promisify28(Promise2, callback) {
+    function promisify29(Promise2, callback) {
       if (callback) {
         return { callback, result: void 0 };
       }
@@ -33654,7 +33716,7 @@ var require_pg_pool = __commonJS({
           const err2 = new Error("Cannot use a pool after calling end on the pool");
           return cb ? cb(err2) : this.Promise.reject(err2);
         }
-        const response2 = promisify28(this.Promise, cb);
+        const response2 = promisify29(this.Promise, cb);
         const result2 = response2.result;
         if (this._isFull() || this._idle.length) {
           if (this._idle.length) {
@@ -33839,7 +33901,7 @@ var require_pg_pool = __commonJS({
       }
       query(text9, values, cb) {
         if (typeof text9 === "function") {
-          const response3 = promisify28(this.Promise, text9);
+          const response3 = promisify29(this.Promise, text9);
           setImmediate(function() {
             return response3.callback(new Error("Passing a function as the first parameter to pool.query is not supported"));
           });
@@ -33849,7 +33911,7 @@ var require_pg_pool = __commonJS({
           cb = values;
           values = void 0;
         }
-        const response2 = promisify28(this.Promise, cb);
+        const response2 = promisify29(this.Promise, cb);
         cb = response2.callback;
         this.connect((err2, client) => {
           if (err2) {
@@ -33894,7 +33956,7 @@ var require_pg_pool = __commonJS({
           return cb ? cb(err2) : this.Promise.reject(err2);
         }
         this.ending = true;
-        const promised = promisify28(this.Promise, cb);
+        const promised = promisify29(this.Promise, cb);
         this._endCallback = promised.callback;
         this._pulseQueue();
         return promised.result;
@@ -34478,7 +34540,7 @@ function rememberAllowances(store, account, usage, now = Date.now()) {
   const previous = store.setting(key6);
   const saved3 = Object.fromEntries(Object.entries(previous ?? {}).filter(([, window3]) => window3.reset > now));
   const at = Date.parse(usage.checkedAt);
-  const windows = usage.windows.map((window3) => {
+  const windows2 = usage.windows.map((window3) => {
     const reset = Date.parse(window3.resetsAt ?? "");
     const used = window3.usedPercent;
     if (usage.status !== "reported" || !(at <= now && now - at < 3e5 && reset > now) || !Number.isFinite(used) || used < 0 || used > 100) return window3;
@@ -34505,7 +34567,7 @@ function rememberAllowances(store, account, usage, now = Date.now()) {
     if (Object.keys(saved3).length) store.db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES (?,?)").run(key6, json5);
     else store.db.prepare("DELETE FROM settings WHERE key=?").run(key6);
   }
-  return { ...usage, windows };
+  return { ...usage, windows: windows2 };
 }
 var allowanceHistoryKey;
 var init_allowance_history = __esm({
@@ -34520,7 +34582,7 @@ import { createHash as createHash5 } from "node:crypto";
 import { execFile as execFile2, spawn as spawn2 } from "node:child_process";
 import { realpathSync as realpathSync5, statSync as statSync2 } from "node:fs";
 import { isAbsolute as isAbsolute4 } from "node:path";
-import { promisify as promisify2 } from "node:util";
+import { promisify as promisify3 } from "node:util";
 function serviceDisconnected(store, provider4) {
   return store.setting("disconnected_service_" + provider4) === true;
 }
@@ -34558,11 +34620,11 @@ function publicChatAccounts(store) {
     ...apiSpend && { apiSpend: true }
   }));
 }
-function accountHome(home) {
+function accountHome(home, platform = process.platform, uid = process.getuid?.()) {
   try {
     const canonical = realpathSync5(home);
     const entry4 = statSync2(canonical);
-    if (entry4.isDirectory() && entry4.uid === process.getuid?.()) return canonical;
+    if (entry4.isDirectory() && (platform === "win32" || entry4.uid === uid)) return canonical;
   } catch {
   }
   throw new Error("Choose an existing Codex home folder owned by your user.");
@@ -34803,7 +34865,7 @@ var init_accounts = __esm({
     });
     key4 = "chat_accounts_v1";
     apiSpendKeychainService = "com.yottamod.openai-spend.v1";
-    run2 = promisify2(execFile2);
+    run2 = promisify3(execFile2);
     serviceProvider = external_exports.enum(providerIds);
     retiredProviders = ["gemini", "devin"];
     openAIAdminKey = external_exports.string().trim().regex(/^sk-admin-[A-Za-z0-9_-]{8,512}$/);
@@ -35476,12 +35538,12 @@ var init_pricing_catalog = __esm({
             if (previous) {
               const nextModels = new Map(next.models.map((m) => [modelKey(m), m]));
               for (const old of previous.models) {
-                const current = nextModels.get(modelKey(old));
-                if (!current || current.availability === "deprecated") continue;
+                const current2 = nextModels.get(modelKey(old));
+                if (!current2 || current2.availability === "deprecated") continue;
                 const known = old.rates.find(
                   (p2) => p2.mode === "standard" && p2.minInput === 0 && p2.input !== null && p2.output !== null
                 );
-                if (known && !current.rates.some(
+                if (known && !current2.rates.some(
                   (p2) => p2.mode === "standard" && p2.minInput === 0 && p2.input !== null && p2.output !== null && (known.cached === null || p2.cached !== null)
                 ))
                   throw Error("Incomplete previously supported pricing");
@@ -39495,6 +39557,492 @@ var init_attachments = __esm({
   }
 });
 
+// packages/chat/acp.ts
+import { spawn as spawn5 } from "node:child_process";
+import { createInterface } from "node:readline";
+function acpToolServers(input3) {
+  const entries = [
+    ...input3.githubUrl ? [["yottamod_github", input3.githubUrl]] : [],
+    ...input3.notionUrl ? [["yottamod_notion", input3.notionUrl]] : [],
+    ...Object.entries(input3.pluginUrls ?? {}).map(([id2, url2]) => ["yottamod_" + id2, url2])
+  ];
+  return entries.map(([name, url2]) => ({ type: "http", name, url: url2, headers: [] }));
+}
+function runAcp(options, input3, notify) {
+  const { name } = options;
+  const child = spawn5(options.executable, options.args, {
+    cwd: input3.cwd,
+    env: options.env,
+    shell: false,
+    stdio: ["pipe", "pipe", "pipe"]
+  });
+  child.stderr.resume();
+  let finished = false, cancelled = false, modeConfirmed = false, sequence = 0, sessionId2;
+  let afterTool = false, lastText = "", servers = acpToolServers(input3);
+  const pending = /* @__PURE__ */ new Map();
+  const approvals = /* @__PURE__ */ new Map();
+  const send = (value) => {
+    if (child.stdin.writable) child.stdin.write(JSON.stringify(value) + "\n");
+  };
+  const nextApproval = () => {
+    const next = approvals.entries().next().value;
+    if (next) notify({ type: "approval", id: next[0], description: next[1].description });
+  };
+  const stop = () => {
+    child.kill("SIGTERM");
+    const timer = setTimeout(() => child.kill("SIGKILL"), 1500);
+    timer.unref();
+    child.once("close", () => clearTimeout(timer));
+  };
+  const finish2 = (status) => {
+    if (finished) return;
+    finished = true;
+    for (const entry4 of pending.values()) {
+      clearTimeout(entry4.timer);
+      entry4.reject(Error(name + " disconnected"));
+    }
+    pending.clear();
+    approvals.clear();
+    notify({ type: "finished", status });
+    stop();
+  };
+  const request = (method, params) => new Promise((resolve4, reject) => {
+    const id2 = ++sequence;
+    const timer = setTimeout(() => {
+      pending.delete(id2);
+      reject(Error(name + " did not respond"));
+    }, method === "session/prompt" ? 3e5 : 15e3);
+    pending.set(id2, { resolve: resolve4, reject, timer });
+    send({ jsonrpc: "2.0", id: id2, method, params });
+  });
+  const lines = createInterface({ input: child.stdout });
+  let bytes = 0;
+  child.stdout.on("data", (chunk) => {
+    bytes += chunk.length;
+    if (bytes > 16 * 1024 * 1024) finish2("failed");
+  });
+  lines.on("line", (line) => {
+    try {
+      if (line.length > 1024 * 1024) throw Error();
+      const message3 = JSON.parse(line);
+      if (message3.id !== void 0 && !message3.method) {
+        const entry4 = pending.get(message3.id);
+        if (entry4) {
+          pending.delete(message3.id);
+          clearTimeout(entry4.timer);
+          message3.error ? entry4.reject(Error(name + " rejected " + message3.id)) : entry4.resolve(message3.result);
+        }
+      } else if (message3.method === "session/update" && message3.params?.sessionId === sessionId2) {
+        const update2 = message3.params.update;
+        if (update2?.sessionUpdate === "agent_message_chunk" && update2.content?.type === "text" && typeof update2.content.text === "string") {
+          const text9 = update2.content.text;
+          const separate = afterTool && lastText.trim() && !/\n\s*$/.test(lastText) && !/^\s*\n/.test(text9);
+          afterTool = false;
+          if (text9) lastText = text9;
+          notify({ type: "output", text: separate ? "\n\n" + text9 : text9 });
+        } else if (update2?.sessionUpdate === "tool_call" || update2?.sessionUpdate === "tool_call_update") afterTool = true;
+        else if (modeConfirmed && update2?.sessionUpdate === "current_mode_update" && update2.currentModeId !== options.mode) {
+          notify({ type: "operation_notice", text: name + " changed the requested permission mode. The run stopped." });
+          finish2("failed");
+        }
+      } else if (message3.id !== void 0 && message3.method === "session/request_permission") {
+        const params = message3.params;
+        const action = typeof params?.toolCall?.title === "string" ? params.toolCall.title : name + " tool request";
+        const option = params?.options?.find((value) => value.kind === "allow_once");
+        const tool3 = [params?.toolCall?.rawInput?.tool_name, params?.toolCall?.title].find((value) => typeof value === "string");
+        const ours2 = tool3 !== void 0 && servers.some((server) => tool3.startsWith(server.name) && /^(__|-|\/|\.|:)/.test(tool3.slice(server.name.length)));
+        const web = params?.toolCall?.kind === "fetch" || [params?.toolCall?.rawInput?.tool_name, params?.toolCall?.title].some((value) => typeof value === "string" && /^web[_ ]?(search|fetch)\b/i.test(value));
+        if (web && params.sessionId === sessionId2 && !input3.webSearch) {
+          send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "cancelled" } } });
+          notify({ type: "operation_notice", text: "Web search is off. Turn on Web search in Plugins to let " + name + " search the web and read pages." });
+        } else if ((ours2 || web) && option && params.sessionId === sessionId2) {
+          send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "selected", optionId: option.optionId } } });
+        } else if (input3.permissions === "read-only" || !option || params.sessionId !== sessionId2) {
+          send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "cancelled" } } });
+          notify({ type: "operation_notice", text: "Approval for " + action + " was declined. " + (input3.permissions === "read-only" ? "This session uses read-only planning. Use a project-editing session for this action." : "A one-time approval was unavailable.") });
+        } else {
+          const id2 = String(message3.id);
+          approvals.set(id2, { rpcId: message3.id, optionId: option.optionId, description: action });
+          if (approvals.size === 1) nextApproval();
+        }
+      } else if (message3.id !== void 0 && message3.method) {
+        send({ jsonrpc: "2.0", id: message3.id, error: { code: -32601, message: "Host capability unavailable" } });
+      }
+    } catch {
+      finish2("failed");
+    }
+  });
+  child.stdin.on("error", () => finish2(cancelled ? "cancelled" : "failed"));
+  const done = new Promise((resolve4) => {
+    child.once("error", () => {
+      finish2("failed");
+      resolve4();
+    });
+    child.once("close", () => {
+      lines.close();
+      if (!finished && !cancelled) notify({ type: "operation_notice", text: name + " disconnected before returning a reply." });
+      finish2(cancelled ? "cancelled" : "failed");
+      resolve4();
+    });
+  });
+  let refused = false;
+  void (async () => {
+    try {
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.22" } });
+      const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
+      if (method) await request("authenticate", { methodId: method });
+      if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
+      const readsImages = hello?.agentCapabilities?.promptCapabilities?.image === true;
+      if (readsImages) acpMedia.set(name, ["image"]);
+      else acpMedia.delete(name);
+      const session = await request("session/new", { cwd: input3.cwd, mcpServers: servers });
+      sessionId2 = session.sessionId;
+      if (typeof sessionId2 !== "string") throw Error();
+      const modeId = options.mode;
+      if (modeId) {
+        if (!session.modes?.availableModes?.some((mode) => mode.id === modeId)) throw Error();
+        await request("session/set_mode", { sessionId: sessionId2, modeId });
+        modeConfirmed = true;
+      }
+      const model = session.models?.currentModelId;
+      notify({ type: "settings", ...typeof model === "string" && { model } });
+      const attachments = input3.attachments ?? [];
+      const unreadable = attachments.find((file3) => file3.kind !== "text" && !(file3.kind === "image" && readsImages));
+      if (unreadable) {
+        refused = true;
+        notify({ type: "operation_notice", text: name + (unreadable.kind === "image" ? " doesn\u2019t read images." : unreadable.kind === "pdf" ? " doesn\u2019t read PDFs directly." : " doesn\u2019t read audio.") + " Choose Claude Code or Codex for this message." });
+        throw Error();
+      }
+      const text9 = [input3.prompt, ...attachments.flatMap((file3) => file3.kind === "text" ? [attachmentText(file3)] : [])].join("\n\n");
+      input3.prompt = "";
+      const result2 = await request("session/prompt", { sessionId: sessionId2, prompt: [
+        { type: "text", text: text9 },
+        ...attachments.flatMap((file3) => file3.kind === "image" ? [{ type: "image", mimeType: file3.mediaType, data: file3.data }] : [])
+      ] });
+      const usage = result2?.usage;
+      if (usage && typeof usage === "object" && !Array.isArray(usage)) {
+        const inputTokens = reportedRunTokenCount(usage.inputTokens);
+        const outputTokens = reportedRunTokenCount(usage.outputTokens);
+        const cachedInputTokens = reportedRunTokenCount(usage.cachedReadTokens);
+        const cacheWriteTokens = reportedRunTokenCount(usage.cachedWriteTokens);
+        if (inputTokens !== void 0 || outputTokens !== void 0) {
+          notify({
+            type: "usage",
+            totals: {
+              inputTokens,
+              outputTokens,
+              ...cachedInputTokens !== void 0 && inputTokens !== void 0 && cachedInputTokens <= inputTokens ? { cachedInputTokens } : {},
+              ...cacheWriteTokens !== void 0 ? { cacheWriteTokens } : {}
+            }
+          });
+        }
+      }
+      finish2(result2.stopReason === "cancelled" ? "cancelled" : "completed");
+    } catch {
+      if (!finished && !cancelled && !refused) notify({ type: "operation_notice", text: name + " could not confirm the session settings or complete the run. Check native sign-in and workspace trust." });
+      finish2(cancelled ? "cancelled" : "failed");
+    } finally {
+      input3.prompt = "";
+    }
+  })();
+  return { done, cancel() {
+    cancelled = true;
+    finish2("cancelled");
+  }, approve(id2, accept) {
+    const approval = approvals.get(id2);
+    if (!approval || approvals.keys().next().value !== id2) throw Error("Approval expired");
+    approvals.delete(id2);
+    send({ jsonrpc: "2.0", id: approval.rpcId, result: { outcome: accept ? { outcome: "selected", optionId: approval.optionId } : { outcome: "cancelled" } } });
+    if (!accept) notify({ type: "operation_notice", text: "Approval for " + approval.description + " was declined by you." });
+    nextApproval();
+  } };
+}
+var acpMedia;
+var init_acp = __esm({
+  "packages/chat/acp.ts"() {
+    "use strict";
+    init_agent();
+    init_attachments();
+    acpMedia = /* @__PURE__ */ new Map();
+  }
+});
+
+// packages/chat/terminal-agent.ts
+import { execFile as execFile4 } from "node:child_process";
+import { accessSync, constants } from "node:fs";
+import { mkdtemp, rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
+import { homedir as homedir6, tmpdir } from "node:os";
+import { delimiter, isAbsolute as isAbsolute7, join as join12 } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { promisify as promisify5 } from "node:util";
+function findExecutable(name, extra = []) {
+  const paths2 = [
+    join12(homedir6(), ".local/bin", name),
+    "/opt/homebrew/bin/" + name,
+    "/usr/local/bin/" + name,
+    ...(process.env.PATH ?? "").split(delimiter).filter(isAbsolute7).map((path2) => join12(path2, name)),
+    ...extra
+  ];
+  return paths2.find((path2) => {
+    try {
+      accessSync(path2, constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+var execute3, TerminalChatAgent;
+var init_terminal_agent = __esm({
+  "packages/chat/terminal-agent.ts"() {
+    "use strict";
+    init_acp();
+    execute3 = promisify5(execFile4);
+    TerminalChatAgent = class {
+      constructor(executable) {
+        this.executable = executable;
+      }
+      executable;
+      /** What Terminal runs to sign in or set up the CLI. */
+      loginArgs = ["login"];
+      async status(signal) {
+        if (!this.executable) return "missing";
+        return await this.signedIn(signal) ? "ready" : "signed-out";
+      }
+      async connect(authorize, signal) {
+        const state = await this.status(signal);
+        if (state === "ready") return;
+        if (state === "missing") throw Error("Install " + this.name + " first.");
+        if (!authorize) throw Error("Choose Sign in and connect to authorize " + this.name + ".");
+        if (process.platform !== "darwin") throw Error("Native sign-in requires the YottaMod Mac app.");
+        const directory3 = await mkdtemp(join12(tmpdir(), "yottamod-signin-"));
+        const launcher = join12(directory3, "Sign in.command");
+        const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+        try {
+          await writeFile2(launcher, "#!/bin/sh\ncd /tmp\nexec " + [this.executable, ...this.loginArgs].map(quote2).join(" ") + "\n", { mode: 448 });
+          await execute3("/usr/bin/open", ["-a", "Terminal", launcher], { signal, timeout: 15e3 });
+          const deadline = Date.now() + 3e5;
+          while (Date.now() < deadline) {
+            await delay(3e3, void 0, { signal });
+            if (await this.status(signal) === "ready") return;
+          }
+          throw Error(this.name + " sign-in timed out. Choose Sign in and connect to try again.");
+        } finally {
+          await rm2(directory3, { recursive: true, force: true });
+        }
+      }
+      async available() {
+        return await this.status().catch(() => "missing") === "ready" ? ["agent-default"] : [];
+      }
+      async routingCapabilities() {
+        const media2 = acpMedia.get(this.name);
+        return (await this.available()).map((model) => ({ model, efforts: [], access: "authenticated-default", ...media2 && { media: media2 } }));
+      }
+      permissionDescription(permissions) {
+        return permissions === "read-only" ? this.name + " can read the project; edits and commands are declined." : this.name + " asks before actions its own settings don\u2019t already allow.";
+      }
+      start(input3, notify) {
+        if (!this.executable) throw Error("Install " + this.name + " first.");
+        return runAcp({ name: this.name, executable: this.executable, ...this.launch(input3.permissions, acpToolServers(input3).map((server) => server.name)) }, input3, notify);
+      }
+    };
+  }
+});
+
+// packages/chat/copilot.ts
+import { spawn as spawn6 } from "node:child_process";
+import { homedir as homedir7, tmpdir as tmpdir2 } from "node:os";
+import { join as join13 } from "node:path";
+import { createInterface as createInterface2 } from "node:readline";
+function environment() {
+  const env = { ...process.env, COPILOT_AUTO_UPDATE: "false" };
+  delete env.COPILOT_ALLOW_ALL;
+  return env;
+}
+var managedCopilotDirectory, copilotExecutable, CopilotChatAgent;
+var init_copilot = __esm({
+  "packages/chat/copilot.ts"() {
+    "use strict";
+    init_terminal_agent();
+    managedCopilotDirectory = () => join13(homedir7(), ".local/share/yottamod/copilot-cli");
+    copilotExecutable = () => findExecutable("copilot", [join13(managedCopilotDirectory(), "copilot")]);
+    CopilotChatAgent = class extends TerminalChatAgent {
+      id = "github_copilot";
+      provider = "copilot";
+      name = "GitHub Copilot CLI";
+      constructor(executable = copilotExecutable()) {
+        super(executable);
+      }
+      /** Copilot has no status command: it refuses to open a session until someone signs in. */
+      signedIn(signal) {
+        return new Promise((resolve4, reject) => {
+          const child = spawn6(this.executable, ["--acp", "--stdio", "--available-tools=view"], {
+            cwd: tmpdir2(),
+            env: environment(),
+            signal,
+            stdio: ["pipe", "pipe", "ignore"]
+          });
+          const fail = () => {
+            child.kill();
+            reject(Error("Couldn\u2019t check the GitHub Copilot CLI sign-in. Try again."));
+          };
+          const timer = setTimeout(fail, 15e3);
+          const send = (id2, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: id2, method, params }) + "\n");
+          const done = (value) => {
+            clearTimeout(timer);
+            child.kill();
+            resolve4(value);
+          };
+          createInterface2({ input: child.stdout }).on("line", (line) => {
+            try {
+              const message3 = JSON.parse(line);
+              if (message3.id === 1) send(2, "session/new", { cwd: tmpdir2(), mcpServers: [] });
+              else if (message3.id === 2) {
+                if (message3.result?.sessionId) done(true);
+                else if (message3.error?.code === -32e3) done(false);
+                else fail();
+              }
+            } catch {
+              fail();
+            }
+          });
+          child.stdin.on("error", () => {
+          });
+          child.once("error", fail);
+          child.once("close", () => {
+            clearTimeout(timer);
+            fail();
+          });
+          send(1, "initialize", { protocolVersion: 1, clientCapabilities: {} });
+        });
+      }
+      launch(permissions, servers = []) {
+        return { env: environment(), args: [
+          "--acp",
+          "--stdio",
+          // Read-only runs see only the reading tools, so saved "don't ask again" rules cannot widen them.
+          // YottaMod's tool servers stay visible and allowed: they offer only reads there, and ask before each change.
+          ...permissions === "read-only" ? ["--available-tools=" + ["view", "grep", "glob", ...servers].join(","), "--deny-tool=shell", "--deny-tool=write", "--disable-builtin-mcps"] : [],
+          ...servers.map((server) => "--allow-tool=" + server)
+        ] };
+      }
+    };
+  }
+});
+
+// packages/chat/grok.ts
+import { execFile as execFile5 } from "node:child_process";
+import { homedir as homedir8, tmpdir as tmpdir3 } from "node:os";
+import { join as join14 } from "node:path";
+import { promisify as promisify6 } from "node:util";
+var execute4, managedGrokDirectory, grokExecutable, GrokChatAgent;
+var init_grok = __esm({
+  "packages/chat/grok.ts"() {
+    "use strict";
+    init_terminal_agent();
+    execute4 = promisify6(execFile5);
+    managedGrokDirectory = () => join14(homedir8(), ".local/share/yottamod/grok-cli");
+    grokExecutable = () => findExecutable("grok", [join14(managedGrokDirectory(), "grok")]);
+    GrokChatAgent = class extends TerminalChatAgent {
+      id = "grok_build";
+      provider = "grok";
+      name = "Grok Build";
+      constructor(executable = grokExecutable()) {
+        super(executable);
+      }
+      async signedIn(signal) {
+        try {
+          const { stdout } = await execute4(this.executable, ["whoami"], { cwd: tmpdir3(), signal, timeout: 15e3, maxBuffer: 65536 });
+          return Boolean(stdout.trim()) && !/not (logged|signed) in|not authenticated/i.test(stdout);
+        } catch (error62) {
+          if (signal?.aborted) throw error62;
+          throw Error("Couldn\u2019t check the Grok Build sign-in. Try again.");
+        }
+      }
+      launch(permissions) {
+        return {
+          env: process.env,
+          authMethods: ["cached_token", "xai.api_key"],
+          args: ["--sandbox", permissions === "read-only" ? "read-only" : "workspace", "agent", "--no-leader", "stdio"]
+        };
+      }
+    };
+  }
+});
+
+// packages/chat/goose.ts
+import { readFile as readFile4 } from "node:fs/promises";
+import { homedir as homedir9 } from "node:os";
+import { join as join15 } from "node:path";
+var managedGooseDirectory, gooseExecutable, configFile, GooseChatAgent;
+var init_goose = __esm({
+  "packages/chat/goose.ts"() {
+    "use strict";
+    init_terminal_agent();
+    managedGooseDirectory = () => join15(homedir9(), ".local/share/yottamod/goose-cli");
+    gooseExecutable = () => findExecutable("goose", [join15(managedGooseDirectory(), "goose")]);
+    configFile = () => join15(process.env.XDG_CONFIG_HOME || join15(homedir9(), ".config"), "goose", "config.yaml");
+    GooseChatAgent = class extends TerminalChatAgent {
+      id = "goose";
+      provider = "goose";
+      name = "Goose";
+      loginArgs = ["configure"];
+      constructor(executable = gooseExecutable()) {
+        super(executable);
+      }
+      async signedIn() {
+        if (process.env.GOOSE_PROVIDER) return true;
+        const config3 = await readFile4(configFile(), "utf8").catch(() => "");
+        return /^GOOSE_PROVIDER:\s*\S/m.test(config3);
+      }
+      launch(_permissions) {
+        return { env: { ...process.env, GOOSE_MODE: "approve" }, args: ["acp"] };
+      }
+      permissionDescription(permissions) {
+        return permissions === "read-only" ? "Goose can only use read-only plugins; its own tools are declined." : "Goose asks before each tool it runs.";
+      }
+    };
+  }
+});
+
+// packages/chat/qwen.ts
+import { readFile as readFile5 } from "node:fs/promises";
+import { homedir as homedir10 } from "node:os";
+import { join as join16 } from "node:path";
+var managedQwenDirectory, qwenExecutable, QwenChatAgent;
+var init_qwen = __esm({
+  "packages/chat/qwen.ts"() {
+    "use strict";
+    init_zod();
+    init_terminal_agent();
+    managedQwenDirectory = () => join16(homedir10(), ".local/share/yottamod/qwen-cli");
+    qwenExecutable = () => findExecutable("qwen", [join16(managedQwenDirectory(), "qwen")]);
+    QwenChatAgent = class extends TerminalChatAgent {
+      id = "qwen_code";
+      provider = "qwen";
+      name = "Qwen Code";
+      // Qwen Code sets up authentication from its own /auth screen.
+      loginArgs = [];
+      constructor(executable = qwenExecutable()) {
+        super(executable);
+      }
+      async signedIn() {
+        let settings;
+        try {
+          settings = JSON.parse((await readFile5(join16(homedir10(), ".qwen", "settings.json"), "utf8")).replace(/^\s*\/\/.*$/gm, ""));
+        } catch {
+          return false;
+        }
+        const parsed = external_exports.object({ security: external_exports.object({ auth: external_exports.object({ selectedType: external_exports.string().min(1) }).partial() }).partial() }).partial().safeParse(settings);
+        return Boolean(parsed.success && parsed.data.security?.auth?.selectedType);
+      }
+      launch(_permissions) {
+        return { env: process.env, args: ["--acp", "--approval-mode", "default"] };
+      }
+    };
+  }
+});
+
 // packages/identity/index.ts
 var identity;
 var init_identity = __esm({
@@ -39746,7 +40294,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.21";
+      integrationVersion = "0.6.22";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -39971,10 +40519,10 @@ function normalizeTelemetry(input3) {
   if (e.format === "claude_code.api_request" && e.provider !== "claude_code") throw new Error("Provider mismatch");
   const count2 = (name) => a[name] === void 0 ? void 0 : external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).parse(a[name]);
   const claude2 = e.format === "claude_code.api_request";
-  const plain3 = count2(claude2 ? "input_tokens" : "gen_ai.usage.input_tokens");
+  const plain4 = count2(claude2 ? "input_tokens" : "gen_ai.usage.input_tokens");
   const cached4 = count2(claude2 ? "cache_read_tokens" : "gen_ai.usage.cache_read.input_tokens");
   const creation = count2(claude2 ? "cache_creation_tokens" : "gen_ai.usage.cache_write.input_tokens");
-  const total = claude2 ? plain3 !== void 0 && cached4 !== void 0 && creation !== void 0 ? plain3 + cached4 + creation : void 0 : plain3;
+  const total = claude2 ? plain4 !== void 0 && cached4 !== void 0 && creation !== void 0 ? plain4 + cached4 + creation : void 0 : plain4;
   const metadata = {
     input_tokens: total,
     cached_input_tokens: cached4,
@@ -40309,7 +40857,7 @@ function claudeAccountUsage(value, now = Date.now(), usage) {
   const signedIn = data.loggedIn === true && data.authMethod === "claude.ai";
   const plans = ["free", "pro", "max", "ultra", "team", "enterprise"];
   const plan2 = signedIn && typeof data.subscriptionType === "string" && plans.includes(data.subscriptionType) ? data.subscriptionType : null;
-  const windows = [];
+  const windows2 = [];
   const budgets = [];
   const reply = signedIn ? usageReply.safeParse(usage) : void 0;
   if (reply?.success) {
@@ -40318,14 +40866,14 @@ function claudeAccountUsage(value, now = Date.now(), usage) {
       if (!row.success || !(row.data.kind in durations)) continue;
       const scoped = row.data.scope?.model?.display_name ?? row.data.scope?.surface?.display_name;
       if (row.data.kind === "weekly_scoped" && !scoped) continue;
-      windows.push({
+      windows2.push({
         scope: row.data.kind === "session" ? "Current session" : row.data.kind === "weekly_all" ? "All models" : scoped,
         usedPercent: row.data.percent_precise ?? row.data.percent,
         durationMinutes: durations[row.data.kind],
         resetsAt: iso2(row.data.resets_at)
       });
     }
-    if (!windows.length && reply.data.rate_limits) {
+    if (!windows2.length && reply.data.rate_limits) {
       const fields = [
         ["five_hour", "Current session", 300],
         ["seven_day", "All models", 10080],
@@ -40337,7 +40885,7 @@ function claudeAccountUsage(value, now = Date.now(), usage) {
         if (!row.success) continue;
         const resetsAt = iso2(row.data.resets_at);
         if (resetsAt && Date.parse(resetsAt) > now)
-          windows.push({ scope, durationMinutes, usedPercent: row.data.utilization, resetsAt });
+          windows2.push({ scope, durationMinutes, usedPercent: row.data.utilization, resetsAt });
       }
     }
     const parsedSpend = extraUsage.safeParse(reply.data.rate_limits?.spend);
@@ -40349,10 +40897,10 @@ function claudeAccountUsage(value, now = Date.now(), usage) {
   return {
     agent: "claude_code",
     provider: "anthropic",
-    status: plan2 || windows.length ? "reported" : "unavailable",
-    ...signedIn && !windows.length && { unavailableReason: "Claude Code returned no supported usage windows for this sign-in." },
+    status: plan2 || windows2.length ? "reported" : "unavailable",
+    ...signedIn && !windows2.length && { unavailableReason: "Claude Code returned no supported usage windows for this sign-in." },
     plan: plan2,
-    windows,
+    windows: windows2,
     ...budgets.length && { budgets },
     checkedAt: new Date(now).toISOString(),
     ordinaryUsageAllowed: null,
@@ -40390,6 +40938,266 @@ var init_claude_usage = __esm({
       const time3 = value ? Date.parse(value) : NaN;
       return Number.isFinite(time3) ? new Date(time3).toISOString() : null;
     };
+  }
+});
+
+// packages/chat/replace-directory.ts
+import { rename as rename3, rm as rm4 } from "node:fs/promises";
+async function replaceDirectory(next, destination2) {
+  const old = destination2 + ".previous";
+  await rm4(old, { recursive: true, force: true });
+  const had = await rename3(destination2, old).then(() => true, (error62) => {
+    if (error62.code === "ENOENT") return false;
+    throw error62;
+  });
+  try {
+    await rename3(next, destination2);
+  } catch (error62) {
+    if (had) await rename3(old, destination2);
+    throw error62;
+  }
+  await rm4(old, { recursive: true, force: true });
+}
+var init_replace_directory = __esm({
+  "packages/chat/replace-directory.ts"() {
+    "use strict";
+  }
+});
+
+// packages/chat/install-progress.ts
+import { AsyncLocalStorage } from "node:async_hooks";
+async function withInstallProgress(id2, run6) {
+  progress.set(id2, { received: 0, step: "download" });
+  try {
+    return await current.run(id2, run6);
+  } finally {
+    progress.delete(id2);
+  }
+}
+function countDownload(response2) {
+  const id2 = current.getStore();
+  const total = Number(response2.headers.get("content-length")) || void 0;
+  if (id2) progress.set(id2, { received: 0, total, step: "download" });
+  return (bytes) => {
+    const entry4 = id2 && progress.get(id2);
+    if (entry4) entry4.received += bytes;
+  };
+}
+function checkingDownload() {
+  const id2 = current.getStore();
+  const entry4 = id2 && progress.get(id2);
+  if (entry4) entry4.step = "check";
+}
+var progress, current, installProgress;
+var init_install_progress = __esm({
+  "packages/chat/install-progress.ts"() {
+    "use strict";
+    progress = /* @__PURE__ */ new Map();
+    current = new AsyncLocalStorage();
+    installProgress = (id2) => progress.get(id2);
+  }
+});
+
+// packages/chat/cli-install.ts
+import { execFile as execFile7 } from "node:child_process";
+import { createHash as createHash8 } from "node:crypto";
+import { createWriteStream as createWriteStream2 } from "node:fs";
+import { chmod, mkdir as mkdir2, mkdtemp as mkdtemp3, rm as rm5, writeFile as writeFile4 } from "node:fs/promises";
+import { homedir as homedir12 } from "node:os";
+import { dirname as dirname4, join as join21 } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { promisify as promisify8 } from "node:util";
+async function get(url2, request, signal) {
+  const response2 = await request(url2, { credentials: "omit", signal });
+  if (!response2.ok) throw Error("Download failed");
+  return response2;
+}
+async function staged(destination2, url2, algorithm, expected, file3, request, signal) {
+  await mkdir2(dirname4(destination2), { recursive: true, mode: 448 });
+  const stage = await mkdtemp3(join21(dirname4(destination2), ".cli-install-"));
+  try {
+    const hash3 = createHash8(algorithm);
+    const response2 = await get(url2, request, signal);
+    const count2 = countDownload(response2);
+    await pipeline(Readable.fromWeb(response2.body), async function* (source2) {
+      for await (const chunk of source2) {
+        hash3.update(chunk);
+        count2(chunk.length);
+        yield chunk;
+      }
+    }, createWriteStream2(join21(stage, file3), { mode: 448 }));
+    checkingDownload();
+    if (hash3.digest(algorithm === "sha512" ? "base64" : "hex") !== expected) throw Error("Download did not match its published hash");
+    return stage;
+  } catch (error62) {
+    await rm5(stage, { recursive: true, force: true });
+    throw error62;
+  }
+}
+async function installCopilot({ request = fetch, destination: destination2 = managedCopilotDirectory(), arch = process.arch } = {}) {
+  if (arch !== "arm64" && arch !== "x64") throw Error("Copilot has no build for this Mac");
+  const signal = AbortSignal.timeout(28e4);
+  const registry3 = "https://registry.npmjs.org/@github/copilot-darwin-" + arch;
+  const { dist } = external_exports.object({ dist: external_exports.object({
+    tarball: external_exports.string().startsWith(registry3 + "/-/"),
+    integrity: external_exports.string().regex(/^sha512-[A-Za-z0-9+/]+=*$/)
+  }) }).parse(await (await get(registry3 + "/latest", request, signal)).json());
+  const stage = await staged(destination2, dist.tarball, "sha512", dist.integrity.slice(7), "copilot.tgz", request, signal);
+  try {
+    await execute6("/usr/bin/tar", ["-xzf", join21(stage, "copilot.tgz"), "-C", stage], { signal });
+    await execute6(join21(stage, "package/copilot"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
+    await replaceDirectory(join21(stage, "package"), destination2);
+  } finally {
+    await rm5(stage, { recursive: true, force: true });
+  }
+}
+async function installGrok({ request = fetch, destination: destination2 = managedGrokDirectory(), arch = process.arch } = {}) {
+  const platform = arch === "arm64" ? "macos-aarch64" : arch === "x64" ? "macos-x86_64" : void 0;
+  if (!platform) throw Error("Grok has no build for this Mac");
+  const signal = AbortSignal.timeout(28e4);
+  const feed = "https://x.ai/cli/unified/";
+  const latest = version2.parse(await (await get(feed + "latest", request, signal)).text());
+  const url2 = feed + "agent-host-" + latest + "-" + platform;
+  const expected = external_exports.string().regex(/^[a-f0-9]{64}$/).parse((await (await get(url2 + ".sha256", request, signal)).text()).trim().split(/\s/)[0]);
+  const stage = await staged(destination2, url2, "sha256", expected, "grok", request, signal);
+  try {
+    await chmod(join21(stage, "grok"), 448);
+    await execute6(join21(stage, "grok"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
+    await replaceDirectory(stage, destination2);
+  } finally {
+    await rm5(stage, { recursive: true, force: true });
+  }
+}
+async function installGoose({ request = fetch, destination: destination2 = managedGooseDirectory(), arch = process.arch } = {}) {
+  const target = arch === "arm64" ? "aarch64-apple-darwin" : arch === "x64" ? "x86_64-apple-darwin" : void 0;
+  if (!target) throw Error("Goose has no build for this Mac");
+  const signal = AbortSignal.timeout(28e4);
+  const name = "goose-" + target + ".tar.gz";
+  const release2 = external_exports.object({ assets: external_exports.array(external_exports.object({ name: external_exports.string(), browser_download_url: external_exports.string(), digest: external_exports.string().nullish() })) }).parse(await (await get("https://api.github.com/repos/aaif-goose/goose/releases/latest", request, signal)).json());
+  const asset = release2.assets.find((item2) => item2.name === name);
+  if (!asset?.browser_download_url.startsWith("https://github.com/aaif-goose/goose/releases/download/")) throw Error("Goose has no build for this Mac");
+  const expected = external_exports.string().regex(/^sha256:[a-f0-9]{64}$/).parse(asset.digest).slice(7);
+  const stage = await staged(destination2, asset.browser_download_url, "sha256", expected, "goose.tgz", request, signal);
+  try {
+    await execute6("/usr/bin/tar", ["-xzf", join21(stage, "goose.tgz"), "-C", stage], { signal });
+    await rm5(join21(stage, "goose.tgz"));
+    await execute6(join21(stage, "goose"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
+    await replaceDirectory(stage, destination2);
+  } finally {
+    await rm5(stage, { recursive: true, force: true });
+  }
+}
+async function installQwen({ request = fetch, destination: destination2 = managedQwenDirectory(), node: node2 = process.execPath } = {}) {
+  const signal = AbortSignal.timeout(28e4);
+  const registry3 = "https://registry.npmjs.org/@qwen-code/qwen-code";
+  const { dist } = external_exports.object({ dist: external_exports.object({
+    tarball: external_exports.string().startsWith(registry3 + "/-/"),
+    integrity: external_exports.string().regex(/^sha512-[A-Za-z0-9+/]+=*$/)
+  }) }).parse(await (await get(registry3 + "/latest", request, signal)).json());
+  const stage = await staged(destination2, dist.tarball, "sha512", dist.integrity.slice(7), "qwen.tgz", request, signal);
+  try {
+    await execute6("/usr/bin/tar", ["-xzf", join21(stage, "qwen.tgz"), "-C", stage], { signal });
+    await rm5(join21(stage, "qwen.tgz"));
+    const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile4(join21(stage, "qwen"), "#!/bin/sh\nexec " + quote2(node2) + ' "$(dirname "$0")/package/cli-entry.js" "$@"\n', { mode: 448 });
+    await execute6(join21(stage, "qwen"), ["--version"], { cwd: stage, signal, timeout: 6e4 });
+    await replaceDirectory(stage, destination2);
+  } finally {
+    await rm5(stage, { recursive: true, force: true });
+  }
+}
+async function installClaude({
+  request = fetch,
+  destination: destination2 = managedClaudeDirectory(),
+  platform = process.platform,
+  arch = process.arch,
+  feeds = claudeReleaseFeeds
+} = {}) {
+  const target = ["darwin", "linux", "win32"].includes(platform) && ["arm64", "x64"].includes(arch) ? platform + "-" + arch : void 0;
+  if (!target) throw Error("Claude Code has no build for this computer");
+  const signal = AbortSignal.timeout(15 * 6e4);
+  const manifest = external_exports.object({ version: version2, platforms: external_exports.record(external_exports.string(), external_exports.object({
+    binary: external_exports.enum(["claude", "claude.exe"]),
+    checksum: external_exports.string().regex(/^[a-f0-9]{64}$/)
+  })) });
+  let failure2;
+  for (const feed of feeds) {
+    let release2;
+    try {
+      const latest = version2.parse(await (await get(feed + "/latest", request, signal)).text());
+      release2 = manifest.parse(await (await get(feed + "/" + latest + "/manifest.json", request, signal)).json());
+      if (release2.version !== latest) throw Error("Claude Code's release manifest doesn't match its version");
+    } catch (error62) {
+      failure2 = error62;
+      signal.throwIfAborted();
+      continue;
+    }
+    const build3 = release2.platforms[target];
+    if (!build3) throw Error("Claude Code has no build for this computer");
+    const stage = await staged(
+      destination2,
+      feed + "/" + release2.version + "/" + target + "/" + build3.binary,
+      "sha256",
+      build3.checksum,
+      build3.binary,
+      request,
+      signal
+    );
+    try {
+      if (platform !== "win32") await chmod(join21(stage, build3.binary), 448);
+      await execute6(join21(stage, build3.binary), ["--version"], {
+        cwd: stage,
+        signal,
+        timeout: 6e4,
+        env: { ...process.env, DISABLE_AUTOUPDATER: "1" }
+      });
+      await replaceDirectory(stage, destination2);
+    } finally {
+      await rm5(stage, { recursive: true, force: true });
+    }
+    return release2.version;
+  }
+  throw failure2 ?? Error("Download failed");
+}
+var execute6, version2, claudeReleaseFeeds, managedClaudeDirectory, managedClaude;
+var init_cli_install = __esm({
+  "packages/chat/cli-install.ts"() {
+    "use strict";
+    init_zod();
+    init_copilot();
+    init_grok();
+    init_goose();
+    init_qwen();
+    init_replace_directory();
+    init_install_progress();
+    execute6 = promisify8(execFile7);
+    version2 = external_exports.string().trim().regex(/^\d+\.\d+\.\d+$/);
+    claudeReleaseFeeds = [
+      "https://downloads.claude.ai/claude-code-releases",
+      "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases"
+    ];
+    managedClaudeDirectory = (home = homedir12()) => join21(home, ".local", "share", "yottamod", "claude-code");
+    managedClaude = (home = homedir12(), platform = process.platform) => join21(managedClaudeDirectory(home), platform === "win32" ? "claude.exe" : "claude");
+  }
+});
+
+// packages/chat/process-tree.ts
+import { execFile as execFile8 } from "node:child_process";
+function killTree(pid, signal, platform = process.platform, run6 = execFile8) {
+  if (platform === "win32") {
+    if (signal !== "SIGKILL") run6("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true }, () => {
+    });
+    return;
+  }
+  try {
+    process.kill(-pid, signal);
+  } catch {
+  }
+}
+var init_process_tree = __esm({
+  "packages/chat/process-tree.ts"() {
+    "use strict";
   }
 });
 
@@ -40448,11 +41256,11 @@ var init_claude_keychain = __esm({
 });
 
 // packages/chat/claude-cloud.ts
-import { execFile as execFile7 } from "node:child_process";
+import { execFile as execFile9 } from "node:child_process";
 import { accessSync as accessSync3, constants as constants3, existsSync as existsSync11, readFileSync as readFileSync8, statSync as statSync3 } from "node:fs";
-import { homedir as homedir11 } from "node:os";
-import { isAbsolute as isAbsolute8, join as join21 } from "node:path";
-import { promisify as promisify7 } from "node:util";
+import { homedir as homedir13 } from "node:os";
+import { isAbsolute as isAbsolute8, join as join22 } from "node:path";
+import { promisify as promisify9 } from "node:util";
 function claudeCloudEnvironment(input3) {
   return input3.cloud === "vertex" ? { CLAUDE_CODE_USE_VERTEX: "1", ANTHROPIC_VERTEX_PROJECT_ID: input3.project, CLOUD_ML_REGION: input3.region } : { CLAUDE_CODE_USE_FOUNDRY: "1", ANTHROPIC_FOUNDRY_RESOURCE: input3.resource };
 }
@@ -40464,7 +41272,7 @@ function claudeCloudTarget(home, cloud, env = {}) {
   const name = cloud === "vertex" ? "ANTHROPIC_VERTEX_PROJECT_ID" : "ANTHROPIC_FOUNDRY_RESOURCE";
   let value = env[name];
   try {
-    const path2 = join21(home ?? join21(homedir11(), ".claude"), "settings.json");
+    const path2 = join22(home ?? join22(homedir13(), ".claude"), "settings.json");
     if (statSync3(path2).size <= 1024 * 1024) {
       const settings = JSON.parse(readFileSync8(path2, "utf8"));
       value = settings.env?.[name] ?? value;
@@ -40473,18 +41281,18 @@ function claudeCloudTarget(home, cloud, env = {}) {
   }
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(value.trim()) ? value.trim() : void 0;
 }
-function gcloudProject(env = process.env, home = homedir11()) {
+function gcloudProject(env = process.env, home = homedir13()) {
   const valid = (value) => typeof value === "string" && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value.trim()) ? value.trim() : void 0;
   if (valid(env.CLOUDSDK_CORE_PROJECT)) return valid(env.CLOUDSDK_CORE_PROJECT);
   try {
-    const folder = env.CLOUDSDK_CONFIG && isAbsolute8(env.CLOUDSDK_CONFIG) ? env.CLOUDSDK_CONFIG : join21(home, ".config/gcloud");
+    const folder = env.CLOUDSDK_CONFIG && isAbsolute8(env.CLOUDSDK_CONFIG) ? env.CLOUDSDK_CONFIG : join22(home, ".config/gcloud");
     let active2 = "default";
     try {
-      active2 = readFileSync8(join21(folder, "active_config"), "utf8").trim() || active2;
+      active2 = readFileSync8(join22(folder, "active_config"), "utf8").trim() || active2;
     } catch {
     }
     if (!/^[\w-]{1,64}$/.test(active2)) return void 0;
-    const text9 = readFileSync8(join21(folder, "configurations", "config_" + active2), "utf8").slice(0, 65536);
+    const text9 = readFileSync8(join22(folder, "configurations", "config_" + active2), "utf8").slice(0, 65536);
     let section = "";
     for (const line of text9.split(/\r?\n/)) {
       const header3 = /^\s*\[(.+)\]\s*$/.exec(line);
@@ -40504,7 +41312,7 @@ function withCloudTools(path2 = "") {
   return [...parts4, ...cloudToolDirectories.filter((dir) => !parts4.includes(dir))].join(":");
 }
 function tool(name) {
-  return cloudToolDirectories.map((dir) => join21(dir, name)).find((file3) => {
+  return cloudToolDirectories.map((dir) => join22(dir, name)).find((file3) => {
     try {
       accessSync3(file3, constants3.X_OK);
       return true;
@@ -40513,16 +41321,16 @@ function tool(name) {
     }
   });
 }
-function cloudSignInProblem(input3, env = process.env, home = homedir11()) {
+function cloudSignInProblem(input3, env = process.env, home = homedir13()) {
   if (input3.cloud === "vertex") {
     const file3 = env.GOOGLE_APPLICATION_CREDENTIALS;
     if (file3 && isAbsolute8(file3) && existsSync11(file3)) return void 0;
-    if (existsSync11(join21(home, ".config/gcloud/application_default_credentials.json"))) return void 0;
+    if (existsSync11(join22(home, ".config/gcloud/application_default_credentials.json"))) return void 0;
     return tool("gcloud") ? "Sign in to Google Cloud first: run gcloud auth application-default login in Terminal, then connect again." : "Install the Google Cloud CLI, run gcloud auth application-default login in Terminal, then connect again.";
   }
   if (input3.key) return void 0;
   if (!tool("az")) return "Paste a Foundry API key, or install the Azure CLI and run az login, then connect again.";
-  if (!existsSync11(join21(home, ".azure/azureProfile.json"))) return "Paste a Foundry API key, or run az login in Terminal, then connect again.";
+  if (!existsSync11(join22(home, ".azure/azureProfile.json"))) return "Paste a Foundry API key, or run az login in Terminal, then connect again.";
   return void 0;
 }
 async function verifyFoundryKey(resource, key6, fetcher = fetch) {
@@ -40612,15 +41420,15 @@ var init_claude_cloud = __esm({
         key: foundryKey.optional()
       }).strict()
     ]);
-    cloudToolDirectories = ["/opt/homebrew/bin", "/usr/local/bin", join21(homedir11(), "google-cloud-sdk/bin")];
+    cloudToolDirectories = ["/opt/homebrew/bin", "/usr/local/bin", join22(homedir13(), "google-cloud-sdk/bin")];
     foundryKeychainService = "com.yottamod.foundry-key.v1";
-    run3 = promisify7(execFile7);
+    run3 = promisify9(execFile9);
   }
 });
 
 // packages/chat/claude.ts
-import { spawn as spawn8, execFile as execFile8 } from "node:child_process";
-import { promisify as promisify8 } from "node:util";
+import { spawn as spawn8, execFile as execFile10 } from "node:child_process";
+import { promisify as promisify10 } from "node:util";
 import {
   accessSync as accessSync4,
   constants as constants4,
@@ -40630,15 +41438,15 @@ import {
   rmSync as rmSync4,
   realpathSync as realpathSync6
 } from "node:fs";
-import { join as join22, delimiter as delimiter2, isAbsolute as isAbsolute9, resolve as resolve2 } from "node:path";
-import { homedir as homedir12, tmpdir as tmpdir5, devNull, userInfo as userInfo2 } from "node:os";
+import { join as join23, delimiter as delimiter2, isAbsolute as isAbsolute9, resolve as resolve2 } from "node:path";
+import { homedir as homedir14, tmpdir as tmpdir5, devNull, userInfo as userInfo2 } from "node:os";
 import { randomUUID as randomUUID12 } from "node:crypto";
 import { createInterface as createInterface3 } from "node:readline";
 function claudeSignedIn(status) {
   return status.loggedIn === true && (["claude.ai", "oauth_token", "api_key", "api_key_helper", "gateway_token"].includes(status.authMethod ?? "") || Boolean(claudeCloudOf(status)));
 }
 function defaultClaudeProfile() {
-  return accountHome(process.env.CLAUDE_CONFIG_DIR || join22(homedir12(), ".claude"));
+  return accountHome(process.env.CLAUDE_CONFIG_DIR || join23(homedir14(), ".claude"));
 }
 function defaultClaudeProfileOrUndefined() {
   try {
@@ -40651,24 +41459,26 @@ function claudeProjectTrusted(cwd, profileHome) {
   try {
     const directory3 = profileHome ?? process.env.CLAUDE_CONFIG_DIR;
     if (directory3 && !isAbsolute9(directory3)) return false;
-    const path2 = directory3 ? join22(directory3, ".claude.json") : join22(homedir12(), ".claude.json");
+    const path2 = directory3 ? join23(directory3, ".claude.json") : join23(homedir14(), ".claude.json");
     if (statSync4(path2).size > 2 * 1024 * 1024) return false;
     const config3 = JSON.parse(readFileSync9(path2, "utf8"));
-    return config3.projects?.[resolve2(cwd)]?.hasTrustDialogAccepted === true;
+    const folder = resolve2(cwd);
+    return [folder, folder.replaceAll("\\", "/")].some((key6) => config3.projects?.[key6]?.hasTrustDialogAccepted === true);
   } catch {
     return false;
   }
 }
-function claudeExecutable() {
+function claudeExecutable(home = homedir14(), platform = process.platform, path2 = process.env.PATH ?? "") {
+  const name = platform === "win32" ? "claude.exe" : "claude";
   const paths2 = [
-    join22(homedir12(), ".local/bin/claude"),
-    "/opt/homebrew/bin/claude",
-    "/usr/local/bin/claude",
-    ...(process.env.PATH ?? "").split(delimiter2).filter(Boolean).map((p2) => join22(p2, "claude"))
+    join23(home, ".local", "bin", name),
+    ...platform === "win32" ? [] : ["/opt/homebrew/bin/claude", "/usr/local/bin/claude"],
+    ...path2.split(platform === "win32" ? ";" : delimiter2).filter(Boolean).map((p2) => join23(p2, name)),
+    managedClaude(home, platform)
   ];
-  return paths2.find((path2) => {
+  return paths2.find((path3) => {
     try {
-      accessSync4(path2, constants4.X_OK);
+      accessSync4(path3, constants4.X_OK);
       return true;
     } catch {
       return false;
@@ -40691,7 +41501,8 @@ function claudeEnvironment(profileHome, scoped = Boolean(profileHome)) {
     OTEL_LOG_USER_PROMPTS: "0",
     OTEL_LOG_TOOL_DETAILS: "0",
     OTEL_LOG_RAW_API_BODIES: "0",
-    CLAUDE_CODE_DEBUG_LOGS_DIR: devNull,
+    // Windows' null device (\\.\nul) is no folder Claude Code can write into; debug logs stay off there anyway.
+    ...process.platform === "win32" ? {} : { CLAUDE_CODE_DEBUG_LOGS_DIR: devNull },
     DEBUG: "0",
     CLAUDE_CODE_FORCE_SESSION_PERSISTENCE: "0",
     CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: "0"
@@ -40793,7 +41604,7 @@ function claudeTaskTracker(notify) {
     }
   };
 }
-var execute6, claudeEfforts, ClaudeConnection, claudeTaskEvents, claudeQuietEvents, ClaudeChatAgent;
+var execute7, claudeEfforts, ClaudeConnection, claudeTaskEvents, claudeQuietEvents, ClaudeChatAgent;
 var init_claude2 = __esm({
   "packages/chat/claude.ts"() {
     "use strict";
@@ -40802,10 +41613,12 @@ var init_claude2 = __esm({
     init_attachments();
     init_agent();
     init_claude_usage();
+    init_cli_install();
+    init_process_tree();
     init_accounts();
     init_claude_keychain();
     init_claude_cloud();
-    execute6 = promisify8(execFile8);
+    execute7 = promisify10(execFile10);
     claudeEfforts = ["low", "medium", "high", "xhigh", "max"];
     ClaudeConnection = class {
       child;
@@ -40820,7 +41633,9 @@ var init_claude2 = __esm({
           cwd,
           env,
           shell: false,
-          detached: true,
+          // Its own process group elsewhere, so stop() ends everything it started. On Windows detached means no console,
+          // and every tool the agent runs would open a window; killTree ends the tree there instead.
+          detached: process.platform !== "win32",
           stdio: ["pipe", "pipe", "pipe"]
         });
         this.child.stderr.resume();
@@ -40895,11 +41710,7 @@ var init_claude2 = __esm({
       stop() {
         if (this.ended || this.killTimer) return;
         const pid = this.child.pid, kill = (signal) => {
-          if (!this.ended && pid)
-            try {
-              process.kill(-pid, signal);
-            } catch {
-            }
+          if (!this.ended && pid) killTree(pid, signal);
         };
         kill("SIGTERM");
         this.killTimer = setTimeout(() => kill("SIGKILL"), 1500);
@@ -40927,17 +41738,21 @@ var init_claude2 = __esm({
       "system/compact_boundary"
     ]);
     ClaudeChatAgent = class {
-      constructor(executable = claudeExecutable(), trusted = claudeProjectTrusted, profile) {
-        this.executable = executable;
+      constructor(executable, trusted = claudeProjectTrusted, profile) {
         this.trusted = trusted;
         this.profile = profile;
+        this.found = executable;
       }
-      executable;
       trusted;
       profile;
       lastLimits;
       id = "claude_code";
       provider = "anthropic";
+      found;
+      /** Looked up again until found, so a copy installed while YottaMod runs is used without a restart. */
+      get executable() {
+        return this.found ??= claudeExecutable();
+      }
       /** The cloud the last status check reported, and a Foundry key from Keychain when the account has one. */
       cloud;
       foundryKey;
@@ -40971,7 +41786,7 @@ var init_claude2 = __esm({
         if (!this.executable) throw new Error("Install Claude Code first.");
         if (this.profile?.claudeSource === "keychain") await claudeKeychain("checkClaudeKey", this.profile.id);
         if (this.profile?.claudeCloud === "foundry") this.foundryKey = await readFoundryKey(this.profile.id);
-        const result2 = await execute6(this.executable, [...this.settings(), "auth", "status"], {
+        const result2 = await execute7(this.executable, [...this.settings(), "auth", "status"], {
           cwd,
           timeout: 5e3,
           maxBuffer: 65536,
@@ -41030,7 +41845,7 @@ var init_claude2 = __esm({
       async signOut() {
         const home = this.configDirectory();
         if (!this.executable || !home) return;
-        await execute6(this.executable, ["auth", "logout"], { cwd: home, timeout: 5e3, maxBuffer: 65536, env: this.environment() });
+        await execute7(this.executable, ["auth", "logout"], { cwd: home, timeout: 5e3, maxBuffer: 65536, env: this.environment() });
       }
       setupHint(cwd) {
         if (!this.executable) return "Claude Code: install the native Claude Code CLI, then sign in.";
@@ -41054,8 +41869,8 @@ var init_claude2 = __esm({
         if (identity4 && subscription && report2.windows.length) {
           this.lastLimits = { identity: identity4, report: report2 };
         } else if (identity4 && subscription && previous?.identity === identity4 && previous.report.plan === report2.plan && now - Date.parse(previous.report.checkedAt) < 10 * 6e4) {
-          const windows = previous.report.windows.filter((w) => w.resetsAt && Date.parse(w.resetsAt) > now);
-          if (windows.length) report2.previousLimits = { windows, checkedAt: previous.report.checkedAt };
+          const windows2 = previous.report.windows.filter((w) => w.resetsAt && Date.parse(w.resetsAt) > now);
+          if (windows2.length) report2.previousLimits = { windows: windows2, checkedAt: previous.report.checkedAt };
         } else {
           this.lastLimits = void 0;
         }
@@ -41063,7 +41878,7 @@ var init_claude2 = __esm({
       }
       /** Claude Code's own `get_usage` control request: plan limits through its sign-in, with no model turn. */
       async planLimits(signal) {
-        const directory3 = mkdtempSync(join22(tmpdir5(), "yottamod-claude-usage-"));
+        const directory3 = mkdtempSync(join23(tmpdir5(), "yottamod-claude-usage-"));
         const connection = new ClaudeConnection(this.executable, directory3, void 0, void 0, void 0, void 0, this.environment(), this.settings());
         const stop = () => connection.stop();
         signal?.addEventListener("abort", stop, { once: true });
@@ -41085,7 +41900,7 @@ var init_claude2 = __esm({
       async ready(signal, cwd) {
         if (!this.executable) return false;
         try {
-          const help = await execute6(this.executable, ["--help"], {
+          const help = await execute7(this.executable, ["--help"], {
             cwd: tmpdir5(),
             // A busy or slow Mac can take more than a few seconds to start the CLI.
             timeout: 1e4,
@@ -41109,7 +41924,7 @@ var init_claude2 = __esm({
       }
       async discover(cwd) {
         if (cwd && !this.trusted(cwd, this.configDirectory()) || !await this.ready(void 0, cwd)) return void 0;
-        const directory3 = mkdtempSync(join22(tmpdir5(), "yottamod-claude-models-"));
+        const directory3 = mkdtempSync(join23(tmpdir5(), "yottamod-claude-models-"));
         const connection = new ClaudeConnection(this.executable, directory3, void 0, void 0, void 0, void 0, this.environment(), this.settings());
         try {
           const result2 = await connection.initialize();
@@ -41486,81 +42301,67 @@ var init_claude2 = __esm({
   }
 });
 
-// packages/chat/replace-directory.ts
-import { rename as rename3, rm as rm4 } from "node:fs/promises";
-async function replaceDirectory(next, destination2) {
-  const old = destination2 + ".previous";
-  await rm4(old, { recursive: true, force: true });
-  const had = await rename3(destination2, old).then(() => true, (error62) => {
-    if (error62.code === "ENOENT") return false;
-    throw error62;
-  });
-  try {
-    await rename3(next, destination2);
-  } catch (error62) {
-    if (had) await rename3(old, destination2);
-    throw error62;
-  }
-  await rm4(old, { recursive: true, force: true });
-}
-var init_replace_directory = __esm({
-  "packages/chat/replace-directory.ts"() {
-    "use strict";
-  }
-});
-
 // packages/chat/codex-install.ts
-import { execFile as execFile9 } from "node:child_process";
-import { createHash as createHash8 } from "node:crypto";
-import { createWriteStream as createWriteStream2 } from "node:fs";
-import { mkdir as mkdir2, mkdtemp as mkdtemp3, rm as rm5 } from "node:fs/promises";
-import { homedir as homedir13 } from "node:os";
-import { dirname as dirname4, join as join23 } from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
-import { promisify as promisify9 } from "node:util";
+import { execFile as execFile11 } from "node:child_process";
+import { createHash as createHash9 } from "node:crypto";
+import { createWriteStream as createWriteStream3 } from "node:fs";
+import { mkdir as mkdir3, mkdtemp as mkdtemp4, rm as rm6 } from "node:fs/promises";
+import { homedir as homedir15 } from "node:os";
+import { dirname as dirname5, join as join24 } from "node:path";
+import { Readable as Readable2 } from "node:stream";
+import { pipeline as pipeline2 } from "node:stream/promises";
+import { promisify as promisify11 } from "node:util";
 async function download(url2, request, signal) {
   const response2 = await request(url2, { credentials: "omit", signal });
   if (!response2.ok) throw Error("Codex download failed");
   return response2;
 }
-async function installCodex({ request = fetch, destination: destination2 = managedDirectory(), arch = process.arch } = {}) {
-  const triple = triples[arch];
-  if (!triple) throw Error("Codex has no build for this Mac");
-  const signal = AbortSignal.timeout(28e4);
+async function installCodex({ request = fetch, destination: destination2 = managedDirectory(), arch = process.arch, platform = process.platform, tar = tarTool(platform) } = {}) {
+  const triple = triples[platform]?.[arch];
+  if (!triple) throw Error("Codex has no build for this computer");
+  const signal = AbortSignal.timeout(platform === "win32" ? 9e5 : 28e4);
   const { version: version3 } = release.parse(await (await download(registry2 + "/latest", request, signal)).json());
-  const { dist } = build.parse(await (await download(registry2 + "/" + version3 + "-darwin-" + arch, request, signal)).json());
-  await mkdir2(dirname4(destination2), { recursive: true, mode: 448 });
-  const stage = await mkdtemp3(join23(dirname4(destination2), ".codex-install-"));
+  const { dist } = build.parse(await (await download(registry2 + "/" + version3 + "-" + platform + "-" + arch, request, signal)).json());
+  await mkdir3(dirname5(destination2), { recursive: true, mode: 448 });
+  const stage = await mkdtemp4(join24(dirname5(destination2), ".codex-install-"));
   try {
-    const archive = join23(stage, "codex.tgz");
+    const archive = join24(stage, "codex.tgz");
     const response2 = await download(dist.tarball, request, signal);
-    const hash3 = createHash8("sha512");
-    await pipeline(Readable.fromWeb(response2.body), async function* (source2) {
+    const hash3 = createHash9("sha512");
+    const count2 = countDownload(response2);
+    await pipeline2(Readable2.fromWeb(response2.body), async function* (source2) {
       for await (const chunk of source2) {
         hash3.update(chunk);
+        count2(chunk.length);
         yield chunk;
       }
-    }, createWriteStream2(archive, { mode: 384 }));
+    }, createWriteStream3(archive, { mode: 384 }));
+    checkingDownload();
     if ("sha512-" + hash3.digest("base64") !== dist.integrity) throw Error("Codex download did not match its published hash");
-    await execute7("/usr/bin/tar", ["-xzf", archive, "-C", stage], { signal });
-    await execute7(join23(stage, "package/vendor", triple, "bin/codex"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
-    await replaceDirectory(join23(stage, "package"), destination2);
+    await execute8(tar, ["-xzf", archive, "-C", stage], { signal, windowsHide: true });
+    await execute8(join24(stage, "package", "vendor", triple, "bin", binary(platform)), ["--version"], { cwd: stage, signal, timeout: 3e4, windowsHide: true });
+    await replaceDirectory(join24(stage, "package"), destination2);
   } finally {
-    await rm5(stage, { recursive: true, force: true });
+    await rm6(stage, { recursive: true, force: true });
   }
 }
-var execute7, registry2, triples, managedDirectory, managedCodex, release, build;
+var execute8, registry2, triples, binary, managedDirectory, managedCodex, tarTool, release, build;
 var init_codex_install = __esm({
   "packages/chat/codex-install.ts"() {
     "use strict";
     init_zod();
     init_replace_directory();
-    execute7 = promisify9(execFile9);
+    init_install_progress();
+    execute8 = promisify11(execFile11);
     registry2 = "https://registry.npmjs.org/@openai/codex";
-    triples = { arm64: "aarch64-apple-darwin", x64: "x86_64-apple-darwin" };
-    managedDirectory = () => join23(homedir13(), ".local/share/yottamod/codex-cli");
-    managedCodex = () => join23(managedDirectory(), "vendor", triples[process.arch] ?? process.arch, "bin/codex");
+    triples = {
+      darwin: { arm64: "aarch64-apple-darwin", x64: "x86_64-apple-darwin" },
+      win32: { arm64: "aarch64-pc-windows-msvc", x64: "x86_64-pc-windows-msvc" }
+    };
+    binary = (platform) => platform === "win32" ? "codex.exe" : "codex";
+    managedDirectory = (home = homedir15()) => join24(home, ".local", "share", "yottamod", "codex-cli");
+    managedCodex = (home = homedir15(), platform = process.platform, arch = process.arch) => join24(managedDirectory(home), "vendor", triples[platform]?.[arch] ?? arch, "bin", binary(platform));
+    tarTool = (platform) => platform === "win32" ? join24(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "/usr/bin/tar";
     release = external_exports.object({ version: external_exports.string().regex(/^\d+\.\d+\.\d+$/) });
     build = external_exports.object({ dist: external_exports.object({
       tarball: external_exports.string().startsWith(registry2 + "/-/"),
@@ -41581,13 +42382,13 @@ function codexAccountUsage(input3, now = Date.now()) {
       })
     )
   ];
-  const windows = [];
+  const windows2 = [];
   for (const [index, [id2, row]] of rows2.entries()) {
     const scope = id2 === "codex" ? "Codex" : /^(?:gpt-[a-z0-9.-]{1,60}|o[0-9][a-z0-9.-]{0,60})$/.test(id2) ? id2 : "Additional quota " + (index + 1);
     for (const raw of [row.primary, row.secondary]) {
       const w = window2.safeParse(raw);
       if (!w.success) continue;
-      windows.push({
+      windows2.push({
         scope,
         usedPercent: w.data.usedPercent,
         durationMinutes: w.data.windowDurationMins ?? null,
@@ -41601,7 +42402,7 @@ function codexAccountUsage(input3, now = Date.now()) {
     status: "reported",
     plan: plans.length === 1 ? plans[0] : null,
     checkedAt: new Date(now).toISOString(),
-    windows,
+    windows: windows2,
     ordinaryUsageAllowed: data.ordinaryUsageAllowed ?? null,
     blocked: rows2.some(([, r]) => r.spendControlReached === true) ? true : null
   };
@@ -41685,7 +42486,7 @@ var init_routing = __esm({
 
 // packages/chat/codex-cloud.ts
 import { readFileSync as readFileSync10 } from "node:fs";
-import { join as join24 } from "node:path";
+import { join as join25 } from "node:path";
 function codexBedrockConfig() {
   return `# Written by YottaMod: Codex on Amazon Bedrock.
 model_provider = "${codexBedrock.providerId}"
@@ -41700,7 +42501,7 @@ ${input3.profile ? `AWS_PROFILE=${input3.profile}
 function codexBedrockTarget(home) {
   if (!home) return void 0;
   try {
-    const lines = readFileSync10(join24(home, ".env"), "utf8").split("\n");
+    const lines = readFileSync10(join25(home, ".env"), "utf8").split("\n");
     const value = (key6) => lines.find((line) => line.startsWith(key6 + "="))?.slice(key6.length + 1).trim() || void 0;
     const parsed = codexBedrockInput.safeParse({ region: value("AWS_REGION"), ...value("AWS_PROFILE") && { profile: value("AWS_PROFILE") } });
     return parsed.success ? parsed.data : void 0;
@@ -41773,9 +42574,26 @@ var init_codex_cloud = __esm({
 // packages/chat/codex.ts
 import { randomUUID as randomUUID13 } from "node:crypto";
 import { spawn as spawn9 } from "node:child_process";
+import { connect } from "node:net";
 import { accessSync as accessSync5, constants as constants5 } from "node:fs";
-import { delimiter as delimiter3, join as join25 } from "node:path";
+import { delimiter as delimiter3, join as join26 } from "node:path";
 import { createInterface as createInterface4 } from "node:readline";
+function codexDetail(value) {
+  if (typeof value !== "string" || !value.trim()) return void 0;
+  return value.replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/https?:\/\/([^\s/]+)\S*/g, "$1").replace(/\s+/g, " ").trim().slice(0, 160);
+}
+function reachesChatGPT(host = "chatgpt.com", timeout2 = 5e3) {
+  return new Promise((resolve4) => {
+    const socket = connect({ host, port: 443, timeout: timeout2 });
+    const done = (ok) => {
+      socket.destroy();
+      resolve4(ok);
+    };
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
 function wholeSentences(text9) {
   const match = /^[\s\S]*[.!?:…](?=\s)/.exec(text9);
   return match ? match[0].trim() : "";
@@ -41783,6 +42601,8 @@ function wholeSentences(text9) {
 function profileEnvironment(home, bedrock = false) {
   const target = bedrock ? codexBedrockTarget(home) : void 0;
   return {
+    // Windows programs need the system folders and user profile variables too (Claude sign-in failed without them).
+    ...process.platform === "win32" && runtimeEnvironment(process.env),
     HOME: process.env.HOME,
     PATH: process.env.PATH,
     USER: process.env.USER,
@@ -41820,26 +42640,29 @@ async function codexProfileCommand(executable, home, command, signal) {
     if (signal.aborted) abort();
   });
 }
-function codexExecutable() {
+function codexExecutable(home, platform = process.platform, path2 = process.env.PATH ?? "") {
+  const windows2 = platform === "win32";
   const paths2 = [
-    ...(process.env.PATH ?? "").split(delimiter3).filter(Boolean).map((p2) => join25(p2, "codex")),
-    managedCodex(),
-    "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    ...path2.split(windows2 ? ";" : delimiter3).filter(Boolean).map((p2) => join26(p2, windows2 ? "codex.exe" : "codex")),
+    managedCodex(home, platform),
+    ...windows2 ? [] : ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"]
   ];
-  return paths2.find((path2) => {
+  return paths2.find((path3) => {
     try {
-      accessSync5(path2, constants5.X_OK);
+      accessSync5(path3, windows2 ? constants5.F_OK : constants5.X_OK);
       return true;
     } catch {
       return false;
     }
   });
 }
-var RpcRejection, pluginToolTimeoutSeconds, keychainOption, Rpc, codexQuietEvents, codexAgentStatus, CodexChatAgent;
+var RpcRejection, codexProblems, codexProblem, codexBlocks, codexBlocked, blockedText, codexNetwork, pluginToolTimeoutSeconds, keychainOption, Rpc, codexQuietEvents, codexAgentStatus, CodexChatAgent;
 var init_codex2 = __esm({
   "packages/chat/codex.ts"() {
     "use strict";
     init_codex_install();
+    init_process_tree();
+    init_windows_contract();
     init_codex_usage();
     init_accounts();
     init_attachments();
@@ -41847,7 +42670,18 @@ var init_codex2 = __esm({
     init_codex_cloud();
     init_agent();
     RpcRejection = class extends Error {
+      constructor(message3, detail2) {
+        super(message3);
+        this.detail = detail2;
+      }
+      detail;
     };
+    codexProblems = /* @__PURE__ */ new Map();
+    codexProblem = (home) => codexProblems.get(home);
+    codexBlocks = /* @__PURE__ */ new Set();
+    codexBlocked = (home) => codexBlocks.has(home);
+    blockedText = "Codex can\u2019t reach chatgpt.com from this computer right now, so it can\u2019t answer. Your sign-in is fine. Restart your computer, then choose Test again. If it still can\u2019t connect, security software or a firewall may be blocking Codex (codex.exe); allow it there.";
+    codexNetwork = { reaches: () => reachesChatGPT() };
     pluginToolTimeoutSeconds = 360;
     keychainOption = 'cli_auth_credentials_store="keyring"';
     Rpc = class {
@@ -41857,6 +42691,7 @@ var init_codex2 = __esm({
       done;
       ended = false;
       killTimer;
+      startError;
       onmessage = () => {
       };
       constructor(executable, cwd, lineLimit = 1024 * 1024, home, provider4 = "openai") {
@@ -41874,7 +42709,9 @@ var init_codex2 = __esm({
             cwd,
             ...home && { env: profileEnvironment(home, provider4 === codexBedrock.providerId) },
             shell: false,
-            detached: true,
+            // Its own process group elsewhere, so stop() ends everything it started. On Windows detached means no console,
+            // and every tool the agent runs would open a window; killTree ends the tree there instead.
+            detached: process.platform !== "win32",
             stdio: ["pipe", "pipe", "pipe"]
           }
         );
@@ -41904,7 +42741,7 @@ var init_codex2 = __esm({
             if (p2) {
               this.pending.delete(m.id);
               clearTimeout(p2.timer);
-              m.error ? p2.reject(new RpcRejection("Agent request failed")) : p2.resolve(m.result);
+              m.error ? p2.reject(new RpcRejection("Agent request failed", codexDetail(m.error.message))) : p2.resolve(m.result);
             }
           } else this.onmessage(m);
         });
@@ -41921,7 +42758,10 @@ var init_codex2 = __esm({
             this.pending.clear();
             resolve4();
           };
-          this.child.once("error", finish2);
+          this.child.once("error", (error62) => {
+            this.startError = error62.code ?? "start failed";
+            finish2();
+          });
           this.child.once("close", finish2);
         });
         this.child.stdin.on("error", () => this.stop());
@@ -41945,7 +42785,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.21" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.22" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -41954,12 +42794,7 @@ var init_codex2 = __esm({
         if (this.ended || this.killTimer) return;
         const pid = this.child.pid;
         const kill = (signal) => {
-          if (!this.ended && pid) {
-            try {
-              process.kill(-pid, signal);
-            } catch {
-            }
-          }
+          if (!this.ended && pid) killTree(pid, signal);
         };
         kill("SIGTERM");
         this.killTimer = setTimeout(() => kill("SIGKILL"), 1500);
@@ -42108,7 +42943,16 @@ var init_codex2 = __esm({
         return new Rpc(this.executable, cwd, limit2, home, this.modelProvider);
       }
       async readAccount(rpc, refreshToken) {
-        const result2 = await rpc.request("account/read", { refreshToken });
+        let result2;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            result2 = await rpc.request("account/read", { refreshToken: refreshToken && attempt === 0 });
+            break;
+          } catch (error62) {
+            if (!(error62 instanceof RpcRejection) || attempt >= 3) throw error62;
+            await new Promise((resolve4) => setTimeout(resolve4, 600 * (attempt + 1)));
+          }
+        }
         if (!this.profile) return { ...result2, identity: void 0, login: void 0 };
         if (this.profile.codexCloud === "bedrock") {
           const target = codexBedrockTarget(this.profile.home);
@@ -42181,11 +43025,17 @@ var init_codex2 = __esm({
       async discover(cwd, requireAccount) {
         if (!this.executable) return [];
         const rpc = this.openRpc(cwd);
-        const deadline = setTimeout(() => rpc.stop(), 1e4);
+        const deadline = setTimeout(() => rpc.stop(), 15e3);
         try {
           await rpc.initialize();
-          const status = await this.readAccount(rpc, requireAccount);
-          if (!status.account && (requireAccount || status.requiresOpenaiAuth !== false)) return [];
+          const status = await this.readAccount(rpc, false);
+          if (!status.account && (requireAccount || status.requiresOpenaiAuth !== false)) {
+            if (this.profile) {
+              codexBlocks.delete(this.profile.home);
+              codexProblems.set(this.profile.home, "Codex says this account is signed out.");
+            }
+            return [];
+          }
           const models = [];
           let cursor;
           do {
@@ -42197,8 +43047,20 @@ var init_codex2 = __esm({
             models.push(...page.data);
             cursor = page.nextCursor ?? void 0;
           } while (cursor && models.length < 1e3);
-          return models.filter((model) => !model.hidden);
-        } catch {
+          const shown2 = models.filter((model) => !model.hidden);
+          if (this.profile) {
+            codexBlocks.delete(this.profile.home);
+            codexProblems.set(this.profile.home, shown2.length ? "" : "Codex listed no models for this account.");
+          }
+          return shown2;
+        } catch (error62) {
+          if (this.profile && !rpc.startError && error62 instanceof RpcRejection && !await codexNetwork.reaches()) {
+            codexBlocks.add(this.profile.home);
+            codexProblems.set(this.profile.home, blockedText);
+            return [];
+          }
+          if (this.profile) codexBlocks.delete(this.profile.home);
+          if (this.profile) codexProblems.set(this.profile.home, rpc.startError ? "Codex couldn\u2019t start (" + rpc.startError + ")." : error62 instanceof SignedOutError ? error62.message : error62 instanceof RpcRejection && error62.detail ? "Codex reported: " + error62.detail + "." : error62 instanceof Error && /timed out|disconnected/i.test(error62.message) ? "Codex didn\u2019t answer in time." : "Codex couldn\u2019t load this account.");
           return [];
         } finally {
           clearTimeout(deadline);
@@ -42410,11 +43272,11 @@ var init_codex2 = __esm({
           } else if (m.method === "item/agentMessage/delta") {
             if (typeof p2.delta === "string") {
               const id2 = typeof p2.itemId === "string" ? p2.itemId : void 0;
-              const progress = id2 ? commentary.get(id2) : void 0;
-              if (id2 && progress !== void 0) {
-                const text9 = (progress + p2.delta).slice(0, 240);
+              const progress2 = id2 ? commentary.get(id2) : void 0;
+              if (id2 && progress2 !== void 0) {
+                const text9 = (progress2 + p2.delta).slice(0, 240);
                 commentary.set(id2, text9);
-                const shown2 = wholeSentences(text9), before = wholeSentences(progress);
+                const shown2 = wholeSentences(text9), before = wholeSentences(progress2);
                 if (shown2 && shown2 !== before) notify({ type: "progress", text: shown2 });
               } else {
                 if (id2) streamedItems.add(id2);
@@ -64544,14 +65406,14 @@ __export(daily_draft_exports, {
   draftPrompt: () => draftPrompt,
   macResumeReader: () => macResumeReader
 });
-import { spawn as spawn14, execFile as execFile28 } from "node:child_process";
-import { mkdtemp as mkdtemp8, readFile as readFile6, rm as rm10, writeFile as writeFile8 } from "node:fs/promises";
-import { tmpdir as tmpdir10 } from "node:os";
-import { join as join35 } from "node:path";
-import { promisify as promisify25 } from "node:util";
+import { spawn as spawn15, execFile as execFile29 } from "node:child_process";
+import { mkdtemp as mkdtemp9, readFile as readFile6, rm as rm11, writeFile as writeFile9 } from "node:fs/promises";
+import { tmpdir as tmpdir11 } from "node:os";
+import { join as join37 } from "node:path";
+import { promisify as promisify26 } from "node:util";
 function run5(executable, args, input3, cwd, env, signal) {
   return new Promise((resolve4, reject) => {
-    const child = spawn14(executable, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn15(executable, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
     let output2 = "";
     child.stdout.on("data", (chunk) => {
       if (output2.length < 65536) output2 += chunk.toString("utf8");
@@ -64590,7 +65452,7 @@ var init_daily_draft = __esm({
     init_codex2();
     init_accounts();
     init_documents();
-    execute20 = promisify25(execFile28);
+    execute20 = promisify26(execFile29);
     agentNames = { claude_code: "Claude Code", codex: "Codex" };
     providers = { claude_code: "anthropic", codex: "openai" };
     executables = { claude_code: claudeExecutable, codex: codexExecutable };
@@ -64606,7 +65468,7 @@ var init_daily_draft = __esm({
           claudeEnvironment(),
           signal
         );
-      const out = join35(cwd, "draft.txt");
+      const out = join37(cwd, "draft.txt");
       await run5(
         executable,
         ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never", "-C", cwd, "-o", out, "-"],
@@ -64619,8 +65481,8 @@ var init_daily_draft = __esm({
     };
     macResumeReader = async (name, bytes, folder) => {
       if (/\.docx$/i.test(name)) return wordText(bytes);
-      const path2 = join35(folder, "resume.pdf");
-      await writeFile8(path2, bytes, { mode: 384 });
+      const path2 = join37(folder, "resume.pdf");
+      await writeFile9(path2, bytes, { mode: 384 });
       const { stdout } = await execute20(
         "/usr/bin/osascript",
         [
@@ -64658,7 +65520,7 @@ var init_daily_draft = __esm({
         const agents2 = this.agents();
         if (command.action === "status") return { agents: agents2.map((id2) => ({ id: id2, name: agentNames[id2] })) };
         if (!agents2.length) throw new Error("Connect Claude Code or Codex in Settings to draft with AI.");
-        const folder = await mkdtemp8(join35(tmpdir10(), "yottamod-draft-"));
+        const folder = await mkdtemp9(join37(tmpdir11(), "yottamod-draft-"));
         try {
           let resume = "";
           try {
@@ -64679,12 +65541,50 @@ var init_daily_draft = __esm({
           }
           throw new Error(lastError);
         } finally {
-          await rm10(folder, { recursive: true, force: true });
+          await rm11(folder, { recursive: true, force: true });
         }
       }
     };
   }
 });
+
+// packages/native/windows-hide.ts
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+import { promisify } from "node:util";
+var names = ["spawn", "spawnSync", "execFile", "execFileSync", "exec", "execSync", "fork"];
+var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof AbortSignal);
+function withHiddenWindow(name, args) {
+  const next = [...args];
+  for (let index = 1; index < next.length; index++) {
+    if (plain(next[index])) {
+      const options = next[index];
+      if (options.windowsHide === void 0) next[index] = { ...options, windowsHide: true };
+      return next;
+    }
+    if (typeof next[index] === "function") break;
+  }
+  const at = name === "exec" || name === "execSync" ? 1 : Array.isArray(next[1]) ? 2 : 1;
+  while (next.length < at) next.push(void 0);
+  next.splice(at, 0, { windowsHide: true });
+  return next;
+}
+function hideWindowsConsoles(platform = process.platform) {
+  const module = childProcess;
+  if (platform !== "win32" || module.yottamodHidden) return;
+  module.yottamodHidden = true;
+  for (const name of names) {
+    const original = module[name];
+    const wrapped = function(...args) {
+      return original.apply(this, withHiddenWindow(name, args));
+    };
+    const custom2 = original[promisify.custom];
+    if (custom2) wrapped[promisify.custom] = (...args) => custom2(...withHiddenWindow(name, args));
+    module[name] = wrapped;
+  }
+  syncBuiltinESMExports();
+}
+hideWindowsConsoles();
 
 // packages/catalog/app-update.ts
 import { createHash } from "node:crypto";
@@ -64731,13 +65631,13 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.21";
+var appVersion = "0.6.22";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
 var parts = (version3) => typeof version3 === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version3) ? version3.split(".").map(Number) : null;
-function newerVersion(candidate, current = appVersion) {
-  const a = parts(candidate), b = parts(current);
+function newerVersion(candidate, current2 = appVersion) {
+  const a = parts(candidate), b = parts(current2);
   if (!a || !b) return null;
   const first = a.findIndex((n2, i2) => n2 !== b[i2]);
   return first >= 0 && a[first] > b[first] ? candidate : null;
@@ -64848,17 +65748,21 @@ var AppUpdates = class {
 init_zod();
 init_storage();
 init_coordination();
-import { randomBytes as randomBytes8 } from "node:crypto";
+import { randomBytes as randomBytes9 } from "node:crypto";
 import { createServer as createServer7 } from "node:net";
-import { chmodSync as chmodSync5, existsSync as existsSync20, lstatSync as lstatSync8, readFileSync as readFileSync15, unlinkSync as unlinkSync4, writeFileSync as writeFileSync6 } from "node:fs";
-import { join as join44 } from "node:path";
+import { chmodSync as chmodSync5, existsSync as existsSync20, lstatSync as lstatSync9, readFileSync as readFileSync16, unlinkSync as unlinkSync5, writeFileSync as writeFileSync8 } from "node:fs";
+import { join as join46 } from "node:path";
+
+// packages/dashboard/launch.ts
+init_windows_contract();
 
 // packages/native/launch.ts
 init_paths();
 
 // packages/dashboard/launch.ts
-import { createHash as createHash3 } from "node:crypto";
-import { mkdirSync as mkdirSync2, lstatSync as lstatSync5, realpathSync as realpathSync3, existsSync as existsSync6, readFileSync as readFileSync5 } from "node:fs";
+import { createHash as createHash3, randomBytes } from "node:crypto";
+import { mkdirSync as mkdirSync2, lstatSync as lstatSync5, realpathSync as realpathSync3, existsSync as existsSync6, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "node:fs";
+import { homedir as homedir3 } from "node:os";
 import { join as join7 } from "node:path";
 init_storage();
 init_paths();
@@ -64895,8 +65799,9 @@ function processAlive(pid) {
   }
 }
 function dashboardIpc(dataDir) {
+  if (process.platform === "win32") return windowsDashboardIpc(dataDir);
   const uid = process.getuid?.();
-  if (uid === void 0 || process.platform === "win32") throw new Error("Secure local dashboard launching requires Unix sockets");
+  if (uid === void 0) throw new Error("Secure local dashboard launching requires Unix sockets");
   const key6 = createHash3("sha256").update(realpathSync3(dataDir)).digest("hex").slice(0, 24);
   const directory3 = join7("/tmp", `yottamod-${uid}-${key6}`);
   try {
@@ -64908,6 +65813,39 @@ function dashboardIpc(dataDir) {
   if (!info.isDirectory() || info.isSymbolicLink() || info.uid !== uid || (info.mode & 511) !== 448) throw new Error("Unsafe dashboard IPC directory");
   return { directory: directory3, socket: join7(directory3, "launch.sock") };
 }
+function windowsDashboardIpc(dataDir, env = process.env, home = homedir3()) {
+  const canonical = realpathSync3(dataDir);
+  const key6 = createHash3("sha256").update(canonical.toLowerCase()).digest("hex").slice(0, 24);
+  const directory3 = join7(env.LOCALAPPDATA || join7(home, "AppData", "Local"), "YottaMod", "ipc", key6);
+  mkdirSync2(directory3, { recursive: true });
+  const info = lstatSync5(directory3);
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Unsafe dashboard IPC directory");
+  const file3 = join7(directory3, "pipe.key");
+  let secret2;
+  try {
+    secret2 = readFileSync5(file3, "utf8");
+  } catch (error62) {
+    if (error62.code !== "ENOENT") throw error62;
+    try {
+      writeFileSync2(file3, randomBytes(32).toString("hex"), { flag: "wx" });
+    } catch (raced) {
+      if (raced.code !== "EEXIST") throw raced;
+    }
+    secret2 = readFileSync5(file3, "utf8");
+  }
+  if (!/^[a-f0-9]{64}$/.test(secret2)) throw new Error("Invalid dashboard IPC key");
+  return { directory: directory3, socket: "\\\\.\\pipe\\yottamod-" + createHash3("sha256").update(secret2 + "\0" + key6).digest("hex").slice(0, 40) };
+}
+function dashboardBuild(file3) {
+  try {
+    return createHash3("sha256").update(readFileSync5(file3)).digest("hex").slice(0, 16);
+  } catch {
+    return void 0;
+  }
+}
+
+// packages/dashboard/managed.ts
+import { fileURLToPath as fileURLToPath7 } from "node:url";
 
 // packages/dashboard/server.ts
 init_providers();
@@ -73780,8 +74718,8 @@ async function random(size) {
   const evenDistCutoff = Math.pow(2, 8) - Math.pow(2, 8) % mask.length;
   let result2 = "";
   while (result2.length < size) {
-    const randomBytes9 = await getRandomValues(size - result2.length);
-    for (const randomByte of randomBytes9) {
+    const randomBytes10 = await getRandomValues(size - result2.length);
+    for (const randomByte of randomBytes10) {
       if (randomByte < evenDistCutoff) {
         result2 += mask[randomByte % mask.length];
       }
@@ -75315,7 +76253,7 @@ async function figmaReachable(url2 = figmaDesktopUrl) {
 
 // packages/chat/teleprompter.ts
 import { readdir, stat } from "node:fs/promises";
-import { homedir as homedir3 } from "node:os";
+import { homedir as homedir4 } from "node:os";
 import { join as join8 } from "node:path";
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js
@@ -75961,7 +76899,7 @@ function setTeleprompterEnabled(store, enabled) {
   if (enabled) store.db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?, 'true')").run(key2);
   else store.db.prepare("DELETE FROM settings WHERE key=?").run(key2);
 }
-var recordingsFolder = () => join8(homedir3(), "Movies", "YottaMod");
+var recordingsFolder = () => join8(homedir4(), "Movies", "YottaMod");
 var script = external_exports.string().max(2e4).refine((script3) => script3.trim().length > 0, "The script is empty.");
 var targetSeconds = external_exports.number().int().min(5).max(1800).optional();
 var teleprompterCommand = external_exports.discriminatedUnion("action", [external_exports.object({
@@ -76002,9 +76940,9 @@ var tools = [
 ];
 var text = (value, isError = false) => ({ content: [{ type: "text", text: value }], ...isError && { isError: true } });
 async function lastRecording(folder = recordingsFolder()) {
-  const names2 = await readdir(folder).catch(() => []);
+  const names3 = await readdir(folder).catch(() => []);
   let newest;
-  for (const name of names2) {
+  for (const name of names3) {
     if (!/\.(mov|mp4|m4v)$/i.test(name) || name.startsWith(".")) continue;
     const path2 = join8(folder, name);
     const info = await stat(path2).catch(() => void 0);
@@ -76042,10 +76980,9 @@ Saved ${found.modified.toISOString()}, ${(found.bytes / 1e6).toFixed(1)} MB.`) :
 
 // packages/chat/chat-projects.ts
 init_zod();
-import { execFileSync as execFileSync2 } from "node:child_process";
 import { randomUUID as randomUUID4 } from "node:crypto";
-import { existsSync as existsSync7, lstatSync as lstatSync6, mkdirSync as mkdirSync3, readdirSync as readdirSync4, realpathSync as realpathSync4, rmSync as rmSync3, statSync, writeFileSync as writeFileSync2 } from "node:fs";
-import { basename as basename2, dirname as dirname2, join as join9 } from "node:path";
+import { existsSync as existsSync7, lstatSync as lstatSync6, mkdirSync as mkdirSync3, readdirSync as readdirSync4, realpathSync as realpathSync4, rmSync as rmSync3, statSync, writeFileSync as writeFileSync3 } from "node:fs";
+import { basename as basename2, dirname as dirname2, join as join9, sep as sep2 } from "node:path";
 var chatProjectInstructionsLimit = 4e3;
 var chatProjectContextFiles = 20;
 var chatProjectContextFileBytes = 5 * 1024 * 1024;
@@ -76063,6 +77000,14 @@ function save(store, value) {
 function chatProjectsFolder(store) {
   return join9(dirname2(store.dataDir), basename2(store.dataDir) + " Projects");
 }
+function isChatProjectFolder(store, folder) {
+  try {
+    const root2 = realpathSync4(chatProjectsFolder(store)), real = realpathSync4(folder);
+    return real.startsWith(root2 + sep2) && !real.slice(root2.length + 1).includes(sep2);
+  } catch {
+    return false;
+  }
+}
 function isChatOnlyProject(store, projectId) {
   return projectId in all(store);
 }
@@ -76076,7 +77021,7 @@ function writeInstructions(root2, name, instructions) {
       rmSync3(path2, { force: true });
       continue;
     }
-    writeFileSync2(path2, `# ${name}
+    writeFileSync3(path2, `# ${name}
 
 ${instructions.trim()}
 
@@ -76084,22 +77029,22 @@ Files the person added for context are in the \`context\` folder. Read them when
 `, { mode: 384 });
   }
 }
-function emptyRepository(root2) {
+function emptyRepository(root2, platform = process.platform) {
   const git2 = join9(root2, ".git");
   for (const dir of ["objects/info", "objects/pack", "refs/heads", "refs/tags", "info"]) mkdirSync3(join9(git2, dir), { recursive: true, mode: 448 });
-  writeFileSync2(join9(git2, "HEAD"), "ref: refs/heads/main\n", { mode: 384 });
-  writeFileSync2(join9(git2, "config"), "[core]\n	repositoryformatversion = 0\n	filemode = true\n	bare = false\n	logallrefupdates = true\n	ignorecase = true\n	precomposeunicode = true\n", { mode: 384 });
-  writeFileSync2(join9(git2, "description"), "Unnamed repository; edit this file 'description' to name the repository.\n", { mode: 384 });
+  writeFileSync3(join9(git2, "HEAD"), "ref: refs/heads/main\n", { mode: 384 });
+  const core = platform === "win32" ? "	filemode = false\n	bare = false\n	logallrefupdates = true\n	symlinks = false\n	ignorecase = true\n" : platform === "darwin" ? "	filemode = true\n	bare = false\n	logallrefupdates = true\n	ignorecase = true\n	precomposeunicode = true\n" : "	filemode = true\n	bare = false\n	logallrefupdates = true\n";
+  writeFileSync3(join9(git2, "config"), "[core]\n	repositoryformatversion = 0\n" + core, { mode: 384 });
+  writeFileSync3(join9(git2, "description"), "Unnamed repository; edit this file 'description' to name the repository.\n", { mode: 384 });
 }
-function createChatOnlyProject(store, input3, { withoutGit = false } = {}) {
+function createChatOnlyProject(store, input3, _options = {}) {
   const parent = chatProjectsFolder(store);
   mkdirSync3(parent, { recursive: true, mode: 448 });
   const root2 = join9(parent, randomUUID4());
   mkdirSync3(join9(root2, "context"), { recursive: true, mode: 448 });
-  if (withoutGit) emptyRepository(root2);
-  else execFileSync2("git", ["init", "-q", root2], { stdio: "ignore", timeout: 5e3 });
+  emptyRepository(root2);
   writeInstructions(root2, input3.name, input3.instructions);
-  const project = withoutGit ? store.enrollOwnRepository(root2, input3.name) : store.enroll(root2, input3.name);
+  const project = store.enrollOwnRepository(root2, input3.name);
   save(store, { ...all(store), [project.id]: { instructions: input3.instructions.trim() } });
   return project;
 }
@@ -76129,7 +77074,7 @@ function restoreChatOnlyFolder(store, projectId) {
   }
   if (existsSync7(project.root) || !madeByYottaMod(store, project.root)) return false;
   mkdirSync3(join9(project.root, "context"), { recursive: true, mode: 448 });
-  execFileSync2("git", ["init", "-q", project.root], { stdio: "ignore", timeout: 5e3 });
+  emptyRepository(project.root);
   writeInstructions(project.root, project.name, chatProjectInstructions(store, projectId));
   return true;
 }
@@ -76164,7 +77109,7 @@ function addContextFile(store, projectId, name, data) {
   let clean = contextFileName(name);
   const dot = clean.lastIndexOf("."), stem = dot > 0 ? clean.slice(0, dot) : clean, ext2 = dot > 0 ? clean.slice(dot) : "";
   for (let n2 = 2; existsSync7(join9(folder, clean)); n2++) clean = `${stem} (${n2})${ext2}`;
-  writeFileSync2(join9(folder, clean), data, { mode: 384, flag: "wx" });
+  writeFileSync3(join9(folder, clean), data, { mode: 384, flag: "wx" });
   return listContextFiles(store, projectId);
 }
 function removeContextFile(store, projectId, name) {
@@ -76178,9 +77123,9 @@ function removeContextFile(store, projectId, name) {
 import { execFile } from "node:child_process";
 import { realpath, stat as stat2 } from "node:fs/promises";
 import { basename as basename3, isAbsolute as isAbsolute2 } from "node:path";
-import { promisify } from "node:util";
+import { promisify as promisify2 } from "node:util";
 init_zod();
-var execute = promisify(execFile);
+var execute = promisify2(execFile);
 var gitPlugin = {
   id: "git",
   name: "Git",
@@ -76327,7 +77272,7 @@ async function localGitClient(repositories) {
 // packages/chat/local-files.ts
 import { spawn } from "node:child_process";
 import { lstat, readdir as readdir2, readFile as readFile2, realpath as realpath2, stat as stat3, writeFile } from "node:fs/promises";
-import { dirname as dirname3, isAbsolute as isAbsolute3, join as join10, relative as relative2, sep as sep2 } from "node:path";
+import { dirname as dirname3, isAbsolute as isAbsolute3, join as join10, relative as relative2, sep as sep3 } from "node:path";
 init_zod();
 var filesPlugin = {
   id: "files",
@@ -76350,7 +77295,7 @@ async function resolveLocalFolder(path2) {
     throw new FolderError("That folder doesn\u2019t exist.");
   });
   if (!(await stat3(real)).isDirectory()) throw new FolderError("Choose a folder, not a file.");
-  if (real === sep2) throw new FolderError("Choose a folder inside your disk, not the whole disk.");
+  if (real === sep3) throw new FolderError("Choose a folder inside your disk, not the whole disk.");
   return real;
 }
 var FolderError = class extends Error {
@@ -76511,9 +77456,9 @@ import { execFile as execFile3, spawn as spawn4 } from "node:child_process";
 import { randomUUID as randomUUID5 } from "node:crypto";
 import { open as open2, opendir, realpath as realpath3, stat as stat4 } from "node:fs/promises";
 import { createConnection as createConnection2 } from "node:net";
-import { homedir as homedir4 } from "node:os";
+import { homedir as homedir5 } from "node:os";
 import { basename as basename4, extname, isAbsolute as isAbsolute6, join as join11 } from "node:path";
-import { promisify as promisify3 } from "node:util";
+import { promisify as promisify4 } from "node:util";
 
 // node_modules/pg/esm/index.mjs
 var import_lib = __toESM(require_lib2(), 1);
@@ -76749,7 +77694,7 @@ function clientCertificateProblem(error62) {
 }
 
 // packages/chat/local-databases.ts
-var execute2 = promisify3(execFile3);
+var execute2 = promisify4(execFile3);
 var databasesPlugin = {
   id: "databases",
   name: "Local databases",
@@ -76870,7 +77815,7 @@ async function resolveSqlite(path2) {
   }
   return real;
 }
-function databaseSearchRoots(projectRoots, home = homedir4()) {
+function databaseSearchRoots(projectRoots, home = homedir5()) {
   return [.../* @__PURE__ */ new Set([...projectRoots, ...["Developer", "Projects", "projects", "code", "Code", "software", "src", "repos", "dev", "Documents", "Desktop"].map((name) => join11(home, name))])];
 }
 var skipped = /* @__PURE__ */ new Set(["node_modules", "Library", "Applications", "Pictures", "Music", "Movies", "vendor", "target", "build", "dist", "Pods", "DerivedData", "venv", "__pycache__", "tmp", "temp", "cache", "caches", "coverage"]);
@@ -78032,454 +78977,11 @@ function slackManifest() {
 // packages/dashboard/server.ts
 init_allowance_history();
 
-// packages/chat/copilot.ts
-import { spawn as spawn6 } from "node:child_process";
-import { homedir as homedir6, tmpdir as tmpdir2 } from "node:os";
-import { join as join13 } from "node:path";
-import { createInterface as createInterface2 } from "node:readline";
-
-// packages/chat/terminal-agent.ts
-import { execFile as execFile4 } from "node:child_process";
-import { accessSync, constants } from "node:fs";
-import { mkdtemp, rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
-import { homedir as homedir5, tmpdir } from "node:os";
-import { delimiter, isAbsolute as isAbsolute7, join as join12 } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-import { promisify as promisify4 } from "node:util";
-
-// packages/chat/acp.ts
-init_agent();
-init_attachments();
-import { spawn as spawn5 } from "node:child_process";
-import { createInterface } from "node:readline";
-var acpMedia = /* @__PURE__ */ new Map();
-function acpToolServers(input3) {
-  const entries = [
-    ...input3.githubUrl ? [["yottamod_github", input3.githubUrl]] : [],
-    ...input3.notionUrl ? [["yottamod_notion", input3.notionUrl]] : [],
-    ...Object.entries(input3.pluginUrls ?? {}).map(([id2, url2]) => ["yottamod_" + id2, url2])
-  ];
-  return entries.map(([name, url2]) => ({ type: "http", name, url: url2, headers: [] }));
-}
-function runAcp(options, input3, notify) {
-  const { name } = options;
-  const child = spawn5(options.executable, options.args, {
-    cwd: input3.cwd,
-    env: options.env,
-    shell: false,
-    stdio: ["pipe", "pipe", "pipe"]
-  });
-  child.stderr.resume();
-  let finished = false, cancelled = false, modeConfirmed = false, sequence = 0, sessionId2;
-  let afterTool = false, lastText = "", servers = acpToolServers(input3);
-  const pending = /* @__PURE__ */ new Map();
-  const approvals = /* @__PURE__ */ new Map();
-  const send = (value) => {
-    if (child.stdin.writable) child.stdin.write(JSON.stringify(value) + "\n");
-  };
-  const nextApproval = () => {
-    const next = approvals.entries().next().value;
-    if (next) notify({ type: "approval", id: next[0], description: next[1].description });
-  };
-  const stop = () => {
-    child.kill("SIGTERM");
-    const timer = setTimeout(() => child.kill("SIGKILL"), 1500);
-    timer.unref();
-    child.once("close", () => clearTimeout(timer));
-  };
-  const finish2 = (status) => {
-    if (finished) return;
-    finished = true;
-    for (const entry4 of pending.values()) {
-      clearTimeout(entry4.timer);
-      entry4.reject(Error(name + " disconnected"));
-    }
-    pending.clear();
-    approvals.clear();
-    notify({ type: "finished", status });
-    stop();
-  };
-  const request = (method, params) => new Promise((resolve4, reject) => {
-    const id2 = ++sequence;
-    const timer = setTimeout(() => {
-      pending.delete(id2);
-      reject(Error(name + " did not respond"));
-    }, method === "session/prompt" ? 3e5 : 15e3);
-    pending.set(id2, { resolve: resolve4, reject, timer });
-    send({ jsonrpc: "2.0", id: id2, method, params });
-  });
-  const lines = createInterface({ input: child.stdout });
-  let bytes = 0;
-  child.stdout.on("data", (chunk) => {
-    bytes += chunk.length;
-    if (bytes > 16 * 1024 * 1024) finish2("failed");
-  });
-  lines.on("line", (line) => {
-    try {
-      if (line.length > 1024 * 1024) throw Error();
-      const message3 = JSON.parse(line);
-      if (message3.id !== void 0 && !message3.method) {
-        const entry4 = pending.get(message3.id);
-        if (entry4) {
-          pending.delete(message3.id);
-          clearTimeout(entry4.timer);
-          message3.error ? entry4.reject(Error(name + " rejected " + message3.id)) : entry4.resolve(message3.result);
-        }
-      } else if (message3.method === "session/update" && message3.params?.sessionId === sessionId2) {
-        const update2 = message3.params.update;
-        if (update2?.sessionUpdate === "agent_message_chunk" && update2.content?.type === "text" && typeof update2.content.text === "string") {
-          const text9 = update2.content.text;
-          const separate = afterTool && lastText.trim() && !/\n\s*$/.test(lastText) && !/^\s*\n/.test(text9);
-          afterTool = false;
-          if (text9) lastText = text9;
-          notify({ type: "output", text: separate ? "\n\n" + text9 : text9 });
-        } else if (update2?.sessionUpdate === "tool_call" || update2?.sessionUpdate === "tool_call_update") afterTool = true;
-        else if (modeConfirmed && update2?.sessionUpdate === "current_mode_update" && update2.currentModeId !== options.mode) {
-          notify({ type: "operation_notice", text: name + " changed the requested permission mode. The run stopped." });
-          finish2("failed");
-        }
-      } else if (message3.id !== void 0 && message3.method === "session/request_permission") {
-        const params = message3.params;
-        const action = typeof params?.toolCall?.title === "string" ? params.toolCall.title : name + " tool request";
-        const option = params?.options?.find((value) => value.kind === "allow_once");
-        const tool3 = [params?.toolCall?.rawInput?.tool_name, params?.toolCall?.title].find((value) => typeof value === "string");
-        const ours2 = tool3 !== void 0 && servers.some((server) => tool3.startsWith(server.name) && /^(__|-|\/|\.|:)/.test(tool3.slice(server.name.length)));
-        const web = params?.toolCall?.kind === "fetch" || [params?.toolCall?.rawInput?.tool_name, params?.toolCall?.title].some((value) => typeof value === "string" && /^web[_ ]?(search|fetch)\b/i.test(value));
-        if (web && params.sessionId === sessionId2 && !input3.webSearch) {
-          send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "cancelled" } } });
-          notify({ type: "operation_notice", text: "Web search is off. Turn on Web search in Plugins to let " + name + " search the web and read pages." });
-        } else if ((ours2 || web) && option && params.sessionId === sessionId2) {
-          send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "selected", optionId: option.optionId } } });
-        } else if (input3.permissions === "read-only" || !option || params.sessionId !== sessionId2) {
-          send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "cancelled" } } });
-          notify({ type: "operation_notice", text: "Approval for " + action + " was declined. " + (input3.permissions === "read-only" ? "This session uses read-only planning. Use a project-editing session for this action." : "A one-time approval was unavailable.") });
-        } else {
-          const id2 = String(message3.id);
-          approvals.set(id2, { rpcId: message3.id, optionId: option.optionId, description: action });
-          if (approvals.size === 1) nextApproval();
-        }
-      } else if (message3.id !== void 0 && message3.method) {
-        send({ jsonrpc: "2.0", id: message3.id, error: { code: -32601, message: "Host capability unavailable" } });
-      }
-    } catch {
-      finish2("failed");
-    }
-  });
-  child.stdin.on("error", () => finish2(cancelled ? "cancelled" : "failed"));
-  const done = new Promise((resolve4) => {
-    child.once("error", () => {
-      finish2("failed");
-      resolve4();
-    });
-    child.once("close", () => {
-      lines.close();
-      if (!finished && !cancelled) notify({ type: "operation_notice", text: name + " disconnected before returning a reply." });
-      finish2(cancelled ? "cancelled" : "failed");
-      resolve4();
-    });
-  });
-  let refused = false;
-  void (async () => {
-    try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.21" } });
-      const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
-      if (method) await request("authenticate", { methodId: method });
-      if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
-      const readsImages = hello?.agentCapabilities?.promptCapabilities?.image === true;
-      if (readsImages) acpMedia.set(name, ["image"]);
-      else acpMedia.delete(name);
-      const session = await request("session/new", { cwd: input3.cwd, mcpServers: servers });
-      sessionId2 = session.sessionId;
-      if (typeof sessionId2 !== "string") throw Error();
-      const modeId = options.mode;
-      if (modeId) {
-        if (!session.modes?.availableModes?.some((mode) => mode.id === modeId)) throw Error();
-        await request("session/set_mode", { sessionId: sessionId2, modeId });
-        modeConfirmed = true;
-      }
-      const model = session.models?.currentModelId;
-      notify({ type: "settings", ...typeof model === "string" && { model } });
-      const attachments = input3.attachments ?? [];
-      const unreadable = attachments.find((file3) => file3.kind !== "text" && !(file3.kind === "image" && readsImages));
-      if (unreadable) {
-        refused = true;
-        notify({ type: "operation_notice", text: name + (unreadable.kind === "image" ? " doesn\u2019t read images." : unreadable.kind === "pdf" ? " doesn\u2019t read PDFs directly." : " doesn\u2019t read audio.") + " Choose Claude Code or Codex for this message." });
-        throw Error();
-      }
-      const text9 = [input3.prompt, ...attachments.flatMap((file3) => file3.kind === "text" ? [attachmentText(file3)] : [])].join("\n\n");
-      input3.prompt = "";
-      const result2 = await request("session/prompt", { sessionId: sessionId2, prompt: [
-        { type: "text", text: text9 },
-        ...attachments.flatMap((file3) => file3.kind === "image" ? [{ type: "image", mimeType: file3.mediaType, data: file3.data }] : [])
-      ] });
-      const usage = result2?.usage;
-      if (usage && typeof usage === "object" && !Array.isArray(usage)) {
-        const inputTokens = reportedRunTokenCount(usage.inputTokens);
-        const outputTokens = reportedRunTokenCount(usage.outputTokens);
-        const cachedInputTokens = reportedRunTokenCount(usage.cachedReadTokens);
-        const cacheWriteTokens = reportedRunTokenCount(usage.cachedWriteTokens);
-        if (inputTokens !== void 0 || outputTokens !== void 0) {
-          notify({
-            type: "usage",
-            totals: {
-              inputTokens,
-              outputTokens,
-              ...cachedInputTokens !== void 0 && inputTokens !== void 0 && cachedInputTokens <= inputTokens ? { cachedInputTokens } : {},
-              ...cacheWriteTokens !== void 0 ? { cacheWriteTokens } : {}
-            }
-          });
-        }
-      }
-      finish2(result2.stopReason === "cancelled" ? "cancelled" : "completed");
-    } catch {
-      if (!finished && !cancelled && !refused) notify({ type: "operation_notice", text: name + " could not confirm the session settings or complete the run. Check native sign-in and workspace trust." });
-      finish2(cancelled ? "cancelled" : "failed");
-    } finally {
-      input3.prompt = "";
-    }
-  })();
-  return { done, cancel() {
-    cancelled = true;
-    finish2("cancelled");
-  }, approve(id2, accept) {
-    const approval = approvals.get(id2);
-    if (!approval || approvals.keys().next().value !== id2) throw Error("Approval expired");
-    approvals.delete(id2);
-    send({ jsonrpc: "2.0", id: approval.rpcId, result: { outcome: accept ? { outcome: "selected", optionId: approval.optionId } : { outcome: "cancelled" } } });
-    if (!accept) notify({ type: "operation_notice", text: "Approval for " + approval.description + " was declined by you." });
-    nextApproval();
-  } };
-}
-
-// packages/chat/terminal-agent.ts
-var execute3 = promisify4(execFile4);
-function findExecutable(name, extra = []) {
-  const paths2 = [
-    join12(homedir5(), ".local/bin", name),
-    "/opt/homebrew/bin/" + name,
-    "/usr/local/bin/" + name,
-    ...(process.env.PATH ?? "").split(delimiter).filter(isAbsolute7).map((path2) => join12(path2, name)),
-    ...extra
-  ];
-  return paths2.find((path2) => {
-    try {
-      accessSync(path2, constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
-}
-var TerminalChatAgent = class {
-  constructor(executable) {
-    this.executable = executable;
-  }
-  executable;
-  /** What Terminal runs to sign in or set up the CLI. */
-  loginArgs = ["login"];
-  async status(signal) {
-    if (!this.executable) return "missing";
-    return await this.signedIn(signal) ? "ready" : "signed-out";
-  }
-  async connect(authorize, signal) {
-    const state = await this.status(signal);
-    if (state === "ready") return;
-    if (state === "missing") throw Error("Install " + this.name + " first.");
-    if (!authorize) throw Error("Choose Sign in and connect to authorize " + this.name + ".");
-    if (process.platform !== "darwin") throw Error("Native sign-in requires the YottaMod Mac app.");
-    const directory3 = await mkdtemp(join12(tmpdir(), "yottamod-signin-"));
-    const launcher = join12(directory3, "Sign in.command");
-    const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
-    try {
-      await writeFile2(launcher, "#!/bin/sh\ncd /tmp\nexec " + [this.executable, ...this.loginArgs].map(quote2).join(" ") + "\n", { mode: 448 });
-      await execute3("/usr/bin/open", ["-a", "Terminal", launcher], { signal, timeout: 15e3 });
-      const deadline = Date.now() + 3e5;
-      while (Date.now() < deadline) {
-        await delay(3e3, void 0, { signal });
-        if (await this.status(signal) === "ready") return;
-      }
-      throw Error(this.name + " sign-in timed out. Choose Sign in and connect to try again.");
-    } finally {
-      await rm2(directory3, { recursive: true, force: true });
-    }
-  }
-  async available() {
-    return await this.status().catch(() => "missing") === "ready" ? ["agent-default"] : [];
-  }
-  async routingCapabilities() {
-    const media2 = acpMedia.get(this.name);
-    return (await this.available()).map((model) => ({ model, efforts: [], access: "authenticated-default", ...media2 && { media: media2 } }));
-  }
-  permissionDescription(permissions) {
-    return permissions === "read-only" ? this.name + " can read the project; edits and commands are declined." : this.name + " asks before actions its own settings don\u2019t already allow.";
-  }
-  start(input3, notify) {
-    if (!this.executable) throw Error("Install " + this.name + " first.");
-    return runAcp({ name: this.name, executable: this.executable, ...this.launch(input3.permissions, acpToolServers(input3).map((server) => server.name)) }, input3, notify);
-  }
-};
-
-// packages/chat/copilot.ts
-var managedCopilotDirectory = () => join13(homedir6(), ".local/share/yottamod/copilot-cli");
-var copilotExecutable = () => findExecutable("copilot", [join13(managedCopilotDirectory(), "copilot")]);
-function environment() {
-  const env = { ...process.env, COPILOT_AUTO_UPDATE: "false" };
-  delete env.COPILOT_ALLOW_ALL;
-  return env;
-}
-var CopilotChatAgent = class extends TerminalChatAgent {
-  id = "github_copilot";
-  provider = "copilot";
-  name = "GitHub Copilot CLI";
-  constructor(executable = copilotExecutable()) {
-    super(executable);
-  }
-  /** Copilot has no status command: it refuses to open a session until someone signs in. */
-  signedIn(signal) {
-    return new Promise((resolve4, reject) => {
-      const child = spawn6(this.executable, ["--acp", "--stdio", "--available-tools=view"], {
-        cwd: tmpdir2(),
-        env: environment(),
-        signal,
-        stdio: ["pipe", "pipe", "ignore"]
-      });
-      const fail = () => {
-        child.kill();
-        reject(Error("Couldn\u2019t check the GitHub Copilot CLI sign-in. Try again."));
-      };
-      const timer = setTimeout(fail, 15e3);
-      const send = (id2, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: id2, method, params }) + "\n");
-      const done = (value) => {
-        clearTimeout(timer);
-        child.kill();
-        resolve4(value);
-      };
-      createInterface2({ input: child.stdout }).on("line", (line) => {
-        try {
-          const message3 = JSON.parse(line);
-          if (message3.id === 1) send(2, "session/new", { cwd: tmpdir2(), mcpServers: [] });
-          else if (message3.id === 2) {
-            if (message3.result?.sessionId) done(true);
-            else if (message3.error?.code === -32e3) done(false);
-            else fail();
-          }
-        } catch {
-          fail();
-        }
-      });
-      child.stdin.on("error", () => {
-      });
-      child.once("error", fail);
-      child.once("close", () => {
-        clearTimeout(timer);
-        fail();
-      });
-      send(1, "initialize", { protocolVersion: 1, clientCapabilities: {} });
-    });
-  }
-  launch(permissions, servers = []) {
-    return { env: environment(), args: [
-      "--acp",
-      "--stdio",
-      // Read-only runs see only the reading tools, so saved "don't ask again" rules cannot widen them.
-      // YottaMod's tool servers stay visible and allowed: they offer only reads there, and ask before each change.
-      ...permissions === "read-only" ? ["--available-tools=" + ["view", "grep", "glob", ...servers].join(","), "--deny-tool=shell", "--deny-tool=write", "--disable-builtin-mcps"] : [],
-      ...servers.map((server) => "--allow-tool=" + server)
-    ] };
-  }
-};
-
-// packages/chat/grok.ts
-import { execFile as execFile5 } from "node:child_process";
-import { homedir as homedir7, tmpdir as tmpdir3 } from "node:os";
-import { join as join14 } from "node:path";
-import { promisify as promisify5 } from "node:util";
-var execute4 = promisify5(execFile5);
-var managedGrokDirectory = () => join14(homedir7(), ".local/share/yottamod/grok-cli");
-var grokExecutable = () => findExecutable("grok", [join14(managedGrokDirectory(), "grok")]);
-var GrokChatAgent = class extends TerminalChatAgent {
-  id = "grok_build";
-  provider = "grok";
-  name = "Grok Build";
-  constructor(executable = grokExecutable()) {
-    super(executable);
-  }
-  async signedIn(signal) {
-    try {
-      const { stdout } = await execute4(this.executable, ["whoami"], { cwd: tmpdir3(), signal, timeout: 15e3, maxBuffer: 65536 });
-      return Boolean(stdout.trim()) && !/not (logged|signed) in|not authenticated/i.test(stdout);
-    } catch (error62) {
-      if (signal?.aborted) throw error62;
-      throw Error("Couldn\u2019t check the Grok Build sign-in. Try again.");
-    }
-  }
-  launch(permissions) {
-    return {
-      env: process.env,
-      authMethods: ["cached_token", "xai.api_key"],
-      args: ["--sandbox", permissions === "read-only" ? "read-only" : "workspace", "agent", "--no-leader", "stdio"]
-    };
-  }
-};
-
-// packages/chat/goose.ts
-import { readFile as readFile4 } from "node:fs/promises";
-import { homedir as homedir8 } from "node:os";
-import { join as join15 } from "node:path";
-var managedGooseDirectory = () => join15(homedir8(), ".local/share/yottamod/goose-cli");
-var gooseExecutable = () => findExecutable("goose", [join15(managedGooseDirectory(), "goose")]);
-var configFile = () => join15(process.env.XDG_CONFIG_HOME || join15(homedir8(), ".config"), "goose", "config.yaml");
-var GooseChatAgent = class extends TerminalChatAgent {
-  id = "goose";
-  provider = "goose";
-  name = "Goose";
-  loginArgs = ["configure"];
-  constructor(executable = gooseExecutable()) {
-    super(executable);
-  }
-  async signedIn() {
-    if (process.env.GOOSE_PROVIDER) return true;
-    const config3 = await readFile4(configFile(), "utf8").catch(() => "");
-    return /^GOOSE_PROVIDER:\s*\S/m.test(config3);
-  }
-  launch(_permissions) {
-    return { env: { ...process.env, GOOSE_MODE: "approve" }, args: ["acp"] };
-  }
-  permissionDescription(permissions) {
-    return permissions === "read-only" ? "Goose can only use read-only plugins; its own tools are declined." : "Goose asks before each tool it runs.";
-  }
-};
-
-// packages/chat/qwen.ts
-init_zod();
-import { readFile as readFile5 } from "node:fs/promises";
-import { homedir as homedir9 } from "node:os";
-import { join as join16 } from "node:path";
-var managedQwenDirectory = () => join16(homedir9(), ".local/share/yottamod/qwen-cli");
-var qwenExecutable = () => findExecutable("qwen", [join16(managedQwenDirectory(), "qwen")]);
-var QwenChatAgent = class extends TerminalChatAgent {
-  id = "qwen_code";
-  provider = "qwen";
-  name = "Qwen Code";
-  // Qwen Code sets up authentication from its own /auth screen.
-  loginArgs = [];
-  constructor(executable = qwenExecutable()) {
-    super(executable);
-  }
-  async signedIn() {
-    let settings;
-    try {
-      settings = JSON.parse((await readFile5(join16(homedir9(), ".qwen", "settings.json"), "utf8")).replace(/^\s*\/\/.*$/gm, ""));
-    } catch {
-      return false;
-    }
-    const parsed = external_exports.object({ security: external_exports.object({ auth: external_exports.object({ selectedType: external_exports.string().min(1) }).partial() }).partial() }).partial().safeParse(settings);
-    return Boolean(parsed.success && parsed.data.security?.auth?.selectedType);
-  }
-  launch(_permissions) {
-    return { env: process.env, args: ["--acp", "--approval-mode", "default"] };
-  }
-};
+// packages/chat/agent-registry.ts
+init_copilot();
+init_grok();
+init_goose();
+init_qwen();
 
 // packages/chat/antigravity.ts
 init_zod();
@@ -78488,14 +78990,14 @@ init_attachments();
 import { execFile as execFile6 } from "node:child_process";
 import { accessSync as accessSync2, constants as constants2 } from "node:fs";
 import { mkdir, mkdtemp as mkdtemp2, realpath as realpath4, rename as rename2, rm as rm3, symlink, writeFile as writeFile3 } from "node:fs/promises";
-import { homedir as homedir10, tmpdir as tmpdir4 } from "node:os";
+import { homedir as homedir11, tmpdir as tmpdir4 } from "node:os";
 import { join as join17 } from "node:path";
-import { promisify as promisify6 } from "node:util";
+import { promisify as promisify7 } from "node:util";
 import { setTimeout as delay2 } from "node:timers/promises";
-var execute5 = promisify6(execFile6);
-var directory = () => join17(homedir10(), ".local/share/yottamod/antigravity");
+var execute5 = promisify7(execFile6);
+var directory = () => join17(homedir11(), ".local/share/yottamod/antigravity");
 var systemPath = "/usr/bin:/bin:/usr/sbin:/sbin";
-var environment2 = () => ({ HOME: homedir10(), PATH: systemPath });
+var environment2 = () => ({ HOME: homedir11(), PATH: systemPath });
 var report = external_exports.object({ status: external_exports.literal("SUCCESS"), command: external_exports.object({ name: external_exports.literal("usage"), data: external_exports.object({
   groups: external_exports.array(external_exports.object({ name: external_exports.string().max(100), buckets: external_exports.array(external_exports.object({
     name: external_exports.string().max(100),
@@ -78505,7 +79007,7 @@ var report = external_exports.object({ status: external_exports.literal("SUCCESS
   })) }))
 }) }) });
 function findExecutable2() {
-  return [directory(), join17(homedir10(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join17(dir, "agy")).find((file3) => {
+  return [directory(), join17(homedir11(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join17(dir, "agy")).find((file3) => {
     try {
       accessSync2(file3, constants2.X_OK);
       return true;
@@ -78623,7 +79125,7 @@ var AntigravityChatAgent = class {
           return attachmentText(file3);
         })].join("\n\n");
         await mkdir(join17(temp, "Library"));
-        await symlink(join17(homedir10(), "Library/Keychains"), join17(temp, "Library/Keychains"));
+        await symlink(join17(homedir11(), "Library/Keychains"), join17(temp, "Library/Keychains"));
         const work = join17(temp, "workspace");
         await mkdir(work);
         const deny = ["read_file", "write_file", "command", "mcp", "read_url", "execute_url"].map((action) => action + "(*)");
@@ -78683,25 +79185,25 @@ init_codex2();
 init_replace_directory();
 init_accounts();
 init_attachments();
-import { execFile as execFile10 } from "node:child_process";
+import { execFile as execFile12 } from "node:child_process";
 import { accessSync as accessSync6, constants as constants6 } from "node:fs";
-import { access, mkdir as mkdir3, mkdtemp as mkdtemp4, readlink, rename as rename4, rm as rm6, writeFile as writeFile4 } from "node:fs/promises";
-import { homedir as homedir14, tmpdir as tmpdir6 } from "node:os";
-import { delimiter as delimiter4, dirname as dirname5, isAbsolute as isAbsolute10, join as join26 } from "node:path";
-import { promisify as promisify10 } from "node:util";
-var execute8 = promisify10(execFile10);
+import { access, mkdir as mkdir4, mkdtemp as mkdtemp5, readlink, rename as rename4, rm as rm7, writeFile as writeFile5 } from "node:fs/promises";
+import { homedir as homedir16, tmpdir as tmpdir6 } from "node:os";
+import { delimiter as delimiter4, dirname as dirname6, isAbsolute as isAbsolute10, join as join27 } from "node:path";
+import { promisify as promisify12 } from "node:util";
+var execute9 = promisify12(execFile12);
 function managedCursorDirectory() {
-  return join26(homedir14(), ".local/share/yottamod/cursor-agent");
+  return join27(homedir16(), ".local/share/yottamod/cursor-agent");
 }
 function cursorExecutable() {
   const directories = [
-    join26(homedir14(), ".local/bin"),
+    join27(homedir16(), ".local/bin"),
     "/opt/homebrew/bin",
     "/usr/local/bin",
     ...(process.env.PATH ?? "").split(delimiter4).filter(isAbsolute10),
     managedCursorDirectory()
   ];
-  return directories.map((directory3) => join26(directory3, "cursor-agent")).find((path2) => {
+  return directories.map((directory3) => join27(directory3, "cursor-agent")).find((path2) => {
     try {
       accessSync6(path2, constants6.X_OK);
       return true;
@@ -78713,31 +79215,31 @@ function cursorExecutable() {
 async function installCursorAgent(replace = false) {
   if (cursorExecutable() && !replace) return;
   const destination2 = managedCursorDirectory();
-  await mkdir3(dirname5(destination2), { recursive: true, mode: 448 });
-  const stage = await mkdtemp4(join26(dirname5(destination2), ".cursor-install-"));
+  await mkdir4(dirname6(destination2), { recursive: true, mode: 448 });
+  const stage = await mkdtemp5(join27(dirname6(destination2), ".cursor-install-"));
   try {
-    const script3 = join26(stage, "install.sh");
+    const script3 = join27(stage, "install.sh");
     const response2 = await fetch("https://cursor.com/install", { signal: AbortSignal.timeout(3e4) });
     if (!response2.ok || new URL(response2.url).protocol !== "https:") throw Error("Installer download failed");
-    await writeFile4(script3, new Uint8Array(await response2.arrayBuffer()), { mode: 384 });
-    await execute8("/bin/bash", [script3], { cwd: stage, env: {
+    await writeFile5(script3, new Uint8Array(await response2.arrayBuffer()), { mode: 384 });
+    await execute9("/bin/bash", [script3], { cwd: stage, env: {
       HOME: stage,
       PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
       SHELL: "/bin/bash",
       NO_COLOR: "1"
     }, timeout: 24e4, maxBuffer: 4 * 1024 * 1024 });
-    const executable = await readlink(join26(stage, ".local/bin/cursor-agent"));
-    if (!executable.startsWith(join26(stage, ".local/share/cursor-agent/versions/")) || !/^[-.a-zA-Z0-9]+\/cursor-agent$/.test(executable.slice(join26(stage, ".local/share/cursor-agent/versions/").length)))
+    const executable = await readlink(join27(stage, ".local/bin/cursor-agent"));
+    if (!executable.startsWith(join27(stage, ".local/share/cursor-agent/versions/")) || !/^[-.a-zA-Z0-9]+\/cursor-agent$/.test(executable.slice(join27(stage, ".local/share/cursor-agent/versions/").length)))
       throw Error("Unexpected installer layout");
     await access(executable, constants6.X_OK);
     try {
-      if (replace) await replaceDirectory(dirname5(executable), destination2);
-      else await rename4(dirname5(executable), destination2);
+      if (replace) await replaceDirectory(dirname6(executable), destination2);
+      else await rename4(dirname6(executable), destination2);
     } catch (error62) {
       if (replace || !cursorExecutable()) throw error62;
     }
   } finally {
-    await rm6(stage, { recursive: true, force: true });
+    await rm7(stage, { recursive: true, force: true });
   }
 }
 function environment3(configDirectory) {
@@ -78761,12 +79263,12 @@ var CursorChatAgent = class {
   provider = "cursor";
   /** Accounts saved before managed profiles use Cursor's default sign-in (home is the user's home folder). */
   get configDirectory() {
-    return this.configOverride ?? (this.account && this.account.home !== homedir14() ? this.account.home : void 0);
+    return this.configOverride ?? (this.account && this.account.home !== homedir16() ? this.account.home : void 0);
   }
   async login(signal) {
     if (!this.executable) return;
-    const { stdout } = await execute8(this.executable, ["status", "--format", "json"], {
-      cwd: homedir14(),
+    const { stdout } = await execute9(this.executable, ["status", "--format", "json"], {
+      cwd: homedir16(),
       env: environment3(this.configDirectory),
       signal,
       timeout: 15e3,
@@ -78786,13 +79288,13 @@ var CursorChatAgent = class {
   async connect(signal, authorize = false) {
     const existing = await this.login(signal);
     if (existing || !authorize || !this.executable) return existing;
-    await execute8(this.executable, ["login"], { cwd: homedir14(), env: environment3(this.configDirectory), signal, timeout: 18e4, maxBuffer: 65536 });
+    await execute9(this.executable, ["login"], { cwd: homedir16(), env: environment3(this.configDirectory), signal, timeout: 18e4, maxBuffer: 65536 });
     return this.login(signal);
   }
   async accountUsage(signal) {
     if (!this.executable || !this.account) throw Error("Cursor account unavailable");
-    const { stdout } = await execute8(this.executable, ["about", "--format", "json"], {
-      cwd: homedir14(),
+    const { stdout } = await execute9(this.executable, ["about", "--format", "json"], {
+      cwd: homedir16(),
       env: environment3(this.configDirectory),
       signal,
       timeout: 1e4,
@@ -78832,10 +79334,10 @@ var CursorChatAgent = class {
           if (file3.kind !== "text") throw Error("Unsupported Cursor attachment");
           return attachmentText(file3);
         })].join("\n\n");
-        dataDirectory = await mkdtemp4(join26(tmpdir6(), "yottamod-cursor-"));
+        dataDirectory = await mkdtemp5(join27(tmpdir6(), "yottamod-cursor-"));
         signal.throwIfAborted();
-        const env = { ...environment3(this.configDirectory), CURSOR_DATA_DIR: dataDirectory, CURSOR_AGENT_STORE_DIR: join26(dataDirectory, "store") };
-        const response2 = execute8(this.executable, ["--mode", "ask", "--print", "--output-format", "json"], {
+        const env = { ...environment3(this.configDirectory), CURSOR_DATA_DIR: dataDirectory, CURSOR_AGENT_STORE_DIR: join27(dataDirectory, "store") };
+        const response2 = execute9(this.executable, ["--mode", "ask", "--print", "--output-format", "json"], {
           cwd: input3.cwd,
           env,
           signal,
@@ -78858,7 +79360,7 @@ var CursorChatAgent = class {
         });
         notify({ type: "finished", status: signal.aborted ? "cancelled" : "failed" });
       } finally {
-        if (dataDirectory) await rm6(dataDirectory, { recursive: true, force: true });
+        if (dataDirectory) await rm7(dataDirectory, { recursive: true, force: true });
       }
     })();
     return { cancel: () => controller.abort(), approve() {
@@ -78871,18 +79373,18 @@ init_replace_directory();
 init_zod();
 init_agent();
 init_attachments();
-import { execFile as execFile11 } from "node:child_process";
+import { execFile as execFile13 } from "node:child_process";
 import { accessSync as accessSync7, constants as constants7 } from "node:fs";
-import { mkdir as mkdir4, mkdtemp as mkdtemp5, realpath as realpath5, rm as rm7, writeFile as writeFile5 } from "node:fs/promises";
-import { homedir as homedir15, tmpdir as tmpdir7 } from "node:os";
-import { join as join27 } from "node:path";
+import { mkdir as mkdir5, mkdtemp as mkdtemp6, realpath as realpath5, rm as rm8, writeFile as writeFile6 } from "node:fs/promises";
+import { homedir as homedir17, tmpdir as tmpdir7 } from "node:os";
+import { join as join28 } from "node:path";
 import { setTimeout as delay3 } from "node:timers/promises";
-import { promisify as promisify11 } from "node:util";
-var execute9 = promisify11(execFile11);
-var root = () => join27(homedir15(), ".local/share/yottamod/muse");
-var environment4 = () => ({ HOME: homedir15(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin" });
+import { promisify as promisify13 } from "node:util";
+var execute10 = promisify13(execFile13);
+var root = () => join28(homedir17(), ".local/share/yottamod/muse");
+var environment4 = () => ({ HOME: homedir17(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin" });
 function findExecutable3() {
-  return [join27(root(), "bin"), join27(homedir15(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join27(dir, "muse")).find((path2) => {
+  return [join28(root(), "bin"), join28(homedir17(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join28(dir, "muse")).find((path2) => {
     try {
       accessSync7(path2, constants7.X_OK);
       return true;
@@ -78893,20 +79395,20 @@ function findExecutable3() {
 }
 async function installMuse(signal) {
   if (process.platform !== "darwin") throw Error("Automatic Muse installation requires macOS.");
-  await mkdir4(root(), { recursive: true, mode: 448 });
-  const stage = await mkdtemp5(join27(root(), "install-"));
+  await mkdir5(root(), { recursive: true, mode: 448 });
+  const stage = await mkdtemp6(join28(root(), "install-"));
   try {
-    const bin = join27(stage, "bin");
+    const bin = join28(stage, "bin");
     const options = { cwd: stage, env: { ...environment4(), HOME: stage, MUSE_INSTALL_DIR: bin }, signal, timeout: 18e4 };
-    const script3 = join27(stage, "install.sh");
-    await execute9("/usr/bin/curl", ["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "-o", script3, "https://dev.meta.ai/install.sh"], options);
-    await execute9("/bin/bash", [script3], options);
-    await execute9(join27(bin, "muse"), ["--version"], options);
-    await replaceDirectory(bin, join27(root(), "bin"));
+    const script3 = join28(stage, "install.sh");
+    await execute10("/usr/bin/curl", ["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "-o", script3, "https://dev.meta.ai/install.sh"], options);
+    await execute10("/bin/bash", [script3], options);
+    await execute10(join28(bin, "muse"), ["--version"], options);
+    await replaceDirectory(bin, join28(root(), "bin"));
   } catch {
     throw Error("Muse installation did not finish. Check your connection and retry.");
   } finally {
-    await rm7(stage, { recursive: true, force: true });
+    await rm8(stage, { recursive: true, force: true });
   }
 }
 var windowSchema = external_exports.object({
@@ -78933,9 +79435,9 @@ var MuseChatAgent = class _MuseChatAgent {
   provider = "muse";
   async status(signal) {
     if (!this.executable) return "missing";
-    const workspace = await mkdtemp5(join27(tmpdir7(), "yottamod-muse-check-"));
+    const workspace = await mkdtemp6(join28(tmpdir7(), "yottamod-muse-check-"));
     try {
-      const { stdout } = await execute9(this.executable, ["exec", "--provider", "meta", "--list-models", "--no-session-log"], {
+      const { stdout } = await execute10(this.executable, ["exec", "--provider", "meta", "--list-models", "--no-session-log"], {
         cwd: workspace,
         env: environment4(),
         timeout: 15e3,
@@ -78947,7 +79449,7 @@ var MuseChatAgent = class _MuseChatAgent {
       if (/missing meta credentials|not logged in|run .muse login|unauthorized/i.test(String(error62.stderr))) return "signed-out";
       throw Error("Couldn\u2019t verify Muse model access. Check your connection and retry.");
     } finally {
-      await rm7(workspace, { recursive: true, force: true });
+      await rm8(workspace, { recursive: true, force: true });
     }
   }
   async connect(authorize, signal) {
@@ -78956,11 +79458,11 @@ var MuseChatAgent = class _MuseChatAgent {
     const status = await agent.status(signal);
     if (status === "ready") return;
     if (!authorize || !agent.executable || status !== "signed-out") throw Error("Check your Muse sign-in and try again.");
-    await mkdir4(root(), { recursive: true, mode: 448 });
-    const launcher = join27(root(), "Sign in to Muse.command");
+    await mkdir5(root(), { recursive: true, mode: 448 });
+    const launcher = join28(root(), "Sign in to Muse.command");
     const quote2 = (path2) => "'" + path2.replaceAll("'", "'\\''") + "'";
-    await writeFile5(launcher, "#!/bin/sh\ncd " + quote2(root()) + " && exec " + quote2(agent.executable) + " login\n", { mode: 448 });
-    await execute9("/usr/bin/open", ["-a", "Terminal", launcher], { signal, timeout: 3e4 });
+    await writeFile6(launcher, "#!/bin/sh\ncd " + quote2(root()) + " && exec " + quote2(agent.executable) + " login\n", { mode: 448 });
+    await execute10("/usr/bin/open", ["-a", "Terminal", launcher], { signal, timeout: 3e4 });
     const deadline = Date.now() + 3e5;
     while (Date.now() < deadline) {
       await delay3(2500, void 0, { signal });
@@ -78970,16 +79472,16 @@ var MuseChatAgent = class _MuseChatAgent {
   }
   async accountUsage(signal) {
     if (!this.executable) throw Error("Install Muse Code first.");
-    const { stdout } = await execute9(this.executable, ["usage", "--json"], { cwd: tmpdir7(), env: environment4(), signal, timeout: 15e3 });
+    const { stdout } = await execute10(this.executable, ["usage", "--json"], { cwd: tmpdir7(), env: environment4(), signal, timeout: 15e3 });
     const { allowance, reason } = usageSchema.parse(JSON.parse(stdout));
-    const windows = [];
+    const windows2 = [];
     for (const key6 of ["window", "weekly"]) {
       const value = allowance?.[key6];
       const usedPercent = value?.usedPercent ?? value?.used_percent;
       if (!value || usedPercent === void 0) continue;
       const ms = value.resetsAtMs ?? value.resets_at_ms ?? (value.resets_at === void 0 ? NaN : value.resets_at * 1e3);
       const date6 = new Date(ms);
-      windows.push({
+      windows2.push({
         scope: "Muse Code",
         usedPercent,
         resetsAt: Number.isFinite(date6.getTime()) ? date6.toISOString() : null,
@@ -78991,7 +79493,7 @@ var MuseChatAgent = class _MuseChatAgent {
       provider: this.provider,
       status: allowance ? "reported" : "unavailable",
       plan: allowance?.tier ?? null,
-      windows,
+      windows: windows2,
       checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
       ordinaryUsageAllowed: null,
       blocked: null,
@@ -79010,14 +79512,14 @@ var MuseChatAgent = class _MuseChatAgent {
   start(input3, notify) {
     const controller = new AbortController();
     const done = (async () => {
-      const work = await realpath5(await mkdtemp5(join27(tmpdir7(), "yottamod-muse-")));
+      const work = await realpath5(await mkdtemp6(join28(tmpdir7(), "yottamod-muse-")));
       try {
         if (!this.executable) throw Error();
         const prompt = [input3.prompt, ...(input3.attachments ?? []).map((file3) => {
           if (file3.kind !== "text") throw Error();
           return attachmentText(file3);
         })].join("\n\n");
-        const { stdout } = await execute9(this.executable, [
+        const { stdout } = await execute10(this.executable, [
           "exec",
           "--provider",
           "meta",
@@ -79057,7 +79559,7 @@ var MuseChatAgent = class _MuseChatAgent {
         if (!controller.signal.aborted) notify({ type: "output", diagnostic: true, text: "Muse could not answer. Check your Muse sign-in and model access." });
         notify({ type: "finished", status: controller.signal.aborted ? "cancelled" : "failed" });
       } finally {
-        await rm7(work, { recursive: true, force: true });
+        await rm8(work, { recursive: true, force: true });
       }
     })();
     return { done, cancel: () => controller.abort(), approve() {
@@ -79069,18 +79571,18 @@ var MuseChatAgent = class _MuseChatAgent {
 init_zod();
 init_routing();
 init_attachments();
-import { execFile as execFile12, spawn as spawn10 } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { execFile as execFile14, spawn as spawn10 } from "node:child_process";
+import { randomBytes as randomBytes2 } from "node:crypto";
 import { accessSync as accessSync8, constants as constants8 } from "node:fs";
-import { mkdir as mkdir5, mkdtemp as mkdtemp6, rename as rename5, rm as rm8, writeFile as writeFile6 } from "node:fs/promises";
-import { homedir as homedir16, tmpdir as tmpdir8 } from "node:os";
-import { join as join28 } from "node:path";
+import { mkdir as mkdir6, mkdtemp as mkdtemp7, rename as rename5, rm as rm9, writeFile as writeFile7 } from "node:fs/promises";
+import { homedir as homedir18, tmpdir as tmpdir8 } from "node:os";
+import { join as join29 } from "node:path";
 import { createInterface as createInterface5 } from "node:readline";
 import { setTimeout as delay4 } from "node:timers/promises";
-import { promisify as promisify12 } from "node:util";
-var execute10 = promisify12(execFile12);
-var directory2 = () => join28(homedir16(), ".local/share/yottamod/opencode");
-var environment5 = () => ({ HOME: homedir16(), PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" });
+import { promisify as promisify14 } from "node:util";
+var execute11 = promisify14(execFile14);
+var directory2 = () => join29(homedir18(), ".local/share/yottamod/opencode");
+var environment5 = () => ({ HOME: homedir18(), PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" });
 var openCodeModel = external_exports.string().max(200).regex(/^opencode(?:-go)?\/[\w.-]+(?:\/[\w.-]+)*$/);
 var catalogSchema = external_exports.array(external_exports.object({
   providerID: external_exports.string(),
@@ -79110,7 +79612,7 @@ function requestFailure(status, error62) {
   return "OpenCode declined this request without a recognized reason. Try again or choose another account.";
 }
 function findExecutable4() {
-  return [directory2(), join28(homedir16(), ".opencode/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join28(dir, "opencode")).find((file3) => {
+  return [directory2(), join29(homedir18(), ".opencode/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join29(dir, "opencode")).find((file3) => {
     try {
       accessSync8(file3, constants8.X_OK);
       return true;
@@ -79120,12 +79622,12 @@ function findExecutable4() {
   });
 }
 async function installOpenCode() {
-  await mkdir5(directory2(), { recursive: true, mode: 448 });
-  const stage = await mkdtemp6(join28(directory2(), "install-"));
+  await mkdir6(directory2(), { recursive: true, mode: 448 });
+  const stage = await mkdtemp7(join29(directory2(), "install-"));
   try {
-    const script3 = join28(stage, "install.sh");
+    const script3 = join29(stage, "install.sh");
     const options = { cwd: stage, env: { HOME: stage, PATH: "/usr/bin:/bin:/usr/sbin:/sbin" }, timeout: 18e4 };
-    await execute10("/usr/bin/curl", [
+    await execute11("/usr/bin/curl", [
       "--fail",
       "--silent",
       "--show-error",
@@ -79136,12 +79638,12 @@ async function installOpenCode() {
       script3,
       "https://opencode.ai/v2/install"
     ], options);
-    await execute10("/bin/bash", [script3, "--no-modify-path"], options);
-    const binary = join28(stage, ".opencode/bin/opencode");
-    await execute10(binary, ["--version"], options);
-    await rename5(binary, join28(directory2(), "opencode"));
+    await execute11("/bin/bash", [script3, "--no-modify-path"], options);
+    const binary2 = join29(stage, ".opencode/bin/opencode");
+    await execute11(binary2, ["--version"], options);
+    await rename5(binary2, join29(directory2(), "opencode"));
   } finally {
-    await rm8(stage, { recursive: true, force: true });
+    await rm9(stage, { recursive: true, force: true });
   }
 }
 var OpenCodeChatAgent = class {
@@ -79153,7 +79655,7 @@ var OpenCodeChatAgent = class {
   provider = "opencode";
   async cli(args, signal) {
     if (!this.executable) throw Error("Install OpenCode first.");
-    const { stdout } = await execute10(this.executable, args, { cwd: tmpdir8(), env: environment5(), signal, timeout: 18e3, maxBuffer: 2 ** 20 });
+    const { stdout } = await execute11(this.executable, args, { cwd: tmpdir8(), env: environment5(), signal, timeout: 18e3, maxBuffer: 2 ** 20 });
     return stdout;
   }
   async check() {
@@ -79164,15 +79666,15 @@ var OpenCodeChatAgent = class {
   }
   async openLogin() {
     if (!this.executable) throw Error("Install OpenCode first.");
-    await mkdir5(directory2(), { recursive: true, mode: 448 });
-    const launcher = join28(directory2(), "Sign in to OpenCode.command");
+    await mkdir6(directory2(), { recursive: true, mode: 448 });
+    const launcher = join29(directory2(), "Sign in to OpenCode.command");
     const quote2 = (path2) => "'" + path2.replaceAll("'", "'\\''") + "'";
-    await writeFile6(launcher, "#!/bin/sh\ncd " + quote2(directory2()) + " && exec " + quote2(this.executable) + " auth login opencode --standalone\n", { mode: 448 });
-    await execute10("/usr/bin/open", ["-a", "Terminal", launcher], { timeout: 15e3 });
+    await writeFile7(launcher, "#!/bin/sh\ncd " + quote2(directory2()) + " && exec " + quote2(this.executable) + " auth login opencode --standalone\n", { mode: 448 });
+    await execute11("/usr/bin/open", ["-a", "Terminal", launcher], { timeout: 15e3 });
   }
   async withCatalog(signal, use) {
     if (!this.executable) throw Error("Install OpenCode first.");
-    const password = randomBytes(32).toString("hex");
+    const password = randomBytes2(32).toString("hex");
     const child = spawn10(this.executable, ["serve", "--hostname", "127.0.0.1", "--port", "0", "--log-level", "none"], {
       cwd: tmpdir8(),
       env: { ...environment5(), OPENCODE_SERVER_PASSWORD: password },
@@ -79191,7 +79693,7 @@ var OpenCodeChatAgent = class {
       }
       if (!origin) throw new OpenCodeFailure("OpenCode did not start.");
       const headers = { Authorization: "Basic " + Buffer.from("opencode:" + password).toString("base64") };
-      const location = new URLSearchParams({ "location[directory]": join28(homedir16(), ".config/opencode") });
+      const location = new URLSearchParams({ "location[directory]": join29(homedir18(), ".config/opencode") });
       const deadline = Date.now() + 15e3;
       for (; ; ) {
         const catalog = await fetch(origin + "/api/model?" + location, { headers, signal, redirect: "error" });
@@ -79319,11 +79821,11 @@ var chatAgentClasses = {
 
 // packages/catalog/provider-versions.ts
 init_providers();
-import { execFile as execFile14 } from "node:child_process";
+import { execFile as execFile15 } from "node:child_process";
 import { readFileSync as readFileSync11, realpathSync as realpathSync7 } from "node:fs";
 import { dirname as dirname7, join as join30 } from "node:path";
-import { homedir as homedir17, tmpdir as tmpdir9 } from "node:os";
-import { promisify as promisify14 } from "node:util";
+import { homedir as homedir19, tmpdir as tmpdir9 } from "node:os";
+import { promisify as promisify15 } from "node:util";
 
 // packages/catalog/provider-releases.ts
 init_providers();
@@ -79344,119 +79846,9 @@ function latestRelease(release2, body) {
 
 // packages/catalog/provider-versions.ts
 init_codex_install();
-
-// packages/chat/cli-install.ts
-init_zod();
-import { execFile as execFile13 } from "node:child_process";
-import { createHash as createHash9 } from "node:crypto";
-import { createWriteStream as createWriteStream3 } from "node:fs";
-import { chmod, mkdir as mkdir6, mkdtemp as mkdtemp7, rm as rm9, writeFile as writeFile7 } from "node:fs/promises";
-import { dirname as dirname6, join as join29 } from "node:path";
-import { Readable as Readable2 } from "node:stream";
-import { pipeline as pipeline2 } from "node:stream/promises";
-import { promisify as promisify13 } from "node:util";
-init_replace_directory();
-var execute11 = promisify13(execFile13);
-var version2 = external_exports.string().trim().regex(/^\d+\.\d+\.\d+$/);
-async function get(url2, request, signal) {
-  const response2 = await request(url2, { credentials: "omit", signal });
-  if (!response2.ok) throw Error("Download failed");
-  return response2;
-}
-async function staged(destination2, url2, algorithm, expected, file3, request, signal) {
-  await mkdir6(dirname6(destination2), { recursive: true, mode: 448 });
-  const stage = await mkdtemp7(join29(dirname6(destination2), ".cli-install-"));
-  try {
-    const hash3 = createHash9(algorithm);
-    const response2 = await get(url2, request, signal);
-    await pipeline2(Readable2.fromWeb(response2.body), async function* (source2) {
-      for await (const chunk of source2) {
-        hash3.update(chunk);
-        yield chunk;
-      }
-    }, createWriteStream3(join29(stage, file3), { mode: 448 }));
-    if (hash3.digest(algorithm === "sha512" ? "base64" : "hex") !== expected) throw Error("Download did not match its published hash");
-    return stage;
-  } catch (error62) {
-    await rm9(stage, { recursive: true, force: true });
-    throw error62;
-  }
-}
-async function installCopilot({ request = fetch, destination: destination2 = managedCopilotDirectory(), arch = process.arch } = {}) {
-  if (arch !== "arm64" && arch !== "x64") throw Error("Copilot has no build for this Mac");
-  const signal = AbortSignal.timeout(28e4);
-  const registry3 = "https://registry.npmjs.org/@github/copilot-darwin-" + arch;
-  const { dist } = external_exports.object({ dist: external_exports.object({
-    tarball: external_exports.string().startsWith(registry3 + "/-/"),
-    integrity: external_exports.string().regex(/^sha512-[A-Za-z0-9+/]+=*$/)
-  }) }).parse(await (await get(registry3 + "/latest", request, signal)).json());
-  const stage = await staged(destination2, dist.tarball, "sha512", dist.integrity.slice(7), "copilot.tgz", request, signal);
-  try {
-    await execute11("/usr/bin/tar", ["-xzf", join29(stage, "copilot.tgz"), "-C", stage], { signal });
-    await execute11(join29(stage, "package/copilot"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
-    await replaceDirectory(join29(stage, "package"), destination2);
-  } finally {
-    await rm9(stage, { recursive: true, force: true });
-  }
-}
-async function installGrok({ request = fetch, destination: destination2 = managedGrokDirectory(), arch = process.arch } = {}) {
-  const platform = arch === "arm64" ? "macos-aarch64" : arch === "x64" ? "macos-x86_64" : void 0;
-  if (!platform) throw Error("Grok has no build for this Mac");
-  const signal = AbortSignal.timeout(28e4);
-  const feed = "https://x.ai/cli/unified/";
-  const latest = version2.parse(await (await get(feed + "latest", request, signal)).text());
-  const url2 = feed + "agent-host-" + latest + "-" + platform;
-  const expected = external_exports.string().regex(/^[a-f0-9]{64}$/).parse((await (await get(url2 + ".sha256", request, signal)).text()).trim().split(/\s/)[0]);
-  const stage = await staged(destination2, url2, "sha256", expected, "grok", request, signal);
-  try {
-    await chmod(join29(stage, "grok"), 448);
-    await execute11(join29(stage, "grok"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
-    await replaceDirectory(stage, destination2);
-  } finally {
-    await rm9(stage, { recursive: true, force: true });
-  }
-}
-async function installGoose({ request = fetch, destination: destination2 = managedGooseDirectory(), arch = process.arch } = {}) {
-  const target = arch === "arm64" ? "aarch64-apple-darwin" : arch === "x64" ? "x86_64-apple-darwin" : void 0;
-  if (!target) throw Error("Goose has no build for this Mac");
-  const signal = AbortSignal.timeout(28e4);
-  const name = "goose-" + target + ".tar.gz";
-  const release2 = external_exports.object({ assets: external_exports.array(external_exports.object({ name: external_exports.string(), browser_download_url: external_exports.string(), digest: external_exports.string().nullish() })) }).parse(await (await get("https://api.github.com/repos/aaif-goose/goose/releases/latest", request, signal)).json());
-  const asset = release2.assets.find((item2) => item2.name === name);
-  if (!asset?.browser_download_url.startsWith("https://github.com/aaif-goose/goose/releases/download/")) throw Error("Goose has no build for this Mac");
-  const expected = external_exports.string().regex(/^sha256:[a-f0-9]{64}$/).parse(asset.digest).slice(7);
-  const stage = await staged(destination2, asset.browser_download_url, "sha256", expected, "goose.tgz", request, signal);
-  try {
-    await execute11("/usr/bin/tar", ["-xzf", join29(stage, "goose.tgz"), "-C", stage], { signal });
-    await rm9(join29(stage, "goose.tgz"));
-    await execute11(join29(stage, "goose"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
-    await replaceDirectory(stage, destination2);
-  } finally {
-    await rm9(stage, { recursive: true, force: true });
-  }
-}
-async function installQwen({ request = fetch, destination: destination2 = managedQwenDirectory(), node: node2 = process.execPath } = {}) {
-  const signal = AbortSignal.timeout(28e4);
-  const registry3 = "https://registry.npmjs.org/@qwen-code/qwen-code";
-  const { dist } = external_exports.object({ dist: external_exports.object({
-    tarball: external_exports.string().startsWith(registry3 + "/-/"),
-    integrity: external_exports.string().regex(/^sha512-[A-Za-z0-9+/]+=*$/)
-  }) }).parse(await (await get(registry3 + "/latest", request, signal)).json());
-  const stage = await staged(destination2, dist.tarball, "sha512", dist.integrity.slice(7), "qwen.tgz", request, signal);
-  try {
-    await execute11("/usr/bin/tar", ["-xzf", join29(stage, "qwen.tgz"), "-C", stage], { signal });
-    await rm9(join29(stage, "qwen.tgz"));
-    const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
-    await writeFile7(join29(stage, "qwen"), "#!/bin/sh\nexec " + quote2(node2) + ' "$(dirname "$0")/package/cli-entry.js" "$@"\n', { mode: 448 });
-    await execute11(join29(stage, "qwen"), ["--version"], { cwd: stage, signal, timeout: 6e4 });
-    await replaceDirectory(stage, destination2);
-  } finally {
-    await rm9(stage, { recursive: true, force: true });
-  }
-}
-
-// packages/catalog/provider-versions.ts
-var execute12 = promisify14(execFile14);
+init_install_progress();
+init_cli_install();
+var execute12 = promisify15(execFile15);
 var latestSeen = /* @__PURE__ */ new Map();
 function installedVersion(output2) {
   return output2.match(/\d+(?:\.\d+)+-R\d+(?:\.\d+)*/)?.[0] ?? output2.match(/\d+(?:\.\d+)+(?:-[0-9A-Za-z]+(?:\.\d+)*)?/)?.[0];
@@ -79473,8 +79865,8 @@ function isNewer(latest, installed) {
   };
   const next = split(latest), now = split(installed), core = compare(next.core, now.core);
   if (core) return core > 0;
-  const build2 = (suffix) => /^R(\d+(?:\.\d+)*)$/.exec(suffix)?.[1]?.split(".").map(Number);
-  const a = build2(next.suffix), b = build2(now.suffix);
+  const build3 = (suffix) => /^R(\d+(?:\.\d+)*)$/.exec(suffix)?.[1]?.split(".").map(Number);
+  const a = build3(next.suffix), b = build3(now.suffix);
   if (a && b) return compare(a, b) > 0;
   return /^(alpha|beta|rc|preview|nightly)/.test(now.suffix) && !next.suffix;
 }
@@ -79491,7 +79883,7 @@ async function latestVersion(release2, request) {
   }
 }
 var readVersion = async (executable) => (await execute12(executable, ["--version"], { cwd: tmpdir9(), timeout: 15e3, maxBuffer: 65536 })).stdout;
-var readSettings = (channel) => readFileSync11(join30(process.env[channel.home] || join30(homedir17(), channel.folder), channel.file), "utf8");
+var readSettings = (channel) => readFileSync11(join30(process.env[channel.home] || join30(homedir19(), channel.folder), channel.file), "utf8");
 function releaseSource(id2, executable, settings) {
   const provider4 = aiProvider(id2);
   if (!("stableChannel" in provider4) || updateMethod(id2, executable).kind !== "command") return provider4.release;
@@ -79531,18 +79923,19 @@ function updateMethod(id2, executable, resolve4 = realPath) {
   const bundle = /^(.*?\/([^/]+)\.app)\//.exec(executable);
   const facts = aiProvider(id2);
   if (bundle) return facts && "ownCopy" in facts ? { kind: "reinstall" } : { kind: "open", app: bundle[2], path: bundle[1] };
-  if (executable.includes("/share/yottamod/")) return { kind: "reinstall" };
+  if (/[\\/]share[\\/]yottamod[\\/]/.test(executable)) return { kind: "reinstall" };
   const provider4 = facts;
-  const names2 = provider4 && "packages" in provider4 ? provider4.packages : {};
+  const names3 = provider4 && "packages" in provider4 ? provider4.packages : {};
   const target = resolve4(executable);
   const npm = /^(.*)\/lib\/node_modules\//.exec(target)?.[1];
-  if (npm && names2.npm) return { kind: "package", tool: npm + "/bin/npm", args: ["install", "-g", names2.npm + "@latest"] };
+  if (npm && names3.npm) return { kind: "package", tool: npm + "/bin/npm", args: ["install", "-g", names3.npm + "@latest"] };
   const brew = /^(.*)\/(Cellar|Caskroom)\//.exec(target)?.[1];
-  if (brew && names2.brew) return { kind: "package", tool: brew + "/bin/brew", args: ["upgrade", names2.brew] };
+  if (brew && names3.brew) return { kind: "package", tool: brew + "/bin/brew", args: ["upgrade", names3.brew] };
   return provider4 && "updateArgs" in provider4 ? { kind: "command", args: [...provider4.updateArgs] } : { kind: "none" };
 }
 var installers = {
   openai: () => installCodex(),
+  anthropic: () => installClaude(),
   copilot: () => installCopilot(),
   grok: () => installGrok(),
   goose: () => installGoose(),
@@ -79555,7 +79948,7 @@ var installers = {
 async function installProvider(id2) {
   const install = installers[id2];
   if (!install) throw Error("YottaMod can\u2019t install this one itself");
-  await install();
+  await withInstallProgress(id2, install);
   latestSeen.clear();
 }
 async function updateProvider(id2, executable) {
@@ -79575,6 +79968,45 @@ async function updateProvider(id2, executable) {
   return method.kind;
 }
 
+// packages/chat/claude-trust.ts
+import { spawn as spawn11 } from "node:child_process";
+import { rm as rm10, writeFile as writeFile8, mkdtemp as mkdtemp8 } from "node:fs/promises";
+import { tmpdir as tmpdir10 } from "node:os";
+import { join as join31 } from "node:path";
+async function openClaudeTrust({ executable, cwd, configDirectory, platform = process.platform, launch = spawn11 }) {
+  const env = { ...process.env, ...configDirectory ? { CLAUDE_CONFIG_DIR: configDirectory } : {} };
+  if (platform === "win32") {
+    if ([executable, cwd].some((value) => /["\r\n%^&|<>]/.test(value))) throw Error("This folder\u2019s name can\u2019t be opened in Claude Code from here.");
+    const child2 = launch(
+      process.env.ComSpec || "cmd.exe",
+      [`/d /s /c start "Claude Code" /D "${cwd}" "${executable}"`],
+      { cwd, env, detached: true, stdio: "ignore", windowsVerbatimArguments: true, windowsHide: true }
+    );
+    child2.on("error", () => {
+    });
+    child2.unref();
+    return;
+  }
+  if (platform !== "darwin") throw Error("Open this project in Claude Code to answer its trust prompt.");
+  const directory3 = await mkdtemp8(join31(tmpdir10(), "yottamod-trust-"));
+  const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const script3 = join31(directory3, "Trust in Claude Code.command");
+  await writeFile8(script3, "#!/bin/sh\ncd " + quote2(cwd) + " || exit 1\n" + (configDirectory ? "export CLAUDE_CONFIG_DIR=" + quote2(configDirectory) + "\n" : "") + "exec " + quote2(executable) + "\n", { mode: 448 });
+  const child = launch("/usr/bin/open", ["-a", "Terminal", script3], { stdio: "ignore" });
+  child.on("error", () => {
+  });
+  setTimeout(() => {
+    void rm10(directory3, { recursive: true, force: true });
+  }, 6e4).unref();
+}
+
+// packages/dashboard/server.ts
+init_copilot();
+init_grok();
+init_goose();
+init_qwen();
+init_cli_install();
+
 // packages/chat/account-usage.ts
 var AccountUsageCache = class {
   constructor(agents2, now = Date.now) {
@@ -79593,8 +80025,8 @@ var AccountUsageCache = class {
     return this.value?.rows;
   }
   read(signal) {
-    const current = this.current();
-    if (current) return Promise.resolve(current);
+    const current2 = this.current();
+    if (current2) return Promise.resolve(current2);
     if (this.pending) return this.pending;
     const pending = Promise.all(
       this.agents.map(async (agent) => {
@@ -79625,6 +80057,7 @@ var AccountUsageCache = class {
 };
 
 // packages/dashboard/server.ts
+init_install_progress();
 init_claude2();
 init_claude_keychain();
 init_codex2();
@@ -79738,7 +80171,7 @@ async function anthropicAccountSpend(credential4, request = fetch, now = /* @__P
 
 // packages/dashboard/copilot-billing.ts
 init_zod();
-import { spawn as spawn11 } from "node:child_process";
+import { spawn as spawn12 } from "node:child_process";
 import { existsSync as existsSync12 } from "node:fs";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var bridge = fileURLToPath2(new URL("../../MacOS/YottaModCopilotBridge", import.meta.url));
@@ -79759,7 +80192,7 @@ function saveCopilotAccounts(store, accounts) {
 async function copilotCredential(action, account, token2) {
   if (!copilotBillingAvailable()) throw new Error("Open the YottaMod Mac app to connect Copilot.");
   return new Promise((resolve4, reject) => {
-    const child = spawn11(bridge, [], { stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn12(bridge, [], { stdio: ["pipe", "pipe", "ignore"] });
     const fail = () => reject(new Error("YottaMod couldn\u2019t access the Copilot credential in macOS Keychain."));
     const timer = setTimeout(() => {
       child.kill();
@@ -79880,8 +80313,8 @@ function calendarPeriod(now, timeZone, period2) {
   const today = calendarWindows(now, timeZone, 1)[0];
   const weekday2 = (/* @__PURE__ */ new Date(today.day + "T12:00:00Z")).getUTCDay();
   const count2 = period2 === "day" ? 1 : period2 === "week" ? (weekday2 + 6) % 7 + 1 : Number(today.day.slice(8));
-  const windows = calendarWindows(now, timeZone, count2);
-  return { since: windows[0].since, until: today.until };
+  const windows2 = calendarWindows(now, timeZone, count2);
+  return { since: windows2[0].since, until: today.until };
 }
 
 // packages/core/dashboard.ts
@@ -80462,7 +80895,7 @@ function efficiencySummary(store, projectIds, options = {}) {
       models: [...models.values()].sort((a, b) => (b.spendUsd ?? -1) - (a.spendUsd ?? -1)).slice(0, 8)
     };
   });
-  const current = months.at(-1), previous = months.at(-2);
+  const current2 = months.at(-1), previous = months.at(-2);
   const day6 = (offsetDays) => {
     const key6 = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     const start = new Date(Date.parse(key6 + "T00:00:00Z") + offsetDays * 864e5).toISOString().slice(0, 10);
@@ -80472,7 +80905,7 @@ function efficiencySummary(store, projectIds, options = {}) {
     return { since, until, spendUsd: totals.some((v) => v !== null) ? totals.reduce((n2, v) => n2 + (v ?? 0), 0) : null };
   };
   const todaySpend = day6(0), yesterday = day6(-1);
-  const forecastUsd = projectMonthlySpend(current.spendUsd, current.until, timeZone);
+  const forecastUsd = projectMonthlySpend(current2.spendUsd, current2.until, timeZone);
   const recordedSince = firstUsageReport(store, projects.map((p2) => p2.id));
   const previousComplete = recordedSince !== null && Date.parse(recordedSince) <= Date.parse(previous.since) + 864e5;
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
@@ -80481,13 +80914,13 @@ function efficiencySummary(store, projectIds, options = {}) {
     generatedAt: new Date(now).toISOString(),
     projects: projects.map((p2) => ({ id: p2.id, name: p2.name })),
     months,
-    current,
+    current: current2,
     previous,
     forecastUsd,
     today: todaySpend,
     yesterday,
     // Hypothetical list-price comparisons on the same usage; no claim that the other model could have done the work.
-    priceComparisons: priceComparisons(store, projects.map((p2) => p2.id), current.since, current.until),
+    priceComparisons: priceComparisons(store, projects.map((p2) => p2.id), current2.since, current2.until),
     // Retired Dec 2026: it judged short replies as easy work. Always empty; read priceComparisons instead.
     modelFit: [],
     // Forecast against last month's full total; month to date against last month is not like for like.
@@ -80495,8 +80928,8 @@ function efficiencySummary(store, projectIds, options = {}) {
     /** When YottaMod first recorded usage for these projects, and whether last month was recorded from its start. */
     recordedSince,
     previousComplete,
-    cacheHitRateChange: current.cacheHitRate !== null && previous.cacheHitRate !== null ? current.cacheHitRate - previous.cacheHitRate : null,
-    inputPerOutputChange: change2(current.inputPerOutput, previous.inputPerOutput),
+    cacheHitRateChange: current2.cacheHitRate !== null && previous.cacheHitRate !== null ? current2.cacheHitRate - previous.cacheHitRate : null,
+    inputPerOutputChange: change2(current2.inputPerOutput, previous.inputPerOutput),
     note: "Spend is per usage report: the reported charge, else the agent estimate, else the API-equivalent estimate at list prices; reportedShare is the part that is reported charges. Plans and subscriptions are not included. Null means unknown, not zero. forecastChange is null unless last month was recorded from its first day (previousComplete; recordedSince is the first usage report). Commits and finished tasks are only those YottaMod recorded; spend per commit is not a productivity score. Cache hit rate counts only reports with both input and cached counts. priceComparisons price the same recorded usage on another model the agent also ran, at catalog list rates: a hypothetical API-equivalent scenario, not savings, not a bill and not evidence that the other model could have done the same work (suitability is unknown). alternativeUsd assumes the same cache reuse and alternativeUncachedUsd none, so the other model's price is a range. They never change spend totals or the forecast; on a plan the difference is allowance, not dollars. modelFit is retired and always empty."
   };
 }
@@ -80550,7 +80983,7 @@ function summarizeAgentSpend(dashboard) {
 
 // packages/core/authorship.ts
 init_providers();
-import { execFile as execFile15 } from "node:child_process";
+import { execFile as execFile16 } from "node:child_process";
 var SURVIVAL_MIN_AGE_DAYS = 7;
 var SURVIVAL_MIN_LINES = 50;
 var MAX_COMMITS = 5e3;
@@ -80571,7 +81004,7 @@ var generated = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-
 var testFile = /(^|\/)(tests?|__tests__|specs?|e2e)\/|[._-](test|spec)s?\.[a-z0-9]+$|(^|\/)test_[^/]+\.py$|_test\.go$|Tests?\.swift$/i;
 function gitIn(root2) {
   return (args, timeout2 = 15e3) => new Promise((resolve4, reject) => {
-    execFile15(
+    execFile16(
       "git",
       ["-C", root2, ...args],
       { encoding: "utf8", timeout: timeout2, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" } },
@@ -81005,17 +81438,17 @@ var dayMs = 864e5;
 var iso3 = (ms) => new Date(ms).toISOString().slice(0, 10);
 var addDays = (day6, n2) => iso3(Date.parse(day6 + "T00:00:00Z") + n2 * dayMs);
 var utc = (y, m, d) => iso3(Date.UTC(y, m, d));
-var plain = (text9) => text9.replace(/[   ]/g, " ");
+var plain2 = (text9) => text9.replace(/[   ]/g, " ");
 var dayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 var monthFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 var shortMonth = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" });
-var formatDay = (day6) => plain(dayFormat.format(Date.parse(day6 + "T12:00:00Z")));
-var formatRange = (start, end) => start === end ? formatDay(start) : plain(dayFormat.formatRange(Date.parse(start + "T12:00:00Z"), Date.parse(end + "T12:00:00Z")));
+var formatDay = (day6) => plain2(dayFormat.format(Date.parse(day6 + "T12:00:00Z")));
+var formatRange = (start, end) => start === end ? formatDay(start) : plain2(dayFormat.formatRange(Date.parse(start + "T12:00:00Z"), Date.parse(end + "T12:00:00Z")));
 var monthDay = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 function shortRange(frequency, start, end, label4) {
   if (frequency === "quarter") return label4.replace(/ \(.*\)$/, "");
   if (frequency === "year") return label4;
-  return start === end ? plain(monthDay.format(Date.parse(start + "T12:00:00Z"))) : plain(monthDay.formatRange(Date.parse(start + "T12:00:00Z"), Date.parse(end + "T12:00:00Z")));
+  return start === end ? plain2(monthDay.format(Date.parse(start + "T12:00:00Z"))) : plain2(monthDay.formatRange(Date.parse(start + "T12:00:00Z"), Date.parse(end + "T12:00:00Z")));
 }
 var nouns = { week: "week", month: "month", quarter: "quarter", year: "year" };
 function periodBounds(frequency, offset, today) {
@@ -81039,22 +81472,22 @@ function periodBounds(frequency, offset, today) {
 function reportPeriod(frequency, offset, now, timeZone) {
   const today = calendarWindows(now, timeZone, 1)[0].day;
   const { start, end, label: label4 } = periodBounds(frequency, offset, today), before = periodBounds(frequency, offset + 1, today);
-  const current = offset === 0, through = current ? today : end;
+  const current2 = offset === 0, through = current2 ? today : end;
   const window3 = dashboardWindow({ project: "all", period: "custom", start, end: through, timeZone, activity: "development" }, now);
   return {
     frequency,
     offset,
-    current,
+    current: current2,
     start,
     end,
     through,
     label: label4,
     range: formatRange(start, through),
     // Short enough to fit the picker beside the other controls: "Last month (Nov 1 – 30)".
-    choice: current || offset === 1 ? (current ? "This " : "Last ") + nouns[frequency] + " (" + shortRange(frequency, start, through, label4) + ")" : frequency === "week" ? formatRange(start, end) : label4,
+    choice: current2 || offset === 1 ? (current2 ? "This " : "Last ") + nouns[frequency] + " (" + shortRange(frequency, start, through, label4) + ")" : frequency === "week" ? formatRange(start, end) : label4,
     window: window3,
     // The period before, cut to the same length while this one is still running, so the comparison is like for like.
-    previous: { start: before.start, end: current ? addDays(before.start, daysBetween(start, through)) : before.end, label: before.label }
+    previous: { start: before.start, end: current2 ? addDays(before.start, daysBetween(start, through)) : before.end, label: before.label }
   };
 }
 var daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / dayMs);
@@ -81867,9 +82300,9 @@ async function reportPdf(r) {
 init_attachments();
 
 // packages/chat/github-review.ts
-import { execFile as execFile16 } from "node:child_process";
+import { execFile as execFile17 } from "node:child_process";
 import { randomUUID as randomUUID17 } from "node:crypto";
-import { promisify as promisify15 } from "node:util";
+import { promisify as promisify16 } from "node:util";
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/completable.js
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
@@ -84937,7 +85370,7 @@ var StreamableHTTPServerTransport = class {
 // packages/chat/github-review.ts
 init_zod();
 init_accounts();
-var execute13 = promisify15(execFile16);
+var execute13 = promisify16(execFile17);
 var service = "com.yottamod.github-reviews.v1";
 var githubClientId = process.env.YOTTAMOD_GITHUB_CLIENT_ID || "Iv23liHHcwYY7ykFLQiN";
 var credential = external_exports.object({
@@ -85178,8 +85611,8 @@ var GitHubReviewTools = class {
       const path2 = this.endpoint(url2);
       const info = pull.parse(await this.connection.call(this.id, path2, guard));
       const files = external_exports.array(file2).parse(await this.connection.call(this.id, path2 + "/files?per_page=10&page=" + page, guard));
-      const current = pull.parse(await this.connection.call(this.id, path2, guard));
-      if (current.head.sha !== info.head.sha) throw Error("PR changed while reading. Read it again.");
+      const current2 = pull.parse(await this.connection.call(this.id, path2, guard));
+      if (current2.head.sha !== info.head.sha) throw Error("PR changed while reading. Read it again.");
       if (page > 1 && this.reviewed.get(path2) !== info.head.sha) throw Error("Read page one of the current revision first.");
       this.reviewed.set(path2, info.head.sha);
       return result({ ...info, files, nextPage: page * 10 < Math.min(info.changed_files, 3e3) ? page + 1 : null, truncated: info.changed_files > 3e3 });
@@ -85227,19 +85660,19 @@ var GitHubReviewTools = class {
 init_providers();
 
 // packages/chat/notion.ts
-import { execFile as execFile18 } from "node:child_process";
+import { execFile as execFile19 } from "node:child_process";
 import { randomUUID as randomUUID19 } from "node:crypto";
-import { promisify as promisify17 } from "node:util";
+import { promisify as promisify18 } from "node:util";
 init_accounts();
 
 // packages/chat/hosted-mcp.ts
 init_zod();
-import { execFile as execFile17 } from "node:child_process";
+import { execFile as execFile18 } from "node:child_process";
 import { randomUUID as randomUUID18 } from "node:crypto";
 import { createServer as createServer4 } from "node:http";
-import { promisify as promisify16 } from "node:util";
+import { promisify as promisify17 } from "node:util";
 init_accounts();
-var execute14 = promisify16(execFile17);
+var execute14 = promisify17(execFile18);
 var pluginRequestTimeoutMs = 8e3;
 var healthTtlMs = 10 * 6e4;
 var clientCredential = external_exports.string().trim().regex(/^[A-Za-z0-9._~+\/=-]{6,300}$/, "That doesn\u2019t look like a client ID or secret. Copy it again.");
@@ -85393,11 +85826,11 @@ var HostedMcpConnection = class {
   }
   async disconnect(expected) {
     await this.mutate(async () => {
-      const current = await this.connectionId();
-      if (current && current !== expected) throw Error(`The connected ${this.plugin.name} account changed.`);
+      const current2 = await this.connectionId();
+      if (current2 && current2 !== expected) throw Error(`The connected ${this.plugin.name} account changed.`);
       this.pending = void 0;
       this.generation++;
-      if (current) await this.platform.remove();
+      if (current2) await this.platform.remove();
     });
   }
   pending;
@@ -85713,11 +86146,11 @@ var HostedMcpTools = class _HostedMcpTools {
       const found = await _HostedMcpTools.discover(plugin, account2.clients, timeoutMs);
       others.push({ name: account2.name, clients: new Map(found.tools.map((item2) => [item2.tool.name, item2.client])) });
     }
-    const names2 = [first.name, ...others.map((other) => other.name)];
+    const names3 = [first.name, ...others.map((other) => other.name)];
     const account = {
       type: "string",
-      enum: names2,
-      description: `Which ${plugin.name} account to use: ${names2.join(", ")}. Leave it out to use ${first.name}.`
+      enum: names3,
+      description: `Which ${plugin.name} account to use: ${names3.join(", ")}. Leave it out to use ${first.name}.`
     };
     const tools8 = main2.tools.map((item2) => ({ client: item2.client, tool: {
       ...item2.tool,
@@ -85846,7 +86279,7 @@ async function toolAccount(clients, sources) {
 // packages/chat/notion.ts
 var endpoint = new URL("https://mcp.notion.com/mcp");
 var service2 = "com.yottamod.notion-mcp.v1";
-var execute15 = promisify17(execFile18);
+var execute15 = promisify18(execFile19);
 async function credential2() {
   try {
     const { stdout } = await execute15("/usr/bin/security", ["find-generic-password", "-s", service2, "-a", "workspace", "-w"]);
@@ -85915,10 +86348,10 @@ var NotionConnection = class {
   }
   async disconnect(expected) {
     await this.mutate(async () => {
-      const current = await this.connectionId();
-      if (current && current !== expected) throw Error("The connected workspace changed.");
+      const current2 = await this.connectionId();
+      if (current2 && current2 !== expected) throw Error("The connected workspace changed.");
       this.pending = void 0;
-      if (current) await this.platform.remove();
+      if (current2) await this.platform.remove();
     });
   }
   pending;
@@ -86092,9 +86525,9 @@ var NotionTools = class _NotionTools {
 };
 
 // packages/chat/admin.ts
-import { execFile as execFile19 } from "node:child_process";
-import { createHash as createHash11, randomBytes as randomBytes2 } from "node:crypto";
-import { promisify as promisify18 } from "node:util";
+import { execFile as execFile20 } from "node:child_process";
+import { createHash as createHash11, randomBytes as randomBytes3 } from "node:crypto";
+import { promisify as promisify19 } from "node:util";
 init_zod();
 
 // packages/remote/protocol.ts
@@ -86207,12 +86640,12 @@ async function seal(key6, macId, browserId, direction, message3) {
 }
 async function open3(key6, macId, browserId, direction, frame) {
   if (frame?.v !== 1 || typeof frame.iv !== "string" || typeof frame.data !== "string") throw new Error("Invalid frame");
-  const plain3 = await crypto.subtle.decrypt(
+  const plain4 = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64Url(frame.iv), additionalData: context(macId, browserId, direction) },
     await importKey(key6),
     fromBase64Url(frame.data)
   );
-  return JSON.parse(decoder.decode(plain3));
+  return JSON.parse(decoder.decode(plain4));
 }
 function pairingCode(macId, pairingId, key6) {
   return `${remoteVersion}.${macId}.${pairingId}.${key6}`;
@@ -86223,7 +86656,7 @@ function pairingLink(code) {
 
 // packages/chat/admin.ts
 init_accounts();
-var execute16 = promisify18(execFile19);
+var execute16 = promisify19(execFile20);
 var keychainService2 = "com.yottamod.admin-read.v1";
 var signInWindow = 5 * 6e4;
 var adminPlugin = {
@@ -86346,8 +86779,8 @@ var AdminAccess = class {
     return { ...this.changing && this.now() - this.changing.at < signInWindow ? { changesPending: true } : {}, ...this.changeFailure ? { changesProblem: this.changeFailure } : {} };
   }
   async google(purpose) {
-    const verifier = randomBytes2(32).toString("base64url"), challenge = createHash11("sha256").update(verifier).digest("base64url");
-    const started = { verifier, nonce: randomBytes2(16).toString("hex"), at: this.now() };
+    const verifier = randomBytes3(32).toString("base64url"), challenge = createHash11("sha256").update(verifier).digest("base64url");
+    const started = { verifier, nonce: randomBytes3(16).toString("hex"), at: this.now() };
     const url2 = (this.options.api ?? remoteApi) + "/api/account/v1/oauth/google/start?for=" + purpose + "&challenge=" + challenge;
     await (this.options.open ?? (async (target) => {
       await execute16("/usr/bin/open", [target]);
@@ -86564,10 +86997,10 @@ function commandGuidance(prompt, attached) {
 var steeredPrompt = (prompt) => /^\/[a-z][a-z0-9-]*:/.test(prompt) ? "Use this connected plugin command: " + prompt : prompt;
 
 // packages/chat/discord.ts
-import { execFile as execFile20 } from "node:child_process";
-import { promisify as promisify19 } from "node:util";
+import { execFile as execFile21 } from "node:child_process";
+import { promisify as promisify20 } from "node:util";
 init_accounts();
-var execute17 = promisify19(execFile20);
+var execute17 = promisify20(execFile21);
 var discordPlugin = {
   id: "discord",
   name: "Discord",
@@ -86836,8 +87269,8 @@ var HostedAccounts = class {
   /** Removes an account's Keychain sign-in; `forget` then drops its slot, inside the caller's settings lock. */
   async disconnect(id2, slot, connectionId) {
     const connection = this.connection(id2, slot);
-    const current = await connection.connectionId();
-    if (current) await connection.disconnect(connectionId ?? current);
+    const current2 = await connection.connectionId();
+    if (current2) await connection.disconnect(connectionId ?? current2);
   }
   forget(id2, slot) {
     const all2 = this.read();
@@ -86950,6 +87383,7 @@ init_advisor();
 init_spending();
 init_catalog_data();
 init_events();
+init_codex2();
 init_claude_keychain();
 init_attachments();
 import { realpathSync as realpathSync9, statSync as statSync6 } from "node:fs";
@@ -86959,7 +87393,7 @@ import { createHash as createHash12, randomUUID as randomUUID23 } from "node:cry
 init_attachments();
 init_documents();
 import { constants as constants10, closeSync as closeSync2, fstatSync, openSync as openSync2, readSync, realpathSync as realpathSync8, statSync as statSync5 } from "node:fs";
-import { basename as basename5, extname as extname2, isAbsolute as isAbsolute11, relative as relative3, resolve as resolve3, sep as sep3 } from "node:path";
+import { basename as basename5, extname as extname2, isAbsolute as isAbsolute11, relative as relative3, resolve as resolve3, sep as sep4 } from "node:path";
 
 // packages/chat/text-pdf.ts
 var import_pdf_lib2 = __toESM(require_cjs(), 1);
@@ -87040,7 +87474,7 @@ function workspaceFile(root2, link) {
   try {
     const path2 = resolve3(root2, decodeURIComponent(link));
     const rel = relative3(root2, path2);
-    const parts4 = rel.split(sep3);
+    const parts4 = rel.split(sep4);
     if (!rel || isAbsolute11(rel) || parts4.some((part2) => part2 === ".." || part2 === "." || hiddenFolders.test(part2)) || parts4.at(-1).startsWith(".") || realpathSync8(path2) !== path2) return;
     const name = basename5(path2), type = mediaType(name);
     if (!validName(name) || !type) return;
@@ -87078,8 +87512,8 @@ function responseFiles(output2, root2) {
       } else visible.push("File unavailable: " + name);
       continue;
     }
-    visible.push(line.replace(/!?\[[^\]\n]*\]\((?:<([^>\n]+)>|([^()\s]+))(?:\s+"[^"\n]*")?\)/g, (original, angle, plain3) => {
-      const target = String(angle ?? plain3);
+    visible.push(line.replace(/!?\[[^\]\n]*\]\((?:<([^>\n]+)>|([^()\s]+))(?:\s+"[^"\n]*")?\)/g, (original, angle, plain4) => {
+      const target = String(angle ?? plain4);
       if (files.length >= maxAttachments || /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//")) return original;
       const file3 = workspaceFile(root2, target);
       if (!file3) return original;
@@ -87172,11 +87606,16 @@ function advisorCandidate({ agent, model, efforts }, configuredModels) {
   };
 }
 var ChatSendError = class extends Error {
-  constructor(code, message3) {
+  constructor(code, message3, blocked) {
     super(message3);
     this.code = code;
+    this.blocked = blocked;
   }
   code;
+  blocked;
+};
+var blockedBy = (account) => {
+  return account && (account.provider ?? "openai") === "openai" && codexBlocked(account.home) ? { host: "chatgpt.com" } : void 0;
 };
 function folderKey(folder) {
   return createHash12("sha256").update(JSON.stringify([folder.root, String(folder.device), String(folder.inode)])).digest("hex");
@@ -87652,6 +88091,21 @@ var ChatService = class {
       ...compact && { handoff: handoffText(window3) }
     };
   }
+  /**
+   * Chat's Test again: checks the account afresh, as a send would, without sending anything to a model, so the person
+   * sees at once whether allowing Codex in their security software worked (Xavier, Dec 20 2026).
+   */
+  async testAccount(projectId, input3) {
+    const data = external_exports.object({ path: external_exports.string().max(4096), accountId: external_exports.uuid() }).strict().parse(input3);
+    const epoch = this.epoch();
+    this.guard(projectId, epoch);
+    const account = chatAccounts(this.store).find((candidate) => candidate.id === data.accountId);
+    if (!account) throw new ChatSendError("chat_account_unavailable", "This chat\u2019s account is unavailable.");
+    const folder = this.folder(projectId, data.path);
+    const models = await this.discoverRoutingModels(projectId, folder, epoch, true, account);
+    if (models.length) return { ok: true };
+    return { ok: false, problem: (account.provider ?? "openai") === "openai" && codexProblem(account.home) || "This account still can\u2019t answer.", blocked: blockedBy(account) };
+  }
   async routeSuggestion(projectId, input3) {
     const data = external_exports.object({
       path: external_exports.string().max(4096),
@@ -87661,8 +88115,8 @@ var ChatService = class {
     }).strict().parse(input3);
     const epoch = this.epoch();
     this.guard(projectId, epoch);
-    const accounts = chatAccounts(this.store), current = accounts.find((account) => account.id === data.accountId);
-    if (!current || accounts.length < 2) return { suggestion: null };
+    const accounts = chatAccounts(this.store), current2 = accounts.find((account) => account.id === data.accountId);
+    if (!current2 || accounts.length < 2) return { suggestion: null };
     const folder = this.folder(projectId, data.path);
     const attachments = data.attachments.map((kind) => ({ kind }));
     const results = await Promise.all(accounts.map(async (account) => ({
@@ -87671,11 +88125,11 @@ var ChatService = class {
     })));
     this.guard(projectId, epoch);
     if (!sameFolder(folder, this.folder(projectId, data.path))) throw new Error("Project folder changed during model discovery");
-    const original = results.find((result2) => result2.account.id === current.id);
+    const original = results.find((result2) => result2.account.id === current2.id);
     const tier = { routine: 0, moderate: 1, complex: 2 };
     const limits = (account) => this.routingLimits(account);
-    const currentLimits = limits(current);
-    const choices = results.flatMap((result2) => result2.account.id !== current.id && result2.route && result2.fit ? [{ account: result2.account, route: result2.route, fit: result2.fit, limits: limits(result2.account) }] : []);
+    const currentLimits = limits(current2);
+    const choices = results.flatMap((result2) => result2.account.id !== current2.id && result2.route && result2.fit ? [{ account: result2.account, route: result2.route, fit: result2.fit, limits: limits(result2.account) }] : []);
     const suggested = choices.filter((choice) => !choice.limits.restricted && (choice.limits.used ?? 0) < 95).sort((a, b) => tier[a.fit.tier] - tier[b.fit.tier] || (a.fit.scenarioEstimateUsd ?? Infinity) - (b.fit.scenarioEstimateUsd ?? Infinity))[0];
     if (!suggested?.route || !suggested.fit || !chatAccounts(this.store).some((account) => account.id === suggested.account.id && account.identity === suggested.account.identity)) return { suggestion: null };
     const betterFit = !original.fit || tier[suggested.fit.tier] < tier[original.fit.tier] && (suggested.fit.scenarioEstimateUsd == null || original.fit.scenarioEstimateUsd == null || suggested.fit.scenarioEstimateUsd <= original.fit.scenarioEstimateUsd);
@@ -87954,7 +88408,8 @@ var ChatService = class {
       if (!selection.route)
         throw new ChatSendError(
           "chat_agent_unavailable",
-          account?.provider === "opencode" ? "Check the selected model and active provider sign-in in OpenCode." : account?.provider === "copilot" ? "Check your GitHub sign-in and Copilot access in Copilot CLI." : account?.provider === "grok" ? "Check your Grok Build sign-in and plan." : account?.provider === "goose" ? "Check the model provider Goose uses with goose configure." : account?.provider === "qwen" ? "Check the authentication Qwen Code uses with /auth in Qwen Code." : account?.provider === "muse" ? "Check your Meta sign-in and model access in Muse Code." : account?.provider === "antigravity" ? "Check the active Google sign-in in Antigravity CLI." : account?.provider === "cursor" ? "Check that Cursor Agent is signed in to the selected Cursor account." : account?.provider === "anthropic" ? "Check the selected Claude Code profile, workspace trust, and model availability." : account ? "Check the selected Codex account\u2019s sign-in and model availability." : automatic ? "Chat couldn\u2019t find a suitable model with available usage on your enabled accounts. Check AI services or choose an account." : this.agents[0]?.setupHint?.(folder.root) ?? "Set up and sign in to a local AI agent."
+          account?.provider === "opencode" ? "Check the selected model and active provider sign-in in OpenCode." : account?.provider === "copilot" ? "Check your GitHub sign-in and Copilot access in Copilot CLI." : account?.provider === "grok" ? "Check your Grok Build sign-in and plan." : account?.provider === "goose" ? "Check the model provider Goose uses with goose configure." : account?.provider === "qwen" ? "Check the authentication Qwen Code uses with /auth in Qwen Code." : account?.provider === "muse" ? "Check your Meta sign-in and model access in Muse Code." : account?.provider === "antigravity" ? "Check the active Google sign-in in Antigravity CLI." : account?.provider === "cursor" ? "Check that Cursor Agent is signed in to the selected Cursor account." : account?.provider === "anthropic" ? "Check the selected Claude Code profile, workspace trust, and model availability." : account ? codexProblem(account.home) || "Check the selected Codex account\u2019s sign-in and model availability." : automatic ? "Chat couldn\u2019t find a suitable model with available usage on your enabled accounts. Check AI services or choose an account." : this.agents[0]?.setupHint?.(folder.root) ?? "Set up and sign in to a local AI agent.",
+          blockedBy(account)
         );
       const route = selection.route;
       const executionAccount = selection.account;
@@ -89360,18 +89815,101 @@ async function synchronizeCatalog(store, {
 
 // packages/licensing/service.ts
 init_zod();
-import { createHash as createHash14, randomUUID as randomUUID24 } from "node:crypto";
+import { createHash as createHash15, randomUUID as randomUUID24 } from "node:crypto";
 
 // packages/licensing/store.ts
 import { execFileSync as execFileSync3 } from "node:child_process";
 import { existsSync as existsSync13 } from "node:fs";
-import { join as join31 } from "node:path";
-import { homedir as homedir18 } from "node:os";
+import { join as join33 } from "node:path";
+import { homedir as homedir21 } from "node:os";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
+
+// packages/licensing/windows-store.ts
+import { execFileSync as execFileSync2 } from "node:child_process";
+import { createHash as createHash13 } from "node:crypto";
+import { closeSync as closeSync3, mkdirSync as mkdirSync5, openSync as openSync3, readFileSync as readFileSync12, renameSync as renameSync3, unlinkSync as unlinkSync4, writeFileSync as writeFileSync4, lstatSync as lstatSync8 } from "node:fs";
+import { homedir as homedir20 } from "node:os";
+import { join as join32 } from "node:path";
+var dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
+var powershell = (mode, data) => {
+  const root2 = process.env.SystemRoot || "C:\\Windows";
+  const out = execFileSync2(
+    join32(root2, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dpapi(mode)],
+    { input: data.toString("base64"), encoding: "utf8", timeout: 15e3, maxBuffer: 262144, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }
+  );
+  return Buffer.from(out.trim(), "base64");
+};
+var WindowsLicenseStore = class _WindowsLicenseStore {
+  constructor(directory3 = join32(process.env.LOCALAPPDATA || join32(homedir20(), "AppData", "Local"), "YottaMod", "license"), cipher = powershell) {
+    this.directory = directory3;
+    this.cipher = cipher;
+  }
+  directory;
+  cipher;
+  get file() {
+    return join32(this.directory, "state.dpapi");
+  }
+  raw() {
+    try {
+      const info = lstatSync8(this.file);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw new Error("Unsafe license file");
+      return readFileSync12(this.file);
+    } catch (error62) {
+      if (error62.code === "ENOENT") return null;
+      throw error62;
+    }
+  }
+  static revision(raw) {
+    return raw ? createHash13("sha256").update(raw).digest("hex") : "empty";
+  }
+  /** The last decrypted state by its ciphertext's hash. Each decrypt starts PowerShell and blocks the dashboard for about a
+   * second; reading on every request made every click wait (Xavier, Dec 20 2026). A changed file decrypts again. */
+  last;
+  read() {
+    const raw = this.raw();
+    const revision2 = _WindowsLicenseStore.revision(raw);
+    try {
+      if (!raw) return { revision: revision2, value: null };
+      if (this.last?.revision !== revision2) this.last = { revision: revision2, json: this.cipher("Unprotect", raw).toString("utf8") };
+      return { revision: revision2, value: JSON.parse(this.last.json) };
+    } catch {
+      this.last = void 0;
+      throw new Error("YottaMod license storage is unavailable. Existing history is unchanged.");
+    }
+  }
+  compareAndSwap(revision2, value) {
+    mkdirSync5(this.directory, { recursive: true });
+    const lock = join32(this.directory, "state.lock");
+    let fd2;
+    try {
+      fd2 = openSync3(lock, "wx");
+    } catch (error62) {
+      if (error62.code !== "EEXIST") throw error62;
+      try {
+        if (Date.now() - lstatSync8(lock).mtimeMs > 6e4) unlinkSync4(lock);
+      } catch {
+      }
+      return false;
+    }
+    try {
+      if (_WindowsLicenseStore.revision(this.raw()) !== revision2) return false;
+      const temporary = this.file + "." + process.pid + ".tmp";
+      writeFileSync4(temporary, this.cipher("Protect", Buffer.from(JSON.stringify(value), "utf8")));
+      renameSync3(temporary, this.file);
+      return true;
+    } finally {
+      closeSync3(fd2);
+      unlinkSync4(lock);
+    }
+  }
+};
+
+// packages/licensing/store.ts
 var KeychainLicenseStore = class {
   bridge() {
     if (process.platform !== "darwin") throw new Error("Secure license storage requires macOS Keychain");
-    const candidates = [fileURLToPath3(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join31(homedir18(), "Applications/YottaMod.app")].map((p2) => join31(p2, "Contents/MacOS/YottaModLicenseBridge"))];
+    const candidates = [fileURLToPath3(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join33(homedir21(), "Applications/YottaMod.app")].map((p2) => join33(p2, "Contents/MacOS/YottaModLicenseBridge"))];
     const path2 = candidates.find(existsSync13);
     if (!path2) throw new Error("Install the native YottaMod app to use secure licensing");
     return path2;
@@ -89399,6 +89937,9 @@ var KeychainLicenseStore = class {
     return result2.updated;
   }
 };
+function platformLicenseStore() {
+  return process.platform === "win32" ? new WindowsLicenseStore() : new KeychainLicenseStore();
+}
 
 // packages/licensing/provider.ts
 var UnconfiguredLicensingProvider = class {
@@ -89420,7 +89961,7 @@ var UnconfiguredLicensingProvider = class {
 // packages/licensing/protocol.ts
 init_zod();
 import {
-  createHash as createHash13,
+  createHash as createHash14,
   createPublicKey as createPublicKey2,
   sign,
   verify as verify2
@@ -89527,7 +90068,7 @@ function verifyLicense(token2, config3, keys2, deviceId, now = Date.now(), allow
   const c = claimsSchema.parse(
     JSON.parse(Buffer.from(p2, "base64url").toString())
   ), seconds = Math.floor(now / 1e3);
-  if (c.device !== createHash13("sha256").update(deviceId).digest("hex"))
+  if (c.device !== createHash14("sha256").update(deviceId).digest("hex"))
     throw new LicensingError("device_invalid");
   if (c.major !== config3.majorVersion)
     throw new LicensingError("version_not_entitled");
@@ -89544,7 +90085,7 @@ function licensingMessage(error62) {
   const messages4 = {
     link_expired: "This activation link expired. Recover your purchase for a new link.",
     link_used: "This link was used on another Mac. Recover your purchase for a new link.",
-    device_limit_reached: "Both Mac activations are in use. Manage your license to release a slot.",
+    device_limit_reached: "All three activations are in use. Manage your license to release one.",
     entitlement_expired: "Your trial ended. Activate a purchased license to continue.",
     license_revoked: "This purchase was refunded or disputed, so its license ended on every Mac. Your projects and history are still here.",
     activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this Mac to use it again. Your projects and history are still here.",
@@ -89568,7 +90109,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.21", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.22", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys2;
@@ -89622,7 +90163,10 @@ var LicenseService = class {
       if (last < started || now < last - 3e5 || now < started) return result2("clock_issue", false, "The clock moved backwards. Correct the system clock; your history is preserved.");
       const ends = started + trialLengthMs(started), extended2 = !this.provider.configured && this.previewUntil !== null && this.previewUntil > ends;
       const remaining = Math.max(0, Math.ceil(((extended2 ? this.previewUntil : ends) - now) / day3));
-      if (now - last >= 6e4) this.update((s) => ({ ...s, trial: s.trial ? { ...s.trial, lastSeen: new Date(Math.max(now, Date.parse(s.trial.lastSeen))).toISOString() } : void 0 }));
+      if (now - last >= 6e4) try {
+        this.update((s) => ({ ...s, trial: s.trial ? { ...s.trial, lastSeen: new Date(Math.max(now, Date.parse(s.trial.lastSeen))).toISOString() } : void 0 }));
+      } catch {
+      }
       const dates = { trialStartedAt: started, trialEndsAt: extended2 ? this.previewUntil : ends };
       if (remaining && extended2 && now >= ends) return { ...result2("trial", true, "Preview extended while sales open: " + remaining + " day(s) remaining.", remaining), ...dates };
       return { ...remaining ? result2("trial", true, "Free trial: " + remaining + " day(s) remaining.", remaining) : result2("expired", false, "Your trial ended. Activate a license to continue using the application dashboard. Export and privacy controls remain available.", 0), ...dates };
@@ -89642,7 +90186,7 @@ var LicenseService = class {
     try {
       const raw = this.secure.read().value;
       if (raw === null) return void 0;
-      return createHash14("sha256").update("yottamod-local:" + stateSchema2.parse(raw).deviceId).digest("hex");
+      return createHash15("sha256").update("yottamod-local:" + stateSchema2.parse(raw).deviceId).digest("hex");
     } catch {
       return void 0;
     }
@@ -89714,11 +90258,11 @@ var licensing = new LicenseService(
 
 // packages/licensing/client.ts
 init_zod();
-import { createHash as createHash16, randomBytes as randomBytes3 } from "node:crypto";
+import { createHash as createHash17, randomBytes as randomBytes4 } from "node:crypto";
 
 // packages/licensing/legacy-preview.ts
 init_zod();
-import { createHash as createHash15, createPublicKey as createPublicKey3, verify as verify3 } from "node:crypto";
+import { createHash as createHash16, createPublicKey as createPublicKey3, verify as verify3 } from "node:crypto";
 var previousStateSchema = external_exports.object({
   format: external_exports.literal("socialriz-v1"),
   binding: external_exports.string().regex(/^[a-f0-9]{64}$/),
@@ -89762,7 +90306,7 @@ function readPreviousLicense(token2, keys2, deviceId, major, now) {
     exp: external_exports.number().int().nonnegative().nullable()
   }).strict().parse(JSON.parse(Buffer.from(p2, "base64url").toString()));
   const seconds = Math.floor(now / 1e3);
-  if (c.device !== createHash15("sha256").update(deviceId).digest("hex"))
+  if (c.device !== createHash16("sha256").update(deviceId).digest("hex"))
     throw new LicensingError("device_invalid");
   if (c.major_version !== major)
     throw new LicensingError("version_not_entitled");
@@ -89813,7 +90357,7 @@ var YottaModLicenseService = class {
     this.secure = secure;
     this.transport = transport;
     this.config = validateConfig(config3);
-    this.binding = createHash16("sha256").update(
+    this.binding = createHash17("sha256").update(
       JSON.stringify([
         config3.environment,
         config3.apiBase,
@@ -89840,7 +90384,7 @@ var YottaModLicenseService = class {
       return {
         format: "yottamod-license-v1",
         binding: this.binding,
-        deviceId: createHash16("sha256").update("yottamod-local:" + local.data.deviceId).digest("hex"),
+        deviceId: createHash17("sha256").update("yottamod-local:" + local.data.deviceId).digest("hex"),
         keys: [...this.config.keys],
         lastSeen: Date.parse(local.data.trial.lastSeen),
         localTrialStartedAt: Date.parse(local.data.trial.startedAt)
@@ -89873,13 +90417,13 @@ var YottaModLicenseService = class {
   }
   update(change2) {
     for (let i2 = 0; i2 < 3; i2++) {
-      const snap = this.secure.read(), current = this.decode(snap.value) ?? {
+      const snap = this.secure.read(), current2 = this.decode(snap.value) ?? {
         format: "yottamod-license-v1",
         binding: this.binding,
-        deviceId: randomBytes3(32).toString("hex"),
+        deviceId: randomBytes4(32).toString("hex"),
         keys: [...this.config.keys],
         lastSeen: Date.now()
-      }, next = schema.parse(change2(current));
+      }, next = schema.parse(change2(current2));
       if (this.secure.compareAndSwap(snap.revision, next)) return next;
     }
     throw Error("Concurrent license update");
@@ -89933,9 +90477,9 @@ var YottaModLicenseService = class {
         );
       const seen = () => {
         if (now - s.lastSeen >= 6e4)
-          this.update((current) => ({
-            ...current,
-            lastSeen: Math.max(current.lastSeen, now)
+          this.update((current2) => ({
+            ...current2,
+            lastSeen: Math.max(current2.lastSeen, now)
           }));
       };
       if (!s.entitlement && s.localTrialStartedAt !== void 0) {
@@ -90150,7 +90694,7 @@ var YottaModLicenseService = class {
     }).catch((error62) => {
       const code = error62 instanceof LicensingError ? error62.code : void 0, ended = code === "license_revoked" ? "refunded" : code === "activation_required" ? "released" : void 0;
       if (ended)
-        this.update((current) => current.entitlement === s.entitlement ? { ...current, entitlement: void 0, ended } : current);
+        this.update((current2) => current2.entitlement === s.entitlement ? { ...current2, entitlement: void 0, ended } : current2);
       throw error62;
     }), v = await this.verified(data, s, now);
     if (v.claims.kind !== prior.kind || prior.kind === "subscription" && v.claims.expiresAt < prior.expiresAt || v.claims.licenseId !== prior.licenseId || v.claims.activationId !== prior.activationId || v.claims.issuedAt < prior.issuedAt)
@@ -90205,13 +90749,13 @@ function licensedConfig(built, saved3, store) {
     return null;
   }
 }
-var chosen = licensedConfig(config2, fallback, new KeychainLicenseStore());
-var licensing2 = chosen ? new YottaModLicenseService(new KeychainLicenseStore(), chosen) : licensing;
+var chosen = licensedConfig(config2, fallback, platformLicenseStore());
+var licensing2 = chosen ? new YottaModLicenseService(platformLicenseStore(), chosen) : licensing;
 
 // packages/core/catalog-monitor.ts
 init_zod();
 init_spending();
-import { createHash as createHash17 } from "node:crypto";
+import { createHash as createHash18 } from "node:crypto";
 
 // packages/core/catalog.ts
 init_zod();
@@ -90398,7 +90942,7 @@ async function checkPublicCatalog(store, projectId, request = fetch) {
       throw new Error("Collection paused");
     store.db.exec("CREATE TABLE IF NOT EXISTS catalog_checks(project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,payload TEXT NOT NULL,signature TEXT NOT NULL)");
     const { checkedAt: _, ...facts } = result2;
-    store.db.prepare("INSERT INTO catalog_checks VALUES (?,?,?) ON CONFLICT(project_id) DO UPDATE SET payload=excluded.payload,signature=excluded.signature").run(projectId, JSON.stringify(result2), createHash17("sha256").update(JSON.stringify(facts)).digest("hex"));
+    store.db.prepare("INSERT INTO catalog_checks VALUES (?,?,?) ON CONFLICT(project_id) DO UPDATE SET payload=excluded.payload,signature=excluded.signature").run(projectId, JSON.stringify(result2), createHash18("sha256").update(JSON.stringify(facts)).digest("hex"));
     return result2;
   }));
 }
@@ -90409,7 +90953,7 @@ init_billing();
 init_zod();
 init_spending();
 init_coordination();
-import { createHash as createHash18 } from "node:crypto";
+import { createHash as createHash19 } from "node:crypto";
 var alertCategories = [
   "budget",
   "spending",
@@ -90504,7 +91048,7 @@ var defaultNotificationPreferences = () => ({
   },
   frequencyMinutes: 60
 });
-var hash2 = (value) => createHash18("sha256").update(JSON.stringify(value)).digest("hex");
+var hash2 = (value) => createHash19("sha256").update(JSON.stringify(value)).digest("hex");
 var rank = { info: 0, warning: 1, critical: 2 };
 var money4 = (n2) => "$" + n2.toFixed(2);
 var AlertEngine = class {
@@ -90677,8 +91221,8 @@ var AlertEngine = class {
         const actualExpenses = expenses.filter(
           (e) => e.kind === "actual_charge" && e.timestamp >= monthStart && e.timestamp <= time3
         ).reduce((n2, e) => n2 + Number(e.amountUsd), 0);
-        const current = rows2.filter((r) => String(r.day).startsWith(month));
-        const actualRequests = current.reduce(
+        const current2 = rows2.filter((r) => String(r.day).startsWith(month));
+        const actualRequests = current2.reduce(
           (n2, r) => n2 + Number(r.actual),
           0
         );
@@ -91342,16 +91886,16 @@ function spendPulse(store, projectIds, options = {}) {
   const lastMonth = window3(at(c.lastMonthStart), at(c.monthStart));
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
   const forecastUsd = projectMonthlySpend(month.spendUsd, nowIso, timeZone);
-  const plain3 = ({ since, until, spendUsd }) => ({ since, until, spendUsd });
+  const plain4 = ({ since, until, spendUsd }) => ({ since, until, spendUsd });
   return {
     timeZone,
     generatedAt: nowIso,
     calendar: c,
-    today: plain3(today),
-    yesterday: plain3(yesterday),
-    lastWeek: { ...plain3(lastWeek), previousUsd: weekBefore.spendUsd, change: change2(lastWeek.spendUsd, weekBefore.spendUsd), topModel: lastWeek.models[0] ?? null, topAgent: lastWeek.agents[0] ?? null },
-    month: { ...plain3(month), month: c.monthStart.slice(0, 7), forecastUsd, services: month.agents },
-    lastMonth: { ...plain3(lastMonth), month: c.lastMonthStart.slice(0, 7), topModel: lastMonth.models[0] ?? null, topAgent: lastMonth.agents[0] ?? null, services: lastMonth.agents }
+    today: plain4(today),
+    yesterday: plain4(yesterday),
+    lastWeek: { ...plain4(lastWeek), previousUsd: weekBefore.spendUsd, change: change2(lastWeek.spendUsd, weekBefore.spendUsd), topModel: lastWeek.models[0] ?? null, topAgent: lastWeek.agents[0] ?? null },
+    month: { ...plain4(month), month: c.monthStart.slice(0, 7), forecastUsd, services: month.agents },
+    lastMonth: { ...plain4(lastMonth), month: c.lastMonthStart.slice(0, 7), topModel: lastMonth.models[0] ?? null, topAgent: lastMonth.agents[0] ?? null, services: lastMonth.agents }
   };
 }
 function usd3(value) {
@@ -91496,34 +92040,34 @@ function pulseSource(store, projectIds, accounts, ttlMs = 6e4) {
 }
 
 // packages/editor/installed.ts
-import { existsSync as existsSync14, readFileSync as readFileSync12, statSync as statSync7 } from "node:fs";
-import { homedir as homedir19 } from "node:os";
-import { join as join32 } from "node:path";
+import { existsSync as existsSync14, readFileSync as readFileSync13, statSync as statSync7 } from "node:fs";
+import { homedir as homedir22 } from "node:os";
+import { join as join34 } from "node:path";
 var identifiers = ["yottamod.yottamod", "xavluiz.yottamod", "xavluiz.devledger"];
 function installedIn(directory3) {
-  const registry3 = join32(directory3, "extensions.json");
+  const registry3 = join34(directory3, "extensions.json");
   try {
     if (!existsSync14(registry3) || statSync7(registry3).size > 4194304) return false;
-    const entries = JSON.parse(readFileSync12(registry3, "utf8"));
+    const entries = JSON.parse(readFileSync13(registry3, "utf8"));
     if (!Array.isArray(entries)) return false;
     return entries.some((entry4) => {
       const id2 = String(entry4?.identifier?.id ?? "").toLowerCase(), location = entry4?.relativeLocation;
-      return identifiers.includes(id2) && typeof location === "string" && location.startsWith(id2 + "-") && !/[\\/]/.test(location) && existsSync14(join32(directory3, location, "package.json"));
+      return identifiers.includes(id2) && typeof location === "string" && location.startsWith(id2 + "-") && !/[\\/]/.test(location) && existsSync14(join34(directory3, location, "package.json"));
     });
   } catch {
     return false;
   }
 }
-function editorExtensions(home = homedir19()) {
+function editorExtensions(home = homedir22()) {
   return {
-    vscode: [".vscode", ".vscode-insiders"].some((d) => installedIn(join32(home, d, "extensions"))),
-    cursor: [".cursor", ".cursor-ide"].some((d) => installedIn(join32(home, d, "extensions")))
+    vscode: [".vscode", ".vscode-insiders"].some((d) => installedIn(join34(home, d, "extensions"))),
+    cursor: [".cursor", ".cursor-ide"].some((d) => installedIn(join34(home, d, "extensions")))
   };
 }
 
 // packages/core/notifications.ts
-import { execFile as execFile21 } from "node:child_process";
-var run4 = (file3, args) => new Promise((resolve4, reject) => execFile21(file3, args, { timeout: 2e3, maxBuffer: 4096, windowsHide: true }, (error62) => error62 ? reject(new Error("Local notification unavailable")) : resolve4()));
+import { execFile as execFile22 } from "node:child_process";
+var run4 = (file3, args) => new Promise((resolve4, reject) => execFile22(file3, args, { timeout: 2e3, maxBuffer: 4096, windowsHide: true }, (error62) => error62 ? reject(new Error("Local notification unavailable")) : resolve4()));
 async function notifyMac(engine, projectId, platform = process.platform, runner = run4) {
   if (platform !== "darwin")
     return { supported: false, attempted: 0 };
@@ -91548,14 +92092,14 @@ init_zod();
 init_storage();
 init_spending();
 init_advisor();
-import { execFile as execFile30 } from "node:child_process";
-import { promisify as promisify27 } from "node:util";
-import { mkdirSync as mkdirSync9, rmSync as rmSync9, statSync as statSync9, writeFileSync as writeFileSync5 } from "node:fs";
-import { basename as basename6, join as join43 } from "node:path";
-import { homedir as homedir21 } from "node:os";
-import { createHash as createHash22, randomUUID as randomUUID30 } from "node:crypto";
+import { execFile as execFile31 } from "node:child_process";
+import { promisify as promisify28 } from "node:util";
+import { mkdirSync as mkdirSync10, rmSync as rmSync9, statSync as statSync9, writeFileSync as writeFileSync7 } from "node:fs";
+import { basename as basename6, join as join45 } from "node:path";
+import { homedir as homedir24 } from "node:os";
+import { createHash as createHash23, randomUUID as randomUUID30 } from "node:crypto";
 import { createServer as createServer6 } from "node:http";
-import { randomBytes as randomBytes7, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { randomBytes as randomBytes8, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 
 // packages/core/advisor-task.ts
 init_zod();
@@ -91607,7 +92151,7 @@ init_backups();
 init_zod();
 init_intelligence();
 import { readdirSync as readdirSync7, existsSync as existsSync15 } from "node:fs";
-import { join as join33 } from "node:path";
+import { join as join35 } from "node:path";
 function toolOutcomeCoverage(events) {
   const completed = events.filter((e) => e.type === "tool_completed" || e.type === "tool_failed");
   const known = completed.filter((e) => e.type === "tool_failed" || ["success", "failure"].includes(String(e.metadata.outcome))).length;
@@ -91733,7 +92277,7 @@ var Intelligence = class {
     return { window: window3, availability: events.length ? "partial" : "insufficient_data", toolOutcomeCoverage: toolOutcomeCoverage(events), recurringToolFailures: [...failures.values()].filter((f) => f.count > 1).sort((a, b) => b.count - a.count).slice(0, query.limit ?? 30), failedTestReports: events.filter((e) => e.type === "test_result_observed" && e.metadata.result === "failed").length, recommendations: failures.size ? ["Inspect the cited failures before repeating the same approach."] : [], limitations: ["No productivity scores, rework inference, human time, task complexity, or model rankings are computed. Cost per outcome is unavailable without complete scoped usage and verified outcomes.", "Text-only tool responses do not reveal reliable exit status, and some failed tools produce no PostToolUse callback. No failure rate is inferred."] };
   }
   health() {
-    const queue = join33(this.store.dataDir, "queue");
+    const queue = join35(this.store.dataDir, "queue");
     return { ...this.store.health(), pendingQueueFiles: existsSync15(queue) ? readdirSync7(queue).length : 0, networkExport: false, rawContentCollection: false, hookActivation: "not_observable_from_database", usage: "only_explicit_or_identified_attempt_reports", completeness: "best_effort_not_a_complete_audit_log" };
   }
 };
@@ -91781,12 +92325,12 @@ init_registry();
 init_zod();
 init_intelligence();
 init_coordination();
-import { createHash as createHash20 } from "node:crypto";
+import { createHash as createHash21 } from "node:crypto";
 
 // packages/inbox/providers.ts
 init_zod();
-import { execFile as execFile22 } from "node:child_process";
-import { promisify as promisify20 } from "node:util";
+import { execFile as execFile23 } from "node:child_process";
+import { promisify as promisify21 } from "node:util";
 
 // packages/inbox/gmail.ts
 init_zod();
@@ -91806,14 +92350,14 @@ var message = external_exports.object({
 var thread = external_exports.object({ id: gmailId, messages: external_exports.array(message).min(1) });
 var header = (item2, name) => item2.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? "";
 var occurred = (item2) => new Date(Number(item2.internalDate)).toISOString();
-function plain2(raw, depth = 0) {
+function plain3(raw, depth = 0) {
   const value = part.safeParse(raw);
   if (!value.success || depth > 4) return;
   if (value.data.mimeType === "text/plain" && value.data.body?.data) {
     return Buffer.from(value.data.body.data.slice(0, 64e3), "base64url").toString("utf8").slice(0, 12e3);
   }
   for (const child of value.data.parts ?? []) {
-    const text9 = plain2(child, depth + 1);
+    const text9 = plain3(child, depth + 1);
     if (text9) return text9;
   }
 }
@@ -91881,7 +92425,7 @@ async function gmailThread(client, account, token2, id2) {
       id: value.id,
       occurredAt: occurred(value),
       author: header(value, "from").slice(0, 254),
-      text: plain2(value.payload)
+      text: plain3(value.payload)
     })),
     reply,
     mailbox
@@ -92007,7 +92551,7 @@ function replyTargetFromLink(connection, link) {
     return { provider: provider4, channel, group: connection.group, message: fourth };
   }
 }
-var requestProcess = promisify20(execFile22);
+var requestProcess = promisify21(execFile23);
 var inboxKeychainService = "com.yottamod.inbox.v1";
 var readInboxCredential = async (projectId, source2, account) => {
   if (process.platform !== "darwin") return;
@@ -92243,14 +92787,14 @@ var InboxProviderClient = class {
 
 // packages/inbox/slack-oauth.ts
 init_zod();
-import { execFile as execFile23, spawn as spawn12 } from "node:child_process";
-import { createHash as createHash19, randomBytes as randomBytes4 } from "node:crypto";
-import { existsSync as existsSync16, readFileSync as readFileSync13 } from "node:fs";
+import { execFile as execFile24, spawn as spawn13 } from "node:child_process";
+import { createHash as createHash20, randomBytes as randomBytes5 } from "node:crypto";
+import { existsSync as existsSync16, readFileSync as readFileSync14 } from "node:fs";
 import { createServer as createServer5 } from "node:http";
-import { homedir as homedir20 } from "node:os";
-import { join as join34 } from "node:path";
+import { homedir as homedir23 } from "node:os";
+import { join as join36 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
-import { promisify as promisify21 } from "node:util";
+import { promisify as promisify22 } from "node:util";
 var defaultRedirect = new URL("http://localhost:47843/slack/callback");
 var scopes = "channels:read,channels:history,groups:read,groups:history";
 var secret = external_exports.string().regex(/^[A-Za-z0-9._-]{8,4096}$/);
@@ -92258,7 +92802,7 @@ var slackClientId = external_exports.string().trim().regex(/^\d{3,25}\.\d{3,25}$
 function bundledSlackClientId() {
   const resource = new URL("../slack-client-id.txt", import.meta.url);
   if (!existsSync16(resource)) return void 0;
-  const result2 = slackClientId.safeParse(readFileSync13(resource, "utf8"));
+  const result2 = slackClientId.safeParse(readFileSync14(resource, "utf8"));
   return result2.data;
 }
 var tokenSchema = external_exports.object({
@@ -92270,12 +92814,12 @@ var tokenSchema = external_exports.object({
 function keychain2(action, account, value) {
   const bridge4 = [
     fileURLToPath4(new URL("../../MacOS/YottaModSlackBridge", import.meta.url)),
-    join34(homedir20(), "Applications/YottaMod.app/Contents/MacOS/YottaModSlackBridge"),
+    join36(homedir23(), "Applications/YottaMod.app/Contents/MacOS/YottaModSlackBridge"),
     "/Applications/YottaMod.app/Contents/MacOS/YottaModSlackBridge"
   ].find(existsSync16);
   if (process.platform !== "darwin" || !bridge4) throw new Error("Slack authorization requires the YottaMod Mac app.");
   return new Promise((resolve4, reject) => {
-    const child = spawn12(bridge4, [], { stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn13(bridge4, [], { stdio: ["pipe", "pipe", "ignore"] });
     const fail = () => reject(new Error("YottaMod could not access Slack credentials in Keychain."));
     const timeout2 = setTimeout(() => {
       child.kill();
@@ -92365,7 +92909,7 @@ var channelSchema = external_exports.object({
   is_archived: external_exports.boolean().optional()
 });
 var SlackOAuthFlow = class {
-  constructor(request = fetch, openBrowser = (url2) => promisify21(execFile23)("/usr/bin/open", [url2]), redirect2 = defaultRedirect) {
+  constructor(request = fetch, openBrowser = (url2) => promisify22(execFile24)("/usr/bin/open", [url2]), redirect2 = defaultRedirect) {
     this.request = request;
     this.openBrowser = openBrowser;
     this.redirect = redirect2;
@@ -92377,8 +92921,8 @@ var SlackOAuthFlow = class {
   async start(clientId, allowed) {
     if (this.pending?.status === "saving") throw new Error("Slack channels are still being connected.");
     this.cancel();
-    const state = randomBytes4(32).toString("base64url");
-    const verifier = randomBytes4(48).toString("base64url");
+    const state = randomBytes5(32).toString("base64url");
+    const verifier = randomBytes5(48).toString("base64url");
     const redirect2 = this.redirect;
     const authorize = new URL("https://slack.com/oauth/v2/authorize");
     authorize.search = new URLSearchParams({
@@ -92387,7 +92931,7 @@ var SlackOAuthFlow = class {
       user_scope: scopes,
       state,
       redirect_uri: redirect2.href,
-      code_challenge: createHash19("sha256").update(verifier).digest("base64url"),
+      code_challenge: createHash20("sha256").update(verifier).digest("base64url"),
       code_challenge_method: "S256"
     }).toString();
     const server = createServer5((req, res) => {
@@ -92507,7 +93051,7 @@ var sourceLabels = {
   email: "Email"
 };
 var accountKeySchema = external_exports.string().regex(/^(slack|teams|discord|email)(?::[a-z0-9][a-z0-9-]{0,39})?$/);
-var stableId2 = (key6) => createHash20("sha256").update(key6).digest("hex");
+var stableId2 = (key6) => createHash21("sha256").update(key6).digest("hex");
 var sessionActivityLabels = {
   session_started: "Session started",
   session_resumed: "Session resumed",
@@ -92551,9 +93095,9 @@ var InboxService = class {
   guard(projectId, epoch) {
     if (this.closed) throw new Error("Inbox access changed");
     this.store.project(projectId);
-    const current = this.store.setting("authorization_epoch");
-    if (this.store.setting("paused") || epoch !== void 0 && epoch !== current) throw new Error("Inbox access changed");
-    return current;
+    const current2 = this.store.setting("authorization_epoch");
+    if (this.store.setting("paused") || epoch !== void 0 && epoch !== current2) throw new Error("Inbox access changed");
+    return current2;
   }
   slackOnly;
   table(name) {
@@ -92740,8 +93284,8 @@ var InboxService = class {
           throw new Error("Slack connection unavailable.");
         this.store.db.prepare("DELETE FROM inbox_connections WHERE project_id=? AND provider=?").run(projectId, data.disconnect);
       } else {
-        const current = this.connections(projectId).find((connection) => inboxAccountKey(connection) === inboxAccountKey(data.connection));
-        if (data.connection.provider === "slack" && data.connection.oauthAccount || current?.provider === "slack" && current.oauthAccount)
+        const current2 = this.connections(projectId).find((connection) => inboxAccountKey(connection) === inboxAccountKey(data.connection));
+        if (data.connection.provider === "slack" && data.connection.oauthAccount || current2?.provider === "slack" && current2.oauthAccount)
           throw new Error("Use Connect Slack to change an authorized Slack channel.");
         this.store.db.prepare("INSERT OR REPLACE INTO inbox_connections VALUES (?,?,?)").run(projectId, inboxAccountKey(data.connection), JSON.stringify(data.connection));
       }
@@ -92785,7 +93329,7 @@ var InboxService = class {
       const { provider: provider4 } = connection;
       const accountKey = inboxAccountKey(connection);
       const pagingKey = projectId + ":" + accountKey;
-      const current = () => {
+      const current2 = () => {
         this.guard(projectId, epoch);
         return this.connections(projectId).some((candidate) => JSON.stringify(candidate) === JSON.stringify(connection));
       };
@@ -92793,14 +93337,14 @@ var InboxService = class {
       let status = "unavailable";
       try {
         const token2 = await this.connectionCredential(projectId, connection);
-        if (!current()) return;
+        if (!current2()) return;
         if (!token2) {
           status = "credential_missing";
           return;
         }
         const page = { cursor: older?.cursor, next: void 0 };
         const notices = await this.provider.list(connection, token2, (id2) => knownLinks.get(key6(id2)), page);
-        if (!current()) return;
+        if (!current2()) return;
         this.write(projectId, () => {
           for (const item2 of notices.filter((notice) => notice.occurredAt >= this.cutoff())) this.saveItem(projectId, {
             id: key6(item2.providerId),
@@ -92829,7 +93373,7 @@ var InboxService = class {
         this.diagnose("sync", provider4, error62);
       } finally {
         try {
-          if (current()) this.health.set(projectId, { ...this.health.get(projectId), [accountKey]: status });
+          if (current2()) this.health.set(projectId, { ...this.health.get(projectId), [accountKey]: status });
         } catch {
         }
       }
@@ -93162,13 +93706,13 @@ async function handleLocalPluginRoute(ctx, url2, body) {
   if (url2 === "/api/chat/admin") {
     const { action } = external_exports.object({ action: external_exports.enum(["connect", "disconnect", "changes"]).optional() }).strict().parse(body);
     try {
-      const current = await ctx.admin.status();
-      const available = current.connected || await ctx.owner().catch(() => false);
+      const current2 = await ctx.admin.status();
+      const available = current2.connected || await ctx.owner().catch(() => false);
       if (!available) {
         send(200, { available: false, connected: false });
         return true;
       }
-      send(200, { available, ...action === "connect" ? await ctx.admin.start() : action === "disconnect" ? await ctx.admin.disconnect() : action === "changes" ? await ctx.admin.startChanges() : current });
+      send(200, { available, ...action === "connect" ? await ctx.admin.start() : action === "disconnect" ? await ctx.admin.disconnect() : action === "changes" ? await ctx.admin.startChanges() : current2 });
     } catch (error62) {
       if (!(error62 instanceof AdminError)) throw error62;
       send(400, { error: error62.message });
@@ -95706,14 +96250,19 @@ aside>nav button svg{width:19px;height:19px}
 aside>nav button:hover{background:transparent;color:var(--ink)}
 aside>nav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 aside>nav button[aria-current]{background:transparent;color:var(--accent);font-weight:650;box-shadow:inset 2px 0 var(--accent)}
-footer{padding:20px 9px 0;font-size:11px;color:var(--muted);gap:9px}footer>svg{width:18px;height:18px;color:var(--accent)}footer strong{font-weight:500}footer small,footer span:not(.sr-only){color:var(--muted)}
+footer{padding:20px 9px 0;font-size:11px;color:var(--muted);gap:9px}footer>svg{width:18px;height:18px;color:var(--accent)}footer strong{font-weight:500}aside footer small,aside footer span:not(.sr-only){color:var(--muted)}
 main{padding:28px 30px;max-width:1680px;margin:0 auto}
 header{align-items:center;gap:22px;margin-bottom:24px}h1{font-size:29px;letter-spacing:-.8px;font-weight:700}header p{font-size:13px;line-height:1.6;max-width:64ch}h2{font-size:16px;font-weight:650}h3{font-weight:600}
 .filters{align-items:flex-end;gap:12px;min-width:0}.filter-field{min-width:0}.filter-field>label{font-size:11px;font-weight:500;color:var(--muted);margin:0 0 6px 2px}.filters .filter-field:first-of-type{width:210px}.filters .filter-field{width:160px}.filters .select-trigger{width:100%;height:40px;font-size:12px}.notification-bell{height:40px;padding:8px 12px;align-self:flex-end;background:var(--surface-raised);border-color:var(--line);border-radius:10px}.notification-bell svg{width:18px;height:18px}
 .metric,article,.settings-panel,.settings-group,.alert-row,.license-card{background:var(--card-fill);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
 .metrics{gap:15px;margin-bottom:20px}.metric{padding:19px 20px;min-height:110px}.metric p{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:9px}.metric strong{font-size:27px;line-height:1.25;letter-spacing:-.7px;font-weight:700}.metric small{font-size:12px;line-height:1.6;margin-top:8px}.two{gap:18px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}article{padding:21px;margin-bottom:18px}article>h2{margin-bottom:16px}
 button,.button-link{font-size:13px;font-weight:500;border-radius:9px;background:var(--surface-raised);border-color:var(--line);min-height:36px;padding:8px 13px;transition:background-color .12s,border-color .12s}button:hover,.button-link:hover{border-color:var(--muted)}button:focus-visible,.button-link:focus-visible{background:var(--accent-soft);outline:none}
-.primary,.button-link.primary,html[data-theme=dark] .primary{color:#fff;background:var(--primary-fill);border-color:transparent}.primary:hover,.button-link.primary:hover{filter:brightness(1.08)}.text-button{background:transparent;border-color:transparent;color:var(--accent)}
+.primary,.button-link.primary,html[data-theme=dark] .primary{color:#fff;background:var(--primary-fill);border-color:transparent}.primary:hover,.button-link.primary:hover{filter:brightness(1.08)}
+/* Disabled controls stay readable in every theme (Xavier, Dec 20 2026): no fading; muted text, and a filled button turns
+   into a plain raised one, because white text on a faded red or green fill fell under 2:1. --muted on the surfaces is
+   checked for every palette in tests/themes.test.ts. */
+button:disabled,button:disabled:hover{opacity:1;filter:none;color:var(--muted);border-color:var(--line)}
+:is(.primary,.danger):disabled,html[data-theme=dark] :is(.primary,.danger):disabled{background:var(--surface-raised);border-color:var(--line);color:var(--muted)}.text-button{background:transparent;border-color:transparent;color:var(--accent)}
 label{font-size:12px;font-weight:500;color:var(--muted)}input,textarea,select{font-size:13px;border-radius:9px;background:var(--surface-raised);color:var(--ink);border-color:var(--line);min-height:39px}input:focus-visible,textarea:focus-visible{background:var(--surface-raised);border-color:var(--muted);outline:none}input[type=checkbox],input[type=radio]{accent-color:var(--accent);min-height:0}
 .select-trigger{display:flex;min-height:40px;padding:10px 12px;background:var(--surface-raised);border:1px solid var(--line);color:var(--ink);font-size:13px;border-radius:9px;font-weight:400}.select-trigger:hover,.select-trigger:focus-visible,.select-trigger[aria-expanded=true]{background:var(--surface-raised);border-color:var(--muted)}.select-trigger:focus{outline:none}.select-trigger .select-label{white-space:normal;overflow-wrap:anywhere}.select-chevron{padding-left:6px;color:var(--muted)}label>.select-trigger{margin-top:7px;width:100%}.select-popover input{font-size:13px;background:transparent}.select-empty{font-size:12px}
 .toolbar{gap:12px}th{font-size:11px;font-weight:500;padding:11px 10px}td{font-size:12px;padding:13px 10px;line-height:1.6}tr:last-child>td{border-bottom:0}.scroll{border-radius:9px}.list-item{font-size:12px;padding:13px 0}.empty{font-size:12px;line-height:1.7}
@@ -96052,7 +96601,7 @@ var selectIcons = {
 };
 var selectPickerCss = `
 .select-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;max-width:100%;min-width:0;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:9px;text-align:left;font:inherit;cursor:pointer}
-.select-trigger .select-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.select-icon{display:inline-flex;flex:none;margin-right:-2px;color:var(--muted)}.select-icon svg{width:15px;height:15px}.select-native-icon{position:relative;display:block;width:fit-content;max-width:100%}.select-native-icon>.select-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none}.select-native-icon>select{padding-left:33px;margin:0}.select-trigger:hover .select-icon,.select-trigger[aria-expanded=true] .select-icon{color:var(--ink)}.select-trigger:hover,.select-trigger:focus-visible,.select-trigger[aria-expanded=true]{background:var(--accent-soft)}.select-trigger:disabled{opacity:.5;cursor:default}.select-chevron{display:inline-flex;align-items:center;align-self:center;flex:none;color:var(--muted)}.select-chevron svg{width:14px;height:14px}
+.select-trigger .select-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.select-icon{display:inline-flex;flex:none;margin-right:-2px;color:var(--muted)}.select-icon svg{width:15px;height:15px}.select-native-icon{position:relative;display:block;width:fit-content;max-width:100%}.select-native-icon>.select-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none}.select-native-icon>select{padding-left:33px;margin:0}.select-trigger:hover .select-icon,.select-trigger[aria-expanded=true] .select-icon{color:var(--ink)}.select-trigger:hover,.select-trigger:focus-visible,.select-trigger[aria-expanded=true]{background:var(--accent-soft)}.select-trigger:disabled{opacity:1;color:var(--muted);cursor:default}.select-chevron{display:inline-flex;align-items:center;align-self:center;flex:none;color:var(--muted)}.select-chevron svg{width:14px;height:14px}
 .select-popover{position:fixed;z-index:100;max-height:min(380px,70vh);overflow:auto;overscroll-behavior:contain}.select-popover input{width:100%;border:0;background:transparent;padding:10px;margin:0 0 6px;font:inherit;border-bottom:1px solid var(--line);border-radius:0}.select-options{display:grid}.select-popover .select-option{justify-content:space-between;gap:15px;min-height:34px;padding:7px 10px;white-space:normal;overflow-wrap:anywhere}.select-popover .select-option[aria-pressed=true]{font-weight:550}.select-popover .select-option[aria-pressed=true]::after{content:"\u2713";flex:none;margin-left:auto;color:var(--accent);font-weight:700}
 .select-tag{margin-left:auto;flex:none;font-size:12px;font-weight:400;color:var(--muted)}.select-popover .select-add{margin-bottom:5px;color:var(--accent)}.select-empty{padding:10px;color:var(--muted);font-size:13px}.select-trigger:focus{outline:none}.select-project-copy{display:grid;gap:3px;min-width:0}.select-project-copy small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;
@@ -96208,7 +96757,7 @@ ${pointer} ${surface} ${item}:hover:not(:disabled,[aria-disabled=true]),
 ${keys} ${surface} ${item}:focus{background:var(--menu-hover)}
 ${keys} ${surface} ${item}:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
 ${pointer} ${surface} ${item}:hover:not(:disabled) :is(svg,.action-glyph),${keys} ${surface} ${item}:focus :is(svg,.action-glyph){color:var(--ink)}
-${surface} ${item}:disabled{opacity:.5}
+${surface} ${item}:disabled{opacity:1;color:var(--muted)}
 ${surface} :is(${item}.overflow-danger,${item}[data-danger],#chat-thread-delete,#chat-project-remove){color:var(--menu-danger)}
 ${surface} :is(${item}.overflow-danger,${item}[data-danger],#chat-thread-delete,#chat-project-remove) :is(svg,.action-glyph){color:currentColor}
 ${pointer} ${surface} :is(.overflow-danger,[data-danger],#chat-thread-delete,#chat-project-remove):hover,
@@ -96796,16 +97345,17 @@ ${aiProviders.flatMap((provider4) => provider4.usageLink ? [`<template id="${pro
   </div>
   <footer class="connect-dialog-footer">
     <div class="connect-dialog-actions">
-      <a id="claude-install-link" class="open-link" href="https://code.claude.com/docs/en/quickstart" rel="noreferrer" hidden>Open Claude Code Setup <span aria-hidden="true">\u2197</span></a>
-      <div class="connect-choice">
+      <div id="claude-key-choice" class="connect-choice">
         <button id="claude-use-key" type="button" aria-describedby="claude-use-key-note">Set up an API key</button>
         <small id="claude-use-key-note" class="muted">Claude Console, billed per use</small>
       </div>
-      <div class="connect-choice">
+      <div id="claude-login-choice" class="connect-choice">
         <button id="claude-use-login" class="primary icon-label" type="button" aria-describedby="claude-use-login-note">${actionIcon("key")}<span>Sign in with Claude</span></button>
         <small id="claude-use-login-note" class="muted">Pro, Max or Team plan</small>
       </div>
       <button id="claude-use-default" class="primary icon-label" type="button" hidden>${actionIcon("check")}<span>Use detected profile</span></button>
+      <!-- Shown alone, when Claude Code is missing. -->
+      <button id="claude-install" class="primary icon-label" type="button" hidden>${actionIcon("download")}<span>Install &amp; sign in</span></button>
     </div>
   </footer>
 </dialog>
@@ -96835,13 +97385,9 @@ ${aiProviders.flatMap((provider4) => provider4.usageLink ? [`<template id="${pro
       <div class="account-setup-step"><div><strong>OpenCode account</strong><p class="muted">Sign in to use models included with your account.</p></div><button type="button" class="service-connect" id="opencode-login" title="Sign in to OpenCode in Terminal">Sign in</button></div>
       <p id="opencode-status" class="muted" role="status"></p>
     </div>
-    ${providerSetupCard(
-  "codex-install-step",
-  "Before you sign in",
-  "Install Codex CLI if you need it. Name the account below, then choose <b>Sign in with ChatGPT</b> to open your browser.",
-  "Get Codex CLI",
-  "https://learn.chatgpt.com/docs/codex/cli"
-)}
+    <div id="codex-install-step" class="connect-dialog-status account-setup-step" hidden>
+      <div><strong>One click</strong><p class="muted">Choose <b>Sign in with ChatGPT</b>. If Codex isn\u2019t on this computer yet, YottaMod downloads it from OpenAI and checks it first, then opens ChatGPT sign-in in your browser.</p></div>
+    </div>
     ${providerSetupCard(
   "claude-console-key-step",
   "Get an API key",
@@ -96892,10 +97438,11 @@ ${aiProviders.flatMap((provider4) => provider4.usageLink ? [`<template id="${pro
     </fieldset>
     <p id="chat-account-sign-in-status" role="status" class="muted"></p>
     <div id="claude-sign-in-link-step" hidden>
-      <p id="claude-sign-in-link-help" class="muted">Open this link in a browser window signed in to the account you want, or in a private window. Then paste the code it shows.</p>
+      <p id="claude-sign-in-link-help" class="muted">Choose Open sign-in page, sign in to the Claude account you want, then paste the code it shows. For a different account, copy the link into a private window.</p>
       <div class="chat-account-folder-row">
         <input id="claude-sign-in-link" readonly aria-label="Claude sign-in link">
-        <button id="copy-claude-sign-in-link" type="button">Copy link</button>
+        <button id="copy-claude-sign-in-link" class="icon-label" type="button">${actionIcon("copy")}<span>Copy link</span></button>
+        <a id="open-claude-sign-in-link" class="button-link primary icon-label" href="https://claude.ai/" rel="noreferrer">${actionIcon("link")}<span>Open sign-in page</span></a>
       </div>
       <div class="chat-account-folder-row">
         <input id="claude-sign-in-code" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="2048" placeholder="Paste the code" aria-label="Claude sign-in code" aria-describedby="claude-sign-in-link-help">
@@ -97153,9 +97700,12 @@ button.ai-account-reconnect{padding:5px 12px;min-height:34px;font-size:12.5px}
 var accountViewScript = String.raw`
 const betaTitle = ${JSON.stringify(betaText)};
 const claudeCloudNames = ${JSON.stringify(Object.fromEntries(claudeCloudIds.map((cloud) => [cloud, claudeClouds[cloud].name])))};
-const aiProviderList = ${JSON.stringify(aiProviders.map(({ id: id2, name, agent, icon: icon2, chat, accounts, ...rest }) => ({ id: id2, name, title: rest.title, maker: rest.maker, agent, icon: icon2, chat, accounts, switchHint: rest.switchHint, usage: rest.usage, usageGap: rest.usageGap, spend: rest.spend, spendAccounts: rest.spendAccounts })))};
+const aiProviderList = ${JSON.stringify(aiProviders.map(({ id: id2, name, agent, icon: icon2, chat, accounts, ...rest }) => ({ id: id2, name, title: rest.title, maker: rest.maker, agent, icon: icon2, chat, accounts, switchHint: rest.switchHint, usage: rest.usage, usageGap: rest.usageGap, spend: rest.spend, spendAccounts: rest.spendAccounts, windows: rest.windows })))};
+/** On Windows only services that install and sign in there in one click are offered (Xavier, Dec 20 2026). */
+const onWindows = /Win/.test(globalThis.navigator?.platform || "");
+const offeredHere = id => !onWindows || Boolean(aiProviderList.find(provider => provider.id === id)?.windows);
 // Paused providers keep their names for saved records but are never listed or offered.
-const chatProviderList = aiProviderList.filter(provider => provider.chat && !${JSON.stringify(pausedProviderIds)}.includes(provider.id))
+const chatProviderList = aiProviderList.filter(provider => provider.chat && offeredHere(provider.id) && !${JSON.stringify(pausedProviderIds)}.includes(provider.id))
     .sort((a, b) => a.name.localeCompare(b.name));
 /** Registry facts for a provider id; spend and usage behavior come from here, never from an if/else on the id. */
 const providerFacts = id => aiProviderList.find(provider => provider.id === id) || { id, name: id, title: id, icon: id };
@@ -97453,7 +98003,7 @@ function serviceControls(provider, connected, canManage, open) {
     card.hidden = !connected;
     card.dataset.connected = connected ? 'true' : '';
     const row = $('available-' + provider);
-    row.hidden = connected || !!state?.paused;
+    row.hidden = connected || !!state?.paused || !offeredHere(provider);
     const connect = $('connect-' + provider);
     connect.disabled = !canManage;
     const again = Boolean(state?.disconnectedServices?.includes(provider));
@@ -98539,39 +99089,72 @@ function claudeConnectStatus(title, detail = '') {
 }
 async function openClaudeConnect() {
     if (!state?.canManageProjects || state.paused || claudeConnectDialog.open) return;
+    claudeConnectDialog.showModal();
+    await checkClaudeConnect();
+}
+/** What this computer has: an existing sign-in, no Claude Code (one-click install), or nothing signed in yet. */
+async function checkClaudeConnect() {
     const check = ++claudeConnectCheck;
-    const defaultProfile = $('claude-use-default'), key = $('claude-use-key');
+    const defaultProfile = $('claude-use-default'), key = $('claude-use-key'), install = $('claude-install');
+    // An API key is kept in the Mac's Keychain, so the choice shows only where that store exists.
     const native = window.webkit?.messageHandlers?.yottamodClaudeAccount;
     claudeConnectStatus('Checking Claude Code…', 'Looking for your existing Claude Code sign-in.');
-    $('claude-install-link').hidden = true;
+    install.hidden = true;
     defaultProfile.hidden = true;
+    $('claude-key-choice').hidden = !native;
+    $('claude-login-choice').hidden = false;
     const login = $('claude-use-login');
-    key.disabled = !native;
+    key.disabled = true;
     login.disabled = true;
     login.classList.add('primary');
-    claudeConnectDialog.showModal();
     try {
         const result = await api('chat/claude-profile');
         if (check !== claudeConnectCheck || !claudeConnectDialog.open) return;
         const messages = {
             detected: ['Claude Code sign-in detected', 'Use your existing sign-in, or sign in with another Claude account, such as work.'],
             connected: ['Default profile connected', 'Sign in with another Claude account, such as work, or add an API key.'],
-            missing: ['Claude Code required', 'Use the Claude Code setup guide to install it, then reopen this dialog.'],
-            unconfigured: ['No Claude Code sign-in detected', 'Sign in with your Claude account, or set up an Anthropic API key.'],
+            missing: ['Claude Code isn’t on this computer yet', 'One click: YottaMod downloads Claude Code from Anthropic, checks it, then opens Claude sign-in.'],
+            unconfigured: ['No Claude Code sign-in detected', 'Sign in with your Claude account' + (native ? ', or set up an Anthropic API key.' : '.')],
         };
         claudeConnectStatus(...(messages[result.status] || messages.unconfigured));
-        $('claude-install-link').hidden = result.status !== 'missing';
+        const missing = result.status === 'missing';
+        install.hidden = !missing;
+        $('claude-key-choice').hidden = !native || missing;
+        $('claude-login-choice').hidden = missing;
         defaultProfile.hidden = result.status !== 'detected';
-        key.disabled = !native || result.status === 'missing';
-        login.disabled = result.status === 'missing';
+        key.disabled = false;
+        login.disabled = false;
         login.classList.toggle('primary', result.status !== 'detected');
+        if (missing) install.focus();
+        return result.status;
     } catch {
         if (check === claudeConnectCheck && claudeConnectDialog.open) {
-            claudeConnectStatus('Couldn’t check Claude Code', 'You can still sign in with Claude or set up an API key.');
+            claudeConnectStatus('Couldn’t check Claude Code', 'You can still sign in with Claude' + (native ? ' or set up an API key.' : '.'));
+            key.disabled = false;
             login.disabled = false;
         }
     }
 }
+$('claude-install').onclick = async () => {
+    const install = $('claude-install');
+    if (install.disabled) return;
+    install.disabled = true;
+    install.querySelector('span').textContent = 'Installing…';
+    claudeConnectStatus('Installing Claude Code…', 'Downloading about 330 MB from Anthropic. Sign-in opens right after; you can keep using YottaMod.');
+    const stop = watchInstall('anthropic', 'Claude Code', text => claudeConnectStatus('Installing Claude Code…', text + ' Sign-in opens right after.'));
+    try {
+        await api('chat/provider-install', { provider: 'anthropic' }, undefined, AbortSignal.timeout(16 * 60000));
+        stop();
+        // One click (Xavier, Dec 20 2026): with nothing signed in yet, sign-in starts right after the install.
+        if (claudeConnectDialog.open && await checkClaudeConnect() === 'unconfigured' && claudeConnectDialog.open) $('claude-use-login').onclick();
+    } catch (error) {
+        if (claudeConnectDialog.open) claudeConnectStatus('Claude Code didn’t install', error.message || 'Check your connection and available disk space, then try again.');
+    } finally {
+        stop();
+        install.disabled = false;
+        install.querySelector('span').textContent = 'Install & sign in';
+    }
+};
 for (const [id, method] of [['claude-use-default', 'default'], ['claude-use-login', 'login'], ['claude-use-key', 'keychain']]) {
     $(id).onclick = () => {
         claudeConnectDialog.close();
@@ -98643,18 +99226,45 @@ for (const { id: provider } of chatProviderList) {
         openProviderConnect(provider);
     };
 }
+/** Shows how far a CLI install has come ("Downloading Codex… 45%") until stop() is called. */
+function watchInstall(provider, name, show) {
+    let stopped = false;
+    const mb = bytes => Math.round(bytes / 1048576);
+    (async () => {
+        while (!stopped) {
+            await new Promise(resolve => setTimeout(resolve, 800));
+            const found = await api('chat/provider-installed', { provider }).catch(() => undefined);
+            const step = found?.installing;
+            if (stopped || !step) continue;
+            show(step.step === 'check' ? 'Checking and unpacking ' + name + '…'
+                : step.total ? 'Downloading ' + name + '… ' + Math.floor(step.received * 100 / step.total) + '% (' + mb(step.received) + ' of ' + mb(step.total) + ' MB)'
+                : 'Downloading ' + name + '… ' + mb(step.received) + ' MB');
+        }
+    })();
+    return () => { stopped = true; };
+}
 function resetClaudeSignInLink() {
     $('claude-sign-in-link-step').hidden = true;
+    $('claude-sign-in-link-help').textContent = 'Choose Open sign-in page, sign in to the Claude account you want, then paste the code it shows. For a different account, copy the link into a private window.';
     for (const id of ['claude-sign-in-link', 'claude-sign-in-code']) $(id).value = '';
     $('claude-sign-in-code-status').textContent = '';
 }
 // Claude Code prints the link shortly after it starts, so ask until it appears or sign-in ends.
 async function showClaudeSignInLink(controller) {
+    // On Windows Claude Code opens the browser itself, so a second sign-in page here only doubled it (Xavier, Dec 20 2026).
+    // The link waits as a backup for when that browser never came up.
+    if (onWindows) {
+        $('chat-account-sign-in-status').textContent = 'Finish signing in to Claude in the browser window that opened. This window updates when you’re done.';
+        await new Promise(resolve => setTimeout(resolve, 30000));
+        $('claude-sign-in-link-help').textContent = 'No browser window? Choose Open sign-in page, sign in, then paste the code it shows.';
+    }
     while (accountSignInController === controller) {
         const result = await api('chat/accounts', { action: 'claude-sign-in-link' }).catch(() => undefined);
         if (accountSignInController !== controller) return;
         if (result?.url) {
             $('claude-sign-in-link').value = result.url;
+            // Only Anthropic's own sign-in page reaches here: the server offers no other link.
+            $('open-claude-sign-in-link').href = result.url;
             $('claude-sign-in-link-step').hidden = false;
             return;
         }
@@ -98682,13 +99292,15 @@ $('claude-sign-in-code').onkeydown = event => {
     event.preventDefault();
     void submitClaudeSignInCode();
 };
+// The apps open an https link in the default browser; focus moves to the code box for when the person comes back.
+$('open-claude-sign-in-link').onclick = () => { setTimeout(() => $('claude-sign-in-code').focus(), 0); };
 $('copy-claude-sign-in-link').onclick = async () => {
     try {
         await navigator.clipboard.writeText($('claude-sign-in-link').value);
         $('claude-sign-in-code-status').textContent = 'Link copied.';
     } catch {
         $('claude-sign-in-link').select();
-        $('claude-sign-in-code-status').textContent = 'Press Command-C to copy the selected link.';
+        $('claude-sign-in-code-status').textContent = (/Mac/.test(navigator.platform) ? 'Press Command-C' : 'Press Ctrl+C') + ' to copy the selected link.';
     }
 };
 const chatAccountEditor = $('chat-account-editor');
@@ -98751,6 +99363,28 @@ onForm('chat-account-form', async (values, form) => {
     if (!id && !claude) {
         accountSignInController = new AbortController();
         $('chat-account-fields').disabled = true;
+        // One click (Xavier, Dec 20 2026): Codex that isn't here yet is installed first, then sign-in opens.
+        if (request.action === 'connect' || request.action === 'add-codex-bedrock') {
+            const signal = accountSignInController.signal;
+            // Something shows the moment the button is pressed (Xavier, Dec 20 2026: it looked like nothing happened).
+            $('chat-account-sign-in-status').textContent = 'Checking for Codex on this computer…';
+            let stop;
+            try {
+                const found = await api('chat/provider-installed', { provider: 'openai' }, undefined, signal);
+                if (!found.installed) {
+                    $('chat-account-sign-in-status').textContent = 'Downloading Codex from OpenAI (about 170 MB). Sign-in opens right after.';
+                    stop = watchInstall('openai', 'Codex', text => { $('chat-account-sign-in-status').textContent = text + ' Sign-in opens right after.'; });
+                    await api('chat/provider-install', { provider: 'openai' }, undefined, AbortSignal.any([signal, AbortSignal.timeout(16 * 60000)]));
+                }
+            } catch (error) {
+                stop?.();
+                accountSignInController = undefined;
+                $('chat-account-fields').disabled = false;
+                $('chat-account-sign-in-status').textContent = '';
+                throw error;
+            }
+            stop?.();
+        }
         $('chat-account-sign-in-status').textContent = oc ? 'Connecting OpenCode…' : terminal ? (request.authorize ? 'Finish signing in to ' + terminal + ' in Terminal…' : 'Connecting ' + terminal + '…') : muse ? 'Connecting Muse Code. If prompted, finish Meta sign-in in Terminal and your browser…' : google ? (request.authorize ? 'Finish Google sign-in in Terminal and your browser…' : 'Connecting Antigravity…') : cursor ? (request.authorize ? 'Waiting for Cursor authorization in your browser…' : 'Connecting your Cursor Agent account…') : method === 'bedrock' ? 'Checking Codex on Amazon Bedrock…' : 'Finish signing in to ChatGPT in your browser. This window will update when you return.';
     }
     if (connectingClaude) {
@@ -102032,7 +102666,7 @@ body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:
 #chat #chat-send svg{width:17px;height:17px}
 #chat #chat-send span{display:grid;place-items:center}
 #chat #chat-send[data-running=true]{background:var(--ink);color:var(--surface)}
-#chat #chat-send:disabled{opacity:.45}
+#chat #chat-send:disabled{background:var(--surface-raised);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 #chat #chat-send:hover:not(:disabled){filter:brightness(.9)}
 #chat #chat-send:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #chat-new[hidden],#chat-sidebar[hidden],#chat-sidebar [hidden]{display:none!important}
@@ -102197,7 +102831,10 @@ aside #chat-new{color:var(--ink)}
 .chat-reply .chat-answer{max-width:none}
 .chat-activity{display:flex;align-items:center;gap:10px;margin:0;padding:4px 2px;color:var(--muted);font-size:13px}
 .chat-answer:not([hidden])+.chat-activity{margin-top:8px}
-.chat-activity-mark{position:relative;display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent-soft)}
+/* The YottaMod mark sits on the plain surface with a hairline (Xavier, Dec 20 2026): the colored logo was lost on the accent tint. */
+.chat-activity-mark{position:relative;display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.chat-local-reply{display:flex;gap:10px;align-items:flex-start;margin-top:14px}.chat-local-reply p{margin:3px 0 10px;line-height:1.55}
+.chat-local-reply-actions{display:flex;flex-wrap:wrap;gap:8px}.chat-local-reply-result{margin:10px 0 0;color:var(--muted)}
 .chat-activity-mark img{width:20px;height:20px}
 .chat-activity-mark::after{content:"";position:absolute;inset:1px;border:1px solid var(--accent);border-radius:inherit;opacity:0;pointer-events:none}
 .chat-activity[data-active=true] .chat-activity-mark::after{animation:chat-activity-pulse 1.8s ease-out infinite}
@@ -103018,7 +103655,9 @@ function renderChatModelOverride(thread, models, fresh) {
   };
 }
 function renderChatModelDetails() {
-  const run = chatCurrent.turns.at(-1)?.run, preview = chatRoutePreview;
+  // The last run's model only while the chat still uses that run's account; after a switch it named the wrong service.
+  const last = chatCurrent.turns.at(-1)?.run, preview = chatRoutePreview;
+  const run = last && (!chatCurrent.account || !last.routeAccountId || last.routeAccountId === chatCurrent.account.id) ? last : undefined;
   const running = chatRun?.status === "running" && chatRunThread === chatCurrent;
   const model = run?.confirmedModel || (run?.model !== "agent-default" ? run?.model : undefined);
   const modelName = chatModelName(model);
@@ -103191,6 +103830,7 @@ function renderChatConversation(pendingTurn = chatCurrent.pendingTurn) {
   const host = $("chat-conversation");
   const turns = chatCurrent.turns.map(turn => turn.node);
   if (pendingTurn) turns.push(pendingTurn.node);
+  else if (chatCurrent.notice) turns.push(chatCurrent.notice.node);
   const marker = chatContextMarker(chatCurrent);
   if (marker) turns.splice(marker.index, 0, marker.node);
   host.replaceChildren(...turns);
@@ -103930,12 +104570,24 @@ var chatProjectLeaveTimer;
 var chatProjectOpenDelay = 300;
 var chatProjectOpenTimer;
 var chatProjectMenuSuppressed;
+// The chat card opens on hover only (Xavier, Dec 20 2026). A click in the list holds it shut until the pointer really
+// moves: opening a chat re-renders and re-sorts the list under a still pointer, and the row that lands there got a
+// pointerenter that opened its card. Held by position, not by row, since rows move.
+var chatThreadCardHeld;
+$("chat-history-list").addEventListener("pointerdown", event => {
+  chatThreadCardHeld = { x: event.clientX, y: event.clientY };
+  clearTimeout(chatThreadHoverTimer);
+  closeChatThreadMenu();
+}, true);
+$("chat-history-list").addEventListener("pointermove", event => {
+  if (chatThreadCardHeld && Math.hypot(event.clientX - chatThreadCardHeld.x, event.clientY - chatThreadCardHeld.y) > 6) chatThreadCardHeld = undefined;
+});
 $("chat-history-list").onpointerover = event => {
   if (chatProjectMenuSuppressed === undefined) return;
   if (event.target?.closest?.(".chat-history-project-row")?.dataset.projectId !== chatProjectMenuSuppressed)
     chatProjectMenuSuppressed = undefined;
 };
-$("chat-history-list").onpointerleave = () => { chatProjectMenuSuppressed = undefined; };
+$("chat-history-list").onpointerleave = () => { chatProjectMenuSuppressed = chatThreadCardHeld = undefined; };
 function leaveChatProjectMenu() {
   clearTimeout(chatProjectLeaveTimer);
   chatProjectLeaveTimer = setTimeout(() => {
@@ -104127,7 +104779,9 @@ function renderChatHistoryThread(thread) {
   row.title = name || first.replace(/\s+/g, " ").trim().slice(0, 300) || "Draft";
   row.dataset.fullTitle = row.title;
   row.onclick = async () => {
-    // A click opens the chat; the hover card for this row is not what was asked for.
+    // A click opens the chat, never its card (chatThreadCardHeld; keyboard clicks hold it too).
+    chatThreadCardHeld ??= { x: -1e6, y: -1e6 };
+    clearTimeout(chatThreadHoverTimer);
     closeChatThreadMenu();
     const project = eligibleChatProject(thread.project);
     if (thread.project && !project) return;
@@ -104247,7 +104901,7 @@ const chatThreadSummaries = new Map();
 function hoverChatThreadCard(context, anchor) {
   clearTimeout(chatThreadLeaveTimer);
   clearTimeout(chatThreadHoverTimer);
-  if (chatThreadMenuContext?.key === context.key) return;
+  if (chatThreadMenuContext?.key === context.key || chatThreadCardHeld) return;
   chatThreadHoverTimer = setTimeout(() => openChatThreadMenu(context, anchor, false), chatThreadMenuContext ? 90 : 380);
 }
 function leaveChatThreadCard() {
@@ -104845,6 +105499,7 @@ var chatHtml = `<section id="chat">
   <button id="chat-setup" class="text-button" type="button" hidden>Open AI services</button>
   <button id="chat-reconnect" class="text-button" type="button" hidden>Reconnect</button>
   <button id="chat-key-unlock" class="text-button icon-label" type="button" hidden>${actionIcon("key")}<span>Allow Keychain access</span></button>
+  <button id="chat-claude-trust" class="text-button icon-label" type="button" hidden>${actionIcon("check")}<span>Trust this folder in Claude Code</span></button>
   <button id="chat-send-without" class="text-button icon-label" type="button" hidden>${actionIcon("remove")}<span>Send without them</span></button>
   <button id="chat-other-account" class="text-button icon-label" type="button" hidden>${actionIcon("replace")}<span>Choose another account</span></button>
 </div>
@@ -105518,6 +106173,8 @@ $("chat-choose-account-form").onsubmit = event => {
     chatStatus("This account was removed. Choose another account.");
     return;
   }
+  // A model picked for another provider's account can't run on this one, and it blocked every message (Dec 20 2026).
+  if ((chatCurrent.account?.provider || "openai") !== (account?.provider || "openai") || !account) chatCurrent.requestedModel = undefined;
   chatCurrent.account = account;
   chatCurrent.accountChoiceMade = true;
   if (chatCurrent.project) rememberChatAutomatic(chatCurrent.project.id, !account);
@@ -105686,6 +106343,7 @@ async function sendChat(project, queued) {
     turn.node.children[0].append(el("br"), labels);
     turn.files = files;
   }
+  thread.notice = undefined;
   chatBusy = true;
   chatSendingThread = thread;
   let sendFinished;
@@ -105771,6 +106429,20 @@ async function sendChat(project, queued) {
     }
     renderChatConversation();
     chatStatus(error.message, error.code === "chat_agent_unavailable");
+    // Nothing can answer: YottaMod answers in the chat itself, with the way forward, instead of bouncing back to
+    // an empty chat or opening a picker on its own (Xavier, Dec 20 2026).
+    const claudeAccount = thread.account ? thread.account.provider === "anthropic" && !thread.account.claudeCloud :
+      (state?.chatAccounts || []).some(account => account.provider === "anthropic" && !account.claudeCloud);
+    if (error.code === "chat_agent_unavailable" && !queued) {
+      if (!folderGone) {
+        if (thread === chatCurrent) chatPrompt.value = chatPrompt.value.slice(draft.length).replace(/^\n\n/, "");
+        else thread.draft = (thread.draft || "").slice(draft.length).replace(/^\n\n/, "");
+      }
+      thread.notice = chatNoServiceReply(project, turn, files, state?.chatAccounts?.length ? error.message : "",
+        claudeAccount && state?.canManageProjects, error.blocked && accountId ? { ...error.blocked, accountId } : undefined);
+      chatStatus("");
+      renderChatConversation();
+    }
     // A way forward instead of a dead end (Xavier, Dec 16 2026).
     $("chat-key-unlock").hidden = error.code !== "chat_claude_key_locked";
     $("chat-send-without").hidden = $("chat-other-account").hidden = error.code !== "chat_attachment_unsupported" || queued;
@@ -105792,6 +106464,106 @@ async function sendChat(project, queued) {
     if (sent && sent.status !== "running") chatQueueAfterRun(sent);
     if (page === "chat" && !chatComposeLocked()) chatPrompt.focus();
   }
+}
+/**
+ * YottaMod's own reply when nothing can answer: the message stays, with Send again and the fix beside it. With no
+ * account the fix is Connect a service; with one, the account's own reason and a way to pick or repair it.
+ */
+function chatNoServiceReply(project, turn, files, reason, claudeTrust, blocked) {
+  const reply = el("div");
+  reply.className = "chat-reply chat-local-reply";
+  showChatActivity(turn, "", false);
+  const text = el("p", reason ? reason + (blocked ? "" : " Fix it below, then send it again.")
+    : "No AI service is connected yet, so nothing can answer this. Connect one, such as Claude, Codex or Copilot, then send it again.");
+  const actions = el("div");
+  actions.className = "chat-local-reply-actions";
+  const connect = el("button");
+  connect.type = "button";
+  connect.className = "primary icon-label";
+  connect.append(actionButton("link", "").children[0]);
+  connect.append(el("span", reason ? "Choose an account" : "Connect a service"));
+  connect.onclick = () => $("chat-choose-account").onclick();
+  const again = el("button");
+  again.type = "button";
+  again.className = "icon-label";
+  again.append(actionButton("send", "").children[0]);
+  again.append(el("span", "Send again"));
+  again.onclick = () => {
+    if (chatBusy || chatLocked() || state?.paused) return;
+    void sendChat(project, { prompt: turn.prompt, files: files || [] });
+  };
+  actions.append(again, connect);
+  const result = blocked && chatBlockedActions(project, actions, again, connect, blocked);
+  if (reason && claudeTrust && !blocked) {
+    // A folder the person chose: Claude Code asks once whether to trust it. One click opens that prompt.
+    connect.className = "icon-label";
+    const trust = el("button");
+    trust.type = "button";
+    trust.className = "primary icon-label";
+    trust.append(actionButton("check", "").children[0]);
+    trust.append(el("span", "Trust this folder in Claude Code"));
+    trust.onclick = () => $("chat-claude-trust").onclick();
+    actions.append(trust);
+  }
+  const mark = el("span");
+  mark.className = "chat-activity-mark";
+  mark.setAttribute("aria-hidden", "true");
+  const logo = el("img");
+  logo.src = "/favicon.svg";
+  logo.alt = "";
+  mark.append(logo);
+  const body = el("div");
+  body.append(text, actions);
+  if (result) body.append(result);
+  reply.append(mark, body);
+  turn.node.append(reply);
+  return turn;
+}
+/**
+ * Codex can't reach chatgpt.com on this computer: after a restart (or allowing Codex in security software), Test again
+ * checks the account right here and says whether it works now, before sending (Dec 20 2026).
+ */
+function chatBlockedActions(project, actions, again, choose, blocked) {
+  choose.className = "icon-label";
+  // Send again comes back once Test again passes, so the row stays one line.
+  again.remove();
+  const result = el("p");
+  result.className = "chat-local-reply-result";
+  result.setAttribute("role", "status");
+  result.hidden = true;
+  const button = (icon, label, primary) => {
+    const node = el("button");
+    node.type = "button";
+    node.className = (primary ? "primary " : "") + "icon-label";
+    node.append(actionButton(icon, "").children[0]);
+    node.append(el("span", label));
+    return node;
+  };
+  const test = button("refresh", "Test again", true);
+  test.onclick = async () => {
+    test.disabled = true;
+    test.querySelector("span").textContent = "Testing…";
+    result.hidden = false;
+    result.textContent = "Checking whether Codex can reach chatgpt.com now…";
+    try {
+      const answer = await api("chat/account-test", { path: project.path, accountId: blocked.accountId }, project.id);
+      if (answer.ok) {
+        result.textContent = "It works now. Codex reached chatgpt.com. Send your message again.";
+        test.remove();
+        again.className = "primary icon-label";
+        actions.append(again);
+        again.focus();
+        return;
+      }
+      result.textContent = answer.blocked ? "Still blocked. Codex can’t reach chatgpt.com yet." : answer.problem;
+    } catch (error) {
+      result.textContent = error.message;
+    }
+    test.disabled = false;
+    test.querySelector("span").textContent = "Test again";
+  };
+  actions.append(test);
+  return result;
 }
 function clearChatView() {
   closeChatProjectMenu();
@@ -106172,7 +106944,7 @@ async function chatRunAction(action, body = {}, errorTarget) {
   }
 }
 $("chat-reconnect").onclick = () => { if (chatRun) void watchChat(chatRun); };
-function hideChatRecovery() { for (const id of ["chat-key-unlock", "chat-send-without", "chat-other-account"]) $(id).hidden = true; }
+function hideChatRecovery() { for (const id of ["chat-key-unlock", "chat-claude-trust", "chat-send-without", "chat-other-account"]) $(id).hidden = true; }
 $("chat-account-fix").onclick = () => { nav("settings"); settingsPage("services"); };
 $("chat-key-unlock").onclick = async () => {
   const account = chatCurrent.account;
@@ -106185,6 +106957,19 @@ $("chat-key-unlock").onclick = async () => {
     hideChatRecovery();
     chatStatus("");
     void submitChat();
+  } catch (error) { chatStatus(error.message); }
+  finally { button.disabled = false; }
+};
+$("chat-claude-trust").onclick = async () => {
+  const project = chatCurrent.project;
+  const button = $("chat-claude-trust");
+  if (!project || button.disabled) return;
+  button.disabled = true;
+  try {
+    const account = chatCurrent.account?.provider === "anthropic" ? chatCurrent.account.id : undefined;
+    await api("chat/claude-trust", account ? { accountId: account } : {}, project.id);
+    hideChatRecovery();
+    chatStatus("Claude Code opened in its own window. Choose Yes to trust this folder, close that window, then send your message again.");
   } catch (error) { chatStatus(error.message); }
   finally { button.disabled = false; }
 };
@@ -109776,6 +110561,7 @@ var html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YottaMod \xB7 Development intelligence</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/favicon.svg" as="image" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
 <script defer src="/app.js">
 </script>
@@ -110036,7 +110822,7 @@ aside{--ym-brand-wordmark:#dfe7f3;--ym-brand-tagline:#b8c5d8;background:linear-g
 .brand small{display:block;font-size:11px;font-weight:400;margin-top:2px;color:#d0e4e4}
 nav{display:grid;gap:3px;margin-top:24px}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 15px;border-radius:8px;font-weight:550;white-space:normal}
-button:disabled{opacity:.55;cursor:wait}
+button:disabled{cursor:wait}
 button:hover{border-color:var(--accent)}
 button svg,nav svg{width:21px;height:21px;flex-shrink:0}
 nav button{display:flex;align-items:center;gap:12px;text-align:left;background:transparent;color:inherit;border:0;padding:10px 12px;font-size:15px;font-weight:550}
@@ -110630,6 +111416,7 @@ async function api(path, body, project = target(), signal) {
     if (!r.ok) {
         const error = new Error(data.error);
         error.code = data.code;
+        if (data.blocked) error.blocked = data.blocked;
         throw error;
     }
     return data;
@@ -111400,13 +112187,13 @@ ${titleBarScript}
 `;
 
 // packages/dashboard/mac-user.ts
-import { execFile as execFile24 } from "node:child_process";
+import { execFile as execFile25 } from "node:child_process";
 import { userInfo as userInfo4 } from "node:os";
 var cached3;
 function fullName(login) {
   if (process.platform !== "darwin") return Promise.resolve(login);
   return new Promise((resolve4) => {
-    execFile24("/usr/bin/id", ["-F"], { timeout: 2e3 }, (error62, stdout) => {
+    execFile25("/usr/bin/id", ["-F"], { timeout: 2e3 }, (error62, stdout) => {
       const name = error62 ? "" : String(stdout).trim();
       resolve4(name.slice(0, 80) || login);
     });
@@ -111427,8 +112214,8 @@ function macUser() {
 
 // packages/dashboard/daily-gigs.ts
 init_zod();
-import { execFile as execFile25 } from "node:child_process";
-import { promisify as promisify22 } from "node:util";
+import { execFile as execFile26 } from "node:child_process";
+import { promisify as promisify23 } from "node:util";
 
 // packages/core/post-text.ts
 var entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#x27": "'", "#39": "'", "#x2F": "/", "#47": "/" };
@@ -111578,7 +112365,7 @@ function homeRegion(locale) {
   return country && countryRegions[country] || null;
 }
 var macLocale;
-var systemLocale = () => macLocale ??= process.platform === "darwin" ? promisify22(execFile25)("/usr/bin/defaults", ["read", "-g", "AppleLocale"], { timeout: 3e3 }).then((r) => r.stdout.trim(), () => void 0) : Promise.resolve(Intl.DateTimeFormat().resolvedOptions().locale);
+var systemLocale = () => macLocale ??= process.platform === "darwin" ? promisify23(execFile26)("/usr/bin/defaults", ["read", "-g", "AppleLocale"], { timeout: 3e3 }).then((r) => r.stdout.trim(), () => void 0) : Promise.resolve(Intl.DateTimeFormat().resolvedOptions().locale);
 var macCountry = async () => /^[a-z]{2,3}(?:[-_][A-Za-z]{4})?[-_]([A-Z]{2})\b/.exec(await systemLocale() ?? "")?.[1];
 var setting2 = "daily_gigs_cache_v3";
 var gigsCacheMs = 6 * 3600 * 1e3;
@@ -111825,7 +112612,7 @@ async function dailyGigs(store, options = {}) {
 
 // packages/dashboard/daily-calendar.ts
 init_zod();
-import { spawn as spawn13 } from "node:child_process";
+import { spawn as spawn14 } from "node:child_process";
 import { existsSync as existsSync17 } from "node:fs";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 
@@ -112024,7 +112811,7 @@ var calendarBridge = (input3) => new Promise((resolve4, reject) => {
     reject(new Error("Open the YottaMod Mac app to see your schedule."));
     return;
   }
-  const child = spawn13(bridge2, [], { stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn14(bridge2, [], { stdio: ["pipe", "pipe", "ignore"] });
   const fail = () => reject(new Error("YottaMod couldn\u2019t read your calendar. Try again."));
   const timer = setTimeout(() => {
     child.kill();
@@ -112173,9 +112960,9 @@ async function dailyAlerts(read6 = calendarBridge, available = calendarAvailable
 init_zod();
 init_accounts();
 init_attachments();
-import { execFile as execFile26 } from "node:child_process";
-import { promisify as promisify23 } from "node:util";
-var execute18 = promisify23(execFile26);
+import { execFile as execFile27 } from "node:child_process";
+import { promisify as promisify24 } from "node:util";
+var execute18 = promisify24(execFile27);
 var keychainService4 = "com.yottamod.remote.v1";
 var maxRemoteBrowsers = 10;
 var stateShape = external_exports.object({
@@ -112512,10 +113299,10 @@ var RemoteAccess = class {
 // packages/dashboard/account.ts
 init_zod();
 init_accounts();
-import { execFile as execFile27 } from "node:child_process";
-import { createHash as createHash21, randomBytes as randomBytes5 } from "node:crypto";
-import { promisify as promisify24 } from "node:util";
-var execute19 = promisify24(execFile27);
+import { execFile as execFile28 } from "node:child_process";
+import { createHash as createHash22, randomBytes as randomBytes6 } from "node:crypto";
+import { promisify as promisify25 } from "node:util";
+var execute19 = promisify25(execFile28);
 var keychainService5 = "com.yottamod.account.v1";
 var token = /^[A-Za-z0-9_-]{43}$/;
 var accountProviders = ["google", "github", "apple"];
@@ -112657,8 +113444,8 @@ var YottaModAccount = class {
   async start(provider4) {
     this.failure = void 0;
     if (!accountProviders.includes(provider4)) throw new AccountError("Choose Google, GitHub or Apple.");
-    const verifier = randomBytes5(32).toString("base64url"), challenge = createHash21("sha256").update(verifier).digest("base64url");
-    this.started = { provider: provider4, verifier, nonce: randomBytes5(16).toString("hex"), at: this.now() };
+    const verifier = randomBytes6(32).toString("base64url"), challenge = createHash22("sha256").update(verifier).digest("base64url");
+    this.started = { provider: provider4, verifier, nonce: randomBytes6(16).toString("hex"), at: this.now() };
     const url2 = (this.options.api ?? remoteApi) + "/api/account/v1/oauth/" + provider4 + "/start?challenge=" + challenge;
     await (this.options.open ?? (async (target) => {
       await execute19("/usr/bin/open", [target]);
@@ -112730,9 +113517,9 @@ init_daily_draft();
 // packages/dashboard/daily-apply.ts
 init_zod();
 init_accounts();
-import { execFile as execFile29 } from "node:child_process";
-import { promisify as promisify26 } from "node:util";
-var execute21 = promisify26(execFile29);
+import { execFile as execFile30 } from "node:child_process";
+import { promisify as promisify27 } from "node:util";
+var execute21 = promisify27(execFile30);
 var keychainService6 = "com.yottamod.apply.v1";
 var applyBodyLimit = 3e6;
 var senderShape = external_exports.object({ email: external_exports.string().max(254), name: external_exports.string().max(80), token: external_exports.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
@@ -112964,11 +113751,11 @@ async function gigReplies(sources, items) {
 
 // packages/dashboard/daily-thoughts.ts
 init_zod();
-import { spawn as spawn15 } from "node:child_process";
+import { spawn as spawn16 } from "node:child_process";
 import { existsSync as existsSync18 } from "node:fs";
-import { mkdtemp as mkdtemp9, rm as rm11 } from "node:fs/promises";
-import { tmpdir as tmpdir11 } from "node:os";
-import { join as join36 } from "node:path";
+import { mkdtemp as mkdtemp10, rm as rm12 } from "node:fs/promises";
+import { tmpdir as tmpdir12 } from "node:os";
+import { join as join38 } from "node:path";
 import { fileURLToPath as fileURLToPath6 } from "node:url";
 var bridge3 = fileURLToPath6(new URL("../../MacOS/YottaModThoughtsBridge", import.meta.url));
 var agentNames2 = { claude_code: "Claude Code", codex: "Codex" };
@@ -113179,7 +113966,7 @@ var appleBridge = (input3) => new Promise((resolve4, reject) => {
     input3.action === "status" ? resolve4({ available: false, reason: "noApp" }) : reject(new Error("unavailable"));
     return;
   }
-  const child = spawn15(bridge3, [], { stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn16(bridge3, [], { stdio: ["pipe", "pipe", "ignore"] });
   const timer = setTimeout(() => child.kill(), input3.action === "status" ? 1e4 : 9e4);
   const output2 = [];
   child.stdout.on("data", (chunk) => {
@@ -113301,7 +114088,7 @@ var DailyThoughts = class {
     let thoughts = rules, writer = "rules";
     if (present.length && agent) {
       if (!this.agents().some((entry4) => entry4.id === agent)) throw new Error("Connect " + agentNames2[agent] + " in Settings to write with it.");
-      const folder = await mkdtemp9(join36(tmpdir11(), "yottamod-thoughts-"));
+      const folder = await mkdtemp10(join38(tmpdir12(), "yottamod-thoughts-"));
       try {
         const text9 = await (this.options.runner ?? (await Promise.resolve().then(() => (init_daily_draft(), daily_draft_exports))).cliDraftRunner)(
           agent,
@@ -113316,7 +114103,7 @@ var DailyThoughts = class {
       } catch {
         throw new Error(agentNames2[agent] + " couldn\u2019t write today\u2019s briefing. Check that it\u2019s signed in, then try again.");
       } finally {
-        await rm11(folder, { recursive: true, force: true });
+        await rm12(folder, { recursive: true, force: true });
       }
     } else if (present.length && apple.available) {
       const written = [];
@@ -113414,8 +114201,8 @@ init_accounts();
 init_agent();
 init_codex2();
 import { randomUUID as randomUUID26 } from "node:crypto";
-import { mkdirSync as mkdirSync5, rmSync as rmSync5 } from "node:fs";
-import { join as join37 } from "node:path";
+import { mkdirSync as mkdirSync6, rmSync as rmSync5 } from "node:fs";
+import { join as join39 } from "node:path";
 init_coordination();
 init_paths();
 async function connectCodexAccount(store, projectId, executable, details, requestSignal, entitled) {
@@ -113435,8 +114222,8 @@ async function connectCodexAccount(store, projectId, executable, details, reques
     if (accounts.length >= 20) throw new ChatSendError("codex_account_limit", "You can save up to 20 accounts.");
     if (accounts.some((account) => account.name.toLowerCase() === details.name.toLowerCase()))
       throw new ChatSendError("codex_account_duplicate", "Choose a different account name.");
-    const path2 = join37(privateDirectory(join37(store.dataDir, "codex-accounts")), id2);
-    mkdirSync5(path2, { mode: 448 });
+    const path2 = join39(privateDirectory(join39(store.dataDir, "codex-accounts")), id2);
+    mkdirSync6(path2, { mode: 448 });
     return path2;
   });
   const monitor = setInterval(() => {
@@ -113520,10 +114307,10 @@ async function reconnectCodexAccount(store, projectId, executable, accountId, re
 // packages/dashboard/claude-account-setup.ts
 init_accounts();
 init_claude2();
-import { spawn as spawn16 } from "node:child_process";
+import { spawn as spawn17 } from "node:child_process";
 import { randomUUID as randomUUID27 } from "node:crypto";
-import { mkdirSync as mkdirSync6, rmSync as rmSync6 } from "node:fs";
-import { join as join38 } from "node:path";
+import { mkdirSync as mkdirSync7, rmSync as rmSync6 } from "node:fs";
+import { join as join40 } from "node:path";
 init_coordination();
 init_paths();
 var signInHosts = /* @__PURE__ */ new Set(["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com"]);
@@ -113545,10 +114332,11 @@ async function connectedClaudeAccount(store, account, executable, trusted) {
 function claudeCommand(executable, home, args, signal, prompt) {
   signal.throwIfAborted();
   return new Promise((resolve4, reject) => {
-    const child = spawn16(executable, args, {
+    const child = spawn17(executable, args, {
       cwd: home,
-      // Claude Code would otherwise open the default browser, which may hold a different account.
-      env: { ...claudeEnvironment(home, true), ...prompt && { BROWSER: "/usr/bin/true" } },
+      // Claude Code would otherwise open the default browser, which may hold a different account. Windows has no
+      // /usr/bin/true, so there Claude Code opens the default browser itself and the dialog still offers the link.
+      env: { ...claudeEnvironment(home, true), ...prompt && process.platform !== "win32" && { BROWSER: "/usr/bin/true" } },
       stdio: prompt ? ["pipe", "pipe", "ignore"] : "ignore",
       shell: false
     });
@@ -113602,8 +114390,8 @@ async function connectClaudeAccount(store, projectId, executable, details, reque
     checkAccess();
     if (chatAccounts(store).length >= 20) throw new ChatSendError("claude_account_limit", "You can save up to 20 accounts.");
     if (sameName()) throw new ChatSendError("claude_account_duplicate", "Choose a different account name.");
-    const path2 = join38(privateDirectory(join38(store.dataDir, "claude-accounts")), id2);
-    mkdirSync6(path2, { mode: 448 });
+    const path2 = join40(privateDirectory(join40(store.dataDir, "claude-accounts")), id2);
+    mkdirSync7(path2, { mode: 448 });
     return path2;
   });
   const monitor = setInterval(() => {
@@ -113658,8 +114446,8 @@ init_accounts();
 init_claude2();
 init_claude_cloud();
 import { randomUUID as randomUUID28 } from "node:crypto";
-import { mkdirSync as mkdirSync7, rmSync as rmSync7, writeFileSync as writeFileSync3 } from "node:fs";
-import { join as join39 } from "node:path";
+import { mkdirSync as mkdirSync8, rmSync as rmSync7, writeFileSync as writeFileSync5 } from "node:fs";
+import { join as join41 } from "node:path";
 init_coordination();
 init_paths();
 async function connectClaudeCloud(store, projectId, executable, details, connection, entitled, trusted, verifyKey = verifyFoundryKey) {
@@ -113690,9 +114478,9 @@ async function connectClaudeCloud(store, projectId, executable, details, connect
     checkAccess();
     if (chatAccounts(store).length >= 20) throw new ChatSendError("claude_account_limit", "You can save up to 20 accounts.");
     if (sameName()) throw new ChatSendError("claude_account_duplicate", "Choose a different account name.");
-    const path2 = join39(privateDirectory(join39(store.dataDir, "claude-accounts")), id2);
-    mkdirSync7(path2, { mode: 448 });
-    writeFileSync3(join39(path2, "settings.json"), JSON.stringify({ env: claudeCloudEnvironment(connection) }, null, 2) + "\n", { mode: 384 });
+    const path2 = join41(privateDirectory(join41(store.dataDir, "claude-accounts")), id2);
+    mkdirSync8(path2, { mode: 448 });
+    writeFileSync5(join41(path2, "settings.json"), JSON.stringify({ env: claudeCloudEnvironment(connection) }, null, 2) + "\n", { mode: 384 });
     return path2;
   });
   let saved3 = false, storedKey = false;
@@ -113732,8 +114520,8 @@ init_agent();
 init_codex2();
 init_codex_cloud();
 import { randomUUID as randomUUID29 } from "node:crypto";
-import { mkdirSync as mkdirSync8, rmSync as rmSync8, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join40 } from "node:path";
+import { mkdirSync as mkdirSync9, rmSync as rmSync8, writeFileSync as writeFileSync6 } from "node:fs";
+import { join as join42 } from "node:path";
 init_coordination();
 init_paths();
 async function connectCodexBedrock(store, projectId, executable, details, connection, entitled) {
@@ -113753,10 +114541,10 @@ async function connectCodexBedrock(store, projectId, executable, details, connec
     checkAccess();
     if (chatAccounts(store).length >= 20) throw new ChatSendError("codex_account_limit", "You can save up to 20 accounts.");
     if (sameName()) throw new ChatSendError("codex_account_duplicate", "Choose a different account name.");
-    const path2 = join40(privateDirectory(join40(store.dataDir, "codex-accounts")), id2);
-    mkdirSync8(path2, { mode: 448 });
-    writeFileSync4(join40(path2, "config.toml"), codexBedrockConfig(), { mode: 384 });
-    writeFileSync4(join40(path2, ".env"), codexBedrockEnv(connection), { mode: 384 });
+    const path2 = join42(privateDirectory(join42(store.dataDir, "codex-accounts")), id2);
+    mkdirSync9(path2, { mode: 448 });
+    writeFileSync6(join42(path2, "config.toml"), codexBedrockConfig(), { mode: 384 });
+    writeFileSync6(join42(path2, ".env"), codexBedrockEnv(connection), { mode: 384 });
     return path2;
   });
   let saved3 = false;
@@ -113793,12 +114581,12 @@ init_claude_cloud();
 init_accounts();
 init_claude2();
 init_otlp();
-import { randomBytes as randomBytes6 } from "node:crypto";
+import { randomBytes as randomBytes7 } from "node:crypto";
 
 // packages/collector/claude-telemetry.ts
 init_coordination();
-import { existsSync as existsSync19, readFileSync as readFileSync14, realpathSync as realpathSync10, statSync as statSync8 } from "node:fs";
-import { join as join41 } from "node:path";
+import { existsSync as existsSync19, readFileSync as readFileSync15, realpathSync as realpathSync10, statSync as statSync8 } from "node:fs";
+import { join as join43 } from "node:path";
 var managedClaudeSettings = "/Library/Application Support/ClaudeCode/managed-settings.json";
 var exporterKeys = ["OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "OTEL_LOGS_EXPORTER"];
 function claudeTelemetryEnv(port, token2) {
@@ -113821,7 +114609,7 @@ function readSettings2(path2) {
   if (!statSync8(path2).isFile()) throw new ClaudeTelemetryError("Claude Code\u2019s settings file isn\u2019t a regular file.");
   let parsed;
   try {
-    parsed = JSON.parse(readFileSync14(path2, "utf8") || "{}");
+    parsed = JSON.parse(readFileSync15(path2, "utf8") || "{}");
   } catch {
     throw new ClaudeTelemetryError("Claude Code\u2019s settings.json isn\u2019t valid JSON, so YottaMod left it alone.");
   }
@@ -113856,14 +114644,14 @@ function save3(path2, settings) {
   atomicPrivateWrite(existsSync19(path2) ? realpathSync10(path2) : path2, JSON.stringify(settings, null, 2) + "\n");
 }
 function connectClaudeTelemetry(configHome, port, token2, managedPath = managedClaudeSettings) {
-  const path2 = join41(configHome, "settings.json");
+  const path2 = join43(configHome, "settings.json");
   if (claudeTelemetryState(path2, port, managedPath) === "elsewhere")
     throw new ClaudeTelemetryError("Claude Code already sends usage data to another collector, so YottaMod left its settings alone.");
   const settings = readSettings2(path2);
   save3(path2, { ...settings, env: { ...settings.env ?? {}, ...claudeTelemetryEnv(port, token2) } });
 }
 function disconnectClaudeTelemetry(configHome, port) {
-  const path2 = join41(configHome, "settings.json");
+  const path2 = join43(configHome, "settings.json");
   if (!existsSync19(path2)) return;
   const settings = readSettings2(path2);
   if (!settings.env) return;
@@ -113879,7 +114667,7 @@ function disconnectClaudeTelemetry(configHome, port) {
 }
 
 // packages/dashboard/claude-usage-export.ts
-import { join as join42 } from "node:path";
+import { join as join44 } from "node:path";
 var enabledKey = "claude_usage_export_on";
 var tokenKey2 = "otlp_receiver_token";
 function claudeUsageExport(store, options = {}) {
@@ -113897,7 +114685,7 @@ function claudeUsageExport(store, options = {}) {
   const token2 = () => {
     const saved3 = store.setting(tokenKey2);
     if (typeof saved3 === "string" && /^[A-Za-z0-9_-]{43}$/.test(saved3)) return saved3;
-    const fresh = randomBytes6(32).toString("base64url");
+    const fresh = randomBytes7(32).toString("base64url");
     store.db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)").run(tokenKey2, JSON.stringify(fresh));
     return fresh;
   };
@@ -113929,7 +114717,7 @@ function claudeUsageExport(store, options = {}) {
         enabled: enabled(),
         counted,
         receiver: receiver ? "listening" : busy && enabled() ? "busy" : "stopped",
-        claude: home ? claudeTelemetryState(join42(home, "settings.json"), port, managedPath) : "missing"
+        claude: home ? claudeTelemetryState(join44(home, "settings.json"), port, managedPath) : "missing"
       };
     },
     async setEnabled(on) {
@@ -113958,7 +114746,7 @@ async function startDashboard(store, projectId, options = {}) {
   const allowed = new Set(options.allowedProjectIds ?? [projectId]);
   allowed.add(projectId);
   for (const id2 of allowed) store.project(id2);
-  const token2 = randomBytes7(32).toString("hex"), spending = new SpendingIntelligence(store), advisor = new ModelAdvisor(store);
+  const token2 = randomBytes8(32).toString("hex"), spending = new SpendingIntelligence(store), advisor = new ModelAdvisor(store);
   const authorshipCache = /* @__PURE__ */ new Map();
   pruneCoordinationLeftovers(store.dataDir);
   const backupDaily = () => {
@@ -113997,7 +114785,8 @@ async function startDashboard(store, projectId, options = {}) {
     goose: { agent: goose, install: installGoose },
     qwen: { agent: qwen, install: installQwen }
   };
-  const claudeProfile = (account2) => new ClaudeChatAgent(claude2?.executable, claude2?.trusted, account2);
+  const claudeTrusted = (cwd, home) => isChatProjectFolder(store, cwd) || (claude2?.trusted ?? claudeProjectTrusted)(cwd, home);
+  const claudeProfile = (account2) => new ClaudeChatAgent(claude2?.executable, claudeTrusted, account2);
   const profileAgent = (account2) => terminalClis[account2.provider ?? ""] ? terminalClis[account2.provider].agent() : account2.provider === "muse" ? muse() : account2.provider === "opencode" ? openCode() : account2.provider === "antigravity" ? antigravity() : account2.provider === "cursor" ? new CursorChatAgent(cursor?.executable, account2) : account2.provider === "anthropic" ? claudeProfile(account2) : new CodexChatAgent(codex?.executable, account2);
   const latestExports = /* @__PURE__ */ new Map();
   const profileUsage = /* @__PURE__ */ new Map();
@@ -114259,7 +115048,7 @@ async function startDashboard(store, projectId, options = {}) {
       return;
     }
     if (resultPage) {
-      const nonce = randomBytes7(16).toString("base64");
+      const nonce = randomBytes8(16).toString("base64");
       res.setHeader("Content-Security-Policy", `default-src 'none'; style-src 'nonce-${nonce}'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'`);
       const name = resultPlugin === "notion" ? "Notion" : hostedPlugins.find((plugin) => plugin.id === resultPlugin).name;
       send(200, connectionResultHtml(url2.endsWith("/connected") ? "connected" : url2.endsWith("/cancelled") ? "cancelled" : "incomplete", nonce, name), "text/html");
@@ -114449,14 +115238,14 @@ async function startDashboard(store, projectId, options = {}) {
         target(route.searchParams);
         access3.requirePremium();
         const paused = Boolean(store.setting("paused"));
-        const current = !paused && store.setting("authorization_epoch") === epoch;
-        const rows2 = current && connected.length ? write(target(route.searchParams), () => store.transaction(() => {
+        const current2 = !paused && store.setting("authorization_epoch") === epoch;
+        const rows2 = current2 && connected.length ? write(target(route.searchParams), () => store.transaction(() => {
           if (store.setting("authorization_epoch") !== epoch) return [];
           const active2 = chatAccounts(store);
           return connected.filter(({ account: account2 }) => active2.some((a) => a.id === account2.id && a.identity === account2.identity)).map(({ account: account2, usage }) => ({ id: account2.id, usage: rememberAllowances(store, account2, usage) }));
         })) : [];
-        if (!current) profileUsage.clear();
-        send(200, { paused, accounts: current ? accounts.filter((row) => !serviceDisconnected(store, row.provider)) : [], profiles: rows2 });
+        if (!current2) profileUsage.clear();
+        send(200, { paused, accounts: current2 ? accounts.filter((row) => !serviceDisconnected(store, row.provider)) : [], profiles: rows2 });
         return;
       }
       if (req.method === "GET" && url2 === "/api/catalog/status") {
@@ -114997,9 +115786,9 @@ async function startDashboard(store, projectId, options = {}) {
           }).strict().parse(body);
           if (!allowed.has(data.projectId) || !isChatOnlyProject(store, data.projectId)) throw new Error("That project isn't available here.");
           if (url2 === "/api/chat/project-update") {
-            const current = store.project(data.projectId, true);
-            const name = data.name ?? current.name;
-            if (name !== current.name) store.renameProject(data.projectId, name, data.expectedName ?? current.name);
+            const current2 = store.project(data.projectId, true);
+            const name = data.name ?? current2.name;
+            if (name !== current2.name) store.renameProject(data.projectId, name, data.expectedName ?? current2.name);
             updateChatOnlyProject(store, data.projectId, { name, instructions: data.instructions ?? chatProjectInstructions(store, data.projectId) });
           }
           if (url2 === "/api/chat/project-context") {
@@ -115093,7 +115882,7 @@ async function startDashboard(store, projectId, options = {}) {
             const result2 = await chat.github.poll(id3);
             if (previous && "id" in result2 && result2.id !== previous) write(target(route.searchParams), () => forgetGitHubChoices(store));
             send(200, result2);
-            if ("login" in result2) void promisify27(execFile30)("/usr/bin/open", ["yottamod://return-to-chat"]).catch(() => {
+            if ("login" in result2) void promisify28(execFile31)("/usr/bin/open", ["yottamod://return-to-chat"]).catch(() => {
             });
           }
         } else if (url2.endsWith("-disconnect")) {
@@ -115186,6 +115975,10 @@ async function startDashboard(store, projectId, options = {}) {
         send(200, { ok: true });
         return;
       }
+      if (url2 === "/api/chat/account-test") {
+        send(200, await chat.testAccount(target(route.searchParams), body));
+        return;
+      }
       if (url2 === "/api/chat/send") {
         const selected = route.searchParams.get("project");
         if (!selected) throw new ChatSendError("chat_folder_unavailable", "Choose a project before sending.");
@@ -115215,7 +116008,7 @@ async function startDashboard(store, projectId, options = {}) {
         if (file3.mediaType !== "text/html" || !("data" in file3)) throw new ChatSendError("chat_file_unavailable", "Only HTML files have a page preview.");
         const now = Date.now();
         for (const [key6, item2] of chatPreviews) if (item2.expires < now || chatPreviews.size > 24) chatPreviews.delete(key6);
-        const token3 = randomBytes7(32).toString("base64url");
+        const token3 = randomBytes8(32).toString("base64url");
         chatPreviews.set(token3, { bytes: Buffer.from(file3.data, "base64"), expires: now + 30 * 6e4 });
         send(200, { url: "/chat-preview/" + token3 });
         return;
@@ -115258,10 +116051,10 @@ async function startDashboard(store, projectId, options = {}) {
           return;
         }
         try {
-          const folder = install ? appUpdateFolder() : join43(homedir21(), "Downloads");
-          if (install) mkdirSync9(folder, { recursive: true, mode: 448 });
+          const folder = install ? appUpdateFolder() : join45(homedir24(), "Downloads");
+          if (install) mkdirSync10(folder, { recursive: true, mode: 448 });
           const file3 = await options.updates.download(folder);
-          if (!install && process.platform === "darwin") await promisify27(execFile30)("/usr/bin/open", [file3]).catch(() => {
+          if (!install && process.platform === "darwin") await promisify28(execFile31)("/usr/bin/open", [file3]).catch(() => {
           });
           send(200, { name: basename6(file3), version: options.updates.available() });
         } catch (error62) {
@@ -115510,7 +116303,7 @@ async function startDashboard(store, projectId, options = {}) {
             return [...accounts, {
               id: accountId,
               name: request.name,
-              home: homedir21(),
+              home: homedir24(),
               provider: "opencode",
               identity: accountIdentity(accountId, "opencode-cli-session")
             }];
@@ -115520,8 +116313,8 @@ async function startDashboard(store, projectId, options = {}) {
           write(id2, () => void 0);
           const accountId = randomUUID30();
           const managedCursor = !localAgent && chatAccounts(store).some((account2) => account2.provider === "cursor") ? coordinated(store.dataDir, () => {
-            const path2 = join43(privateDirectory(join43(store.dataDir, "cursor-accounts")), accountId);
-            mkdirSync9(path2, { mode: 448 });
+            const path2 = join45(privateDirectory(join45(store.dataDir, "cursor-accounts")), accountId);
+            mkdirSync10(path2, { mode: 448 });
             return path2;
           }) : void 0;
           const managed = managedCursor;
@@ -115547,7 +116340,7 @@ async function startDashboard(store, projectId, options = {}) {
               return [...accounts, {
                 id: accountId,
                 name: request.name,
-                home: managed ?? homedir21(),
+                home: managed ?? homedir24(),
                 provider: localAgent?.provider ?? "cursor",
                 ..."label" in request && request.label && { label: request.label },
                 identity: accountIdentity(accountId, login)
@@ -115636,7 +116429,7 @@ async function startDashboard(store, projectId, options = {}) {
         } else if (request.action === "remove") {
           const removed = chatAccounts(store).find((account2) => account2.id === request.id);
           if (removed?.apiSpend || removed?.organization) await deleteApiSpendKey(request.id);
-          const managed = removed && ["cursor-accounts", "claude-accounts"].some((folder) => removed.home === join43(store.dataDir, folder, removed.id));
+          const managed = removed && ["cursor-accounts", "claude-accounts"].some((folder) => removed.home === join45(store.dataDir, folder, removed.id));
           if (managed && removed.provider === "anthropic" && claude2?.executable)
             await new ClaudeChatAgent(claude2.executable, claude2.trusted, removed).signOut().catch(() => {
             });
@@ -115675,7 +116468,7 @@ async function startDashboard(store, projectId, options = {}) {
           const epoch = store.setting("authorization_epoch");
           if (store.setting("paused")) throw new Error("Collection is paused");
           const claudeSource = request.action === "add-claude-default" ? "default" : request.action === "add-claude-key" ? "keychain" : void 0;
-          const home = request.action === "add-claude-default" ? defaultClaudeProfile() : request.action === "add-claude-key" ? accountHome(homedir21()) : accountHome(request.home);
+          const home = request.action === "add-claude-default" ? defaultClaudeProfile() : request.action === "add-claude-key" ? accountHome(homedir24()) : accountHome(request.home);
           if (anthropic ? !claude2?.executable : !codex?.executable) throw new Error(anthropic ? "Install Claude Code before adding an account." : "Install Codex before adding an account.");
           const provider4 = anthropic ? "anthropic" : "openai";
           const sameProfile = (account2) => claudeSource !== "keychain" && account2.claudeSource !== "keychain" && (account2.provider ?? "openai") === provider4 && account2.home === home;
@@ -115935,7 +116728,7 @@ async function startDashboard(store, projectId, options = {}) {
             send(200, slackOAuth.status());
           } else {
             const epoch = slackEpoch;
-            await slackOAuth.connect([...new Set(request.channels)], async (workspace, current) => {
+            await slackOAuth.connect([...new Set(request.channels)], async (workspace, current2) => {
               const oauthAccount = randomUUID30();
               const channels = workspace.channels.map((channel) => connectionSchema.parse({
                 provider: "slack",
@@ -115943,11 +116736,11 @@ async function startDashboard(store, projectId, options = {}) {
                 label: channel.name,
                 replies: false,
                 oauthAccount,
-                account: "oauth-" + createHash22("sha256").update(workspace.identity + ":" + channel.id).digest("hex").slice(0, 32)
+                account: "oauth-" + createHash23("sha256").update(workspace.identity + ":" + channel.id).digest("hex").slice(0, 32)
               }));
               await saveSlackOAuth(id2, oauthAccount, workspace.credential);
               try {
-                if (!current() || !allowedNow()) throw new Error("Slack setup was cancelled.");
+                if (!current2() || !allowedNow()) throw new Error("Slack setup was cancelled.");
                 inbox.configureSlackChannels(id2, channels, epoch);
               } catch (error62) {
                 await deleteSlackOAuth(id2, oauthAccount).catch(() => {
@@ -116039,9 +116832,30 @@ async function startDashboard(store, projectId, options = {}) {
           send(200, { outcome, version: await providerVersion(data.provider, agent.executable) });
           break;
         }
+        case "/api/chat/claude-trust": {
+          const { accountId } = external_exports.object({ accountId: external_exports.uuid().optional() }).strict().parse(body);
+          if (!options.manageProjects || store.setting("paused")) throw new ChatSendError("chat_paused", "Resume YottaMod first.");
+          if (!claude2?.executable) throw new ChatSendError("claude_unavailable", "Install Claude Code first.");
+          const anthropic = chatAccounts(store).filter((account3) => account3.provider === "anthropic" && !account3.claudeCloud);
+          const account2 = accountId ? anthropic.find((candidate) => candidate.id === accountId) : anthropic[0];
+          if (!account2) throw new ChatSendError("chat_account_unavailable", "Connect a Claude account first.");
+          await openClaudeTrust({
+            executable: claude2.executable,
+            cwd: store.project(id2).root,
+            configDirectory: account2.claudeSource ? void 0 : accountHome(account2.home)
+          });
+          send(200, { ok: true });
+          break;
+        }
+        case "/api/chat/provider-installed": {
+          const data = external_exports.object({ provider: external_exports.enum(["anthropic", "openai"]) }).strict().parse(body);
+          const agent = agents2.find((candidate) => candidate.provider === data.provider) ?? new chatAgentClasses[data.provider]();
+          send(200, { installed: Boolean(agent.executable), ...providerInstalls[data.provider] && { installing: installProgress(data.provider) ?? { received: 0, step: "download" } } });
+          break;
+        }
         case "/api/chat/provider-install": {
           const data = external_exports.object({ provider: external_exports.enum(chatProviderIds) }).strict().parse(body);
-          if (!options.manageProjects || store.setting("paused") || !chatAccounts(store).some((account2) => (account2.provider ?? "openai") === data.provider))
+          if (!options.manageProjects || store.setting("paused") || !["anthropic", "openai"].includes(data.provider) && !chatAccounts(store).some((account2) => (account2.provider ?? "openai") === data.provider))
             throw new ChatSendError("provider_install_unavailable", "Connect this provider before installing it.");
           providerInstalls[data.provider] ??= installProvider(data.provider).finally(() => {
             delete providerInstalls[data.provider];
@@ -116105,7 +116919,7 @@ async function startDashboard(store, projectId, options = {}) {
           if (!agent.executable) throw new Error("YottaMod can\u2019t find this CLI on this Mac.");
           if (process.platform !== "darwin") throw new Error("Finder requires macOS.");
           try {
-            await promisify27(execFile30)("/usr/bin/open", ["-R", agent.executable]);
+            await promisify28(execFile31)("/usr/bin/open", ["-R", agent.executable]);
           } catch {
             throw new Error("Finder could not show the CLI. It may have moved.");
           }
@@ -116123,7 +116937,7 @@ async function startDashboard(store, projectId, options = {}) {
           restoreQuietly(id2);
           if (process.platform !== "darwin") throw new Error("Finder requires macOS.");
           try {
-            await promisify27(execFile30)("/usr/bin/open", ["-R", store.project(id2).root]);
+            await promisify28(execFile31)("/usr/bin/open", ["-R", store.project(id2).root]);
           } catch {
             throw new Error("Could not reveal the project folder in Finder.");
           }
@@ -116184,7 +116998,7 @@ async function startDashboard(store, projectId, options = {}) {
           else {
             if (process.platform !== "darwin") throw new Error("Finder requires macOS.");
             try {
-              await promisify27(execFile30)("/usr/bin/open", ["-R", saved3.path]);
+              await promisify28(execFile31)("/usr/bin/open", ["-R", saved3.path]);
             } catch {
               throw new Error("Finder could not reveal the export. The file may have moved.");
             }
@@ -116208,13 +117022,13 @@ async function startDashboard(store, projectId, options = {}) {
         case "/api/backups/reveal": {
           external_exports.object({}).strict().parse(body);
           if (!options.manageProjects || process.platform !== "darwin") throw new Error("Finder requires the YottaMod Mac app.");
-          await promisify27(execFile30)("/usr/bin/open", [backupDirectory(store.dataDir)]);
+          await promisify28(execFile31)("/usr/bin/open", [backupDirectory(store.dataDir)]);
           send(200, { revealed: true });
           break;
         }
         case "/api/export": {
           const { chatHistory } = external_exports.object({ confirm: external_exports.literal(true), chatHistory: external_exports.boolean().optional() }).strict().parse(body);
-          const directory3 = privateDirectory(join43(store.dataDir, "exports"));
+          const directory3 = privateDirectory(join45(store.dataDir, "exports"));
           let inGit = false;
           try {
             gitRoot(directory3);
@@ -116223,8 +117037,8 @@ async function startDashboard(store, projectId, options = {}) {
           }
           if (inGit) throw new Error("Exports must stay outside Git");
           const exportId = randomUUID30();
-          const path2 = join43(directory3, `yottamod-${id2}-${exportId}.json`);
-          writeFileSync5(
+          const path2 = join45(directory3, `yottamod-${id2}-${exportId}.json`);
+          writeFileSync7(
             path2,
             JSON.stringify(store.export(id2, { chatHistory }), null, 2) + "\n",
             { mode: 384, flag: "wx", flush: true }
@@ -116320,7 +117134,7 @@ async function startDashboard(store, projectId, options = {}) {
     } catch (error62) {
       if (res.destroyed) return;
       if (error62 instanceof ChatSendError) {
-        send(409, { code: error62.code, error: error62.message });
+        send(409, { code: error62.code, error: error62.message, ...error62.blocked && { blocked: error62.blocked } });
         return;
       }
       if (error62 instanceof LicenseRequiredError) {
@@ -116430,32 +117244,35 @@ async function clearRemovedGigs(store) {
   if (!keys2.some((key6) => store.setting(key6) !== void 0)) return;
   for (const key6 of keys2) store.db.prepare("DELETE FROM settings WHERE key=?").run(key6);
   if (process.platform === "darwin")
-    await promisify27(execFile30)("/usr/bin/security", ["delete-generic-password", "-s", "com.yottamod.gigs.v1", "-a", "session"]).catch(() => {
+    await promisify28(execFile31)("/usr/bin/security", ["delete-generic-password", "-s", "com.yottamod.gigs.v1", "-a", "session"]).catch(() => {
     });
 }
 
 // packages/dashboard/managed.ts
+var windows = process.platform === "win32";
+var mine = (uid) => windows || uid === process.getuid();
+var build2 = dashboardBuild(fileURLToPath7(import.meta.url));
 var input2 = external_exports.object({ cwd: external_exports.string().min(1).max(4096), project: external_exports.string().uuid().optional(), all: external_exports.boolean().optional(), manageProjects: external_exports.boolean().optional(), native: external_exports.boolean().optional() }).strict();
 async function main(dataDir) {
   const store = new LedgerStore(dataDir, { create: false });
-  const { directory: directory3, socket } = dashboardIpc(store.dataDir), owner = join44(directory3, "owner");
+  const { directory: directory3, socket } = dashboardIpc(store.dataDir), owner = join46(directory3, "owner");
   let claimed = false;
   try {
     claimed = coordinated(directory3, () => {
       if (existsSync20(owner)) {
-        const stat5 = lstatSync8(owner);
-        if (!stat5.isFile() || stat5.isSymbolicLink() || stat5.uid !== process.getuid() || stat5.size > 16) throw new Error("Invalid dashboard ownership");
-        const value = readFileSync15(owner, "utf8");
+        const stat5 = lstatSync9(owner);
+        if (!stat5.isFile() || stat5.isSymbolicLink() || !mine(stat5.uid) || stat5.size > 16) throw new Error("Invalid dashboard ownership");
+        const value = readFileSync16(owner, "utf8");
         if (!/^[1-9][0-9]*$/.test(value)) throw new Error("Invalid dashboard ownership");
         if (processAlive(Number(value))) return false;
-        if (existsSync20(socket)) {
-          const info = lstatSync8(socket);
-          if (!info.isSocket() || info.uid !== process.getuid()) throw new Error("Unsafe stale socket");
-          unlinkSync4(socket);
+        if (!windows && existsSync20(socket)) {
+          const info = lstatSync9(socket);
+          if (!info.isSocket() || !mine(info.uid)) throw new Error("Unsafe stale socket");
+          unlinkSync5(socket);
         }
-        unlinkSync4(owner);
-      } else if (existsSync20(socket)) throw new Error("Unowned dashboard socket requires review");
-      writeFileSync6(owner, String(process.pid), { flag: "wx", mode: 384 });
+        unlinkSync5(owner);
+      } else if (!windows && existsSync20(socket)) throw new Error("Unowned dashboard socket requires review");
+      writeFileSync8(owner, String(process.pid), { flag: "wx", mode: 384 });
       return true;
     });
     if (!claimed) {
@@ -116530,9 +117347,9 @@ async function main(dataDir) {
               dashboards.set(key6, app);
             }
             if (!request.native) shared2 = true;
-            else if (!nativeOwner && !shared2) nativeOwner = randomBytes8(32).toString("hex");
+            else if (!nativeOwner && !shared2) nativeOwner = randomBytes9(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.21", ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.22", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
@@ -116554,7 +117371,7 @@ async function main(dataDir) {
         for (const client of clients) client.destroySoon();
         await Promise.all([ipcClosed, ...[...dashboards.values()].map((app) => app.close())]);
         coordinated(directory3, () => {
-          if (readFileSync15(owner, "utf8") === String(process.pid)) unlinkSync4(owner);
+          if (readFileSync16(owner, "utf8") === String(process.pid)) unlinkSync5(owner);
         });
         store.close();
       } finally {
@@ -116573,7 +117390,7 @@ async function main(dataDir) {
       const previousMask = process.umask(127);
       try {
         server.listen(socket, () => {
-          chmodSync5(socket, 384);
+          if (!windows) chmodSync5(socket, 384);
           resolve4();
         });
       } finally {
@@ -116589,7 +117406,7 @@ async function main(dataDir) {
     }, 3e4);
   } catch {
     if (claimed) coordinated(directory3, () => {
-      if (existsSync20(owner) && readFileSync15(owner, "utf8") === String(process.pid)) unlinkSync4(owner);
+      if (existsSync20(owner) && readFileSync16(owner, "utf8") === String(process.pid)) unlinkSync5(owner);
     });
     store.close();
     process.exitCode = 1;

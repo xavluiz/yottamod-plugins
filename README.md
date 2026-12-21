@@ -33,4 +33,4 @@ Free to use under the [YottaMod free components license](LICENSE). See
 [PRIVACY.md](PRIVACY.md) and [yottamod.com/privacy](https://yottamod.com/privacy/).
 Support: [yottamod.com/support](https://yottamod.com/support/).
 
-This repository is generated from YottaMod's private source for version 0.6.21.
+This repository is generated from YottaMod's private source for version 0.6.22.

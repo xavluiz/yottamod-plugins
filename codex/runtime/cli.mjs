@@ -10,7 +10,7 @@ var __export = (target, all) => {
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 
 // packages/licensing/service.ts
-import { createHash as createHash2, randomUUID } from "node:crypto";
+import { createHash as createHash3, randomUUID } from "node:crypto";
 
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -19730,22 +19730,105 @@ function date4(params) {
 }
 
 // packages/licensing/store.ts
-import { execFileSync } from "node:child_process";
+import { execFileSync as execFileSync2 } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { homedir } from "node:os";
+import { join as join2 } from "node:path";
+import { homedir as homedir2 } from "node:os";
 import { fileURLToPath } from "node:url";
+
+// packages/licensing/windows-store.ts
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync, lstatSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+var dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
+var powershell = (mode, data) => {
+  const root = process.env.SystemRoot || "C:\\Windows";
+  const out = execFileSync(
+    join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dpapi(mode)],
+    { input: data.toString("base64"), encoding: "utf8", timeout: 15e3, maxBuffer: 262144, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }
+  );
+  return Buffer.from(out.trim(), "base64");
+};
+var WindowsLicenseStore = class _WindowsLicenseStore {
+  constructor(directory = join(process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"), "YottaMod", "license"), cipher = powershell) {
+    this.directory = directory;
+    this.cipher = cipher;
+  }
+  directory;
+  cipher;
+  get file() {
+    return join(this.directory, "state.dpapi");
+  }
+  raw() {
+    try {
+      const info = lstatSync(this.file);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw new Error("Unsafe license file");
+      return readFileSync(this.file);
+    } catch (error62) {
+      if (error62.code === "ENOENT") return null;
+      throw error62;
+    }
+  }
+  static revision(raw) {
+    return raw ? createHash("sha256").update(raw).digest("hex") : "empty";
+  }
+  /** The last decrypted state by its ciphertext's hash. Each decrypt starts PowerShell and blocks the dashboard for about a
+   * second; reading on every request made every click wait (Xavier, Dec 20 2026). A changed file decrypts again. */
+  last;
+  read() {
+    const raw = this.raw();
+    const revision = _WindowsLicenseStore.revision(raw);
+    try {
+      if (!raw) return { revision, value: null };
+      if (this.last?.revision !== revision) this.last = { revision, json: this.cipher("Unprotect", raw).toString("utf8") };
+      return { revision, value: JSON.parse(this.last.json) };
+    } catch {
+      this.last = void 0;
+      throw new Error("YottaMod license storage is unavailable. Existing history is unchanged.");
+    }
+  }
+  compareAndSwap(revision, value) {
+    mkdirSync(this.directory, { recursive: true });
+    const lock = join(this.directory, "state.lock");
+    let fd;
+    try {
+      fd = openSync(lock, "wx");
+    } catch (error62) {
+      if (error62.code !== "EEXIST") throw error62;
+      try {
+        if (Date.now() - lstatSync(lock).mtimeMs > 6e4) unlinkSync(lock);
+      } catch {
+      }
+      return false;
+    }
+    try {
+      if (_WindowsLicenseStore.revision(this.raw()) !== revision) return false;
+      const temporary = this.file + "." + process.pid + ".tmp";
+      writeFileSync(temporary, this.cipher("Protect", Buffer.from(JSON.stringify(value), "utf8")));
+      renameSync(temporary, this.file);
+      return true;
+    } finally {
+      closeSync(fd);
+      unlinkSync(lock);
+    }
+  }
+};
+
+// packages/licensing/store.ts
 var KeychainLicenseStore = class {
   bridge() {
     if (process.platform !== "darwin") throw new Error("Secure license storage requires macOS Keychain");
-    const candidates = [fileURLToPath(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join(homedir(), "Applications/YottaMod.app")].map((p) => join(p, "Contents/MacOS/YottaModLicenseBridge"))];
+    const candidates = [fileURLToPath(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join2(homedir2(), "Applications/YottaMod.app")].map((p) => join2(p, "Contents/MacOS/YottaModLicenseBridge"))];
     const path = candidates.find(existsSync);
     if (!path) throw new Error("Install the native YottaMod app to use secure licensing");
     return path;
   }
   call(input2, timeout = 5e3) {
     try {
-      const result = JSON.parse(execFileSync(this.bridge(), [], { input: JSON.stringify(input2), encoding: "utf8", timeout, maxBuffer: 65536, stdio: ["pipe", "pipe", "ignore"] }));
+      const result = JSON.parse(execFileSync2(this.bridge(), [], { input: JSON.stringify(input2), encoding: "utf8", timeout, maxBuffer: 65536, stdio: ["pipe", "pipe", "ignore"] }));
       if (result.ok !== true) throw new Error();
       return result;
     } catch {
@@ -19766,6 +19849,9 @@ var KeychainLicenseStore = class {
     return result.updated;
   }
 };
+function platformLicenseStore() {
+  return process.platform === "win32" ? new WindowsLicenseStore() : new KeychainLicenseStore();
+}
 
 // packages/licensing/provider.ts
 var UnconfiguredLicensingProvider = class {
@@ -19804,7 +19890,7 @@ var productionVerificationKeys = Object.freeze([]);
 
 // packages/licensing/protocol.ts
 import {
-  createHash,
+  createHash as createHash2,
   createPublicKey as createPublicKey2,
   sign,
   verify as verify2
@@ -19910,7 +19996,7 @@ function verifyLicense(token, config3, keys, deviceId, now = Date.now(), allowEx
   const c = claimsSchema.parse(
     JSON.parse(Buffer.from(p, "base64url").toString())
   ), seconds = Math.floor(now / 1e3);
-  if (c.device !== createHash("sha256").update(deviceId).digest("hex"))
+  if (c.device !== createHash2("sha256").update(deviceId).digest("hex"))
     throw new LicensingError("device_invalid");
   if (c.major !== config3.majorVersion)
     throw new LicensingError("version_not_entitled");
@@ -19927,7 +20013,7 @@ function licensingMessage(error62) {
   const messages = {
     link_expired: "This activation link expired. Recover your purchase for a new link.",
     link_used: "This link was used on another Mac. Recover your purchase for a new link.",
-    device_limit_reached: "Both Mac activations are in use. Manage your license to release a slot.",
+    device_limit_reached: "All three activations are in use. Manage your license to release one.",
     entitlement_expired: "Your trial ended. Activate a purchased license to continue.",
     license_revoked: "This purchase was refunded or disputed, so its license ended on every Mac. Your projects and history are still here.",
     activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this Mac to use it again. Your projects and history are still here.",
@@ -19951,7 +20037,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = new KeychainLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.21", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.22", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20005,7 +20091,10 @@ var LicenseService = class {
       if (last < started || now < last - 3e5 || now < started) return result("clock_issue", false, "The clock moved backwards. Correct the system clock; your history is preserved.");
       const ends = started + trialLengthMs(started), extended2 = !this.provider.configured && this.previewUntil !== null && this.previewUntil > ends;
       const remaining = Math.max(0, Math.ceil(((extended2 ? this.previewUntil : ends) - now) / day));
-      if (now - last >= 6e4) this.update((s) => ({ ...s, trial: s.trial ? { ...s.trial, lastSeen: new Date(Math.max(now, Date.parse(s.trial.lastSeen))).toISOString() } : void 0 }));
+      if (now - last >= 6e4) try {
+        this.update((s) => ({ ...s, trial: s.trial ? { ...s.trial, lastSeen: new Date(Math.max(now, Date.parse(s.trial.lastSeen))).toISOString() } : void 0 }));
+      } catch {
+      }
       const dates = { trialStartedAt: started, trialEndsAt: extended2 ? this.previewUntil : ends };
       if (remaining && extended2 && now >= ends) return { ...result("trial", true, "Preview extended while sales open: " + remaining + " day(s) remaining.", remaining), ...dates };
       return { ...remaining ? result("trial", true, "Free trial: " + remaining + " day(s) remaining.", remaining) : result("expired", false, "Your trial ended. Activate a license to continue using the application dashboard. Export and privacy controls remain available.", 0), ...dates };
@@ -20025,7 +20114,7 @@ var LicenseService = class {
     try {
       const raw = this.secure.read().value;
       if (raw === null) return void 0;
-      return createHash2("sha256").update("yottamod-local:" + stateSchema.parse(raw).deviceId).digest("hex");
+      return createHash3("sha256").update("yottamod-local:" + stateSchema.parse(raw).deviceId).digest("hex");
     } catch {
       return void 0;
     }
@@ -20096,10 +20185,10 @@ var licensing = new LicenseService(
 );
 
 // packages/licensing/client.ts
-import { createHash as createHash4, randomBytes } from "node:crypto";
+import { createHash as createHash5, randomBytes } from "node:crypto";
 
 // packages/licensing/legacy-preview.ts
-import { createHash as createHash3, createPublicKey as createPublicKey3, verify as verify3 } from "node:crypto";
+import { createHash as createHash4, createPublicKey as createPublicKey3, verify as verify3 } from "node:crypto";
 var previousStateSchema = external_exports.object({
   format: external_exports.literal("socialriz-v1"),
   binding: external_exports.string().regex(/^[a-f0-9]{64}$/),
@@ -20143,7 +20232,7 @@ function readPreviousLicense(token, keys, deviceId, major, now) {
     exp: external_exports.number().int().nonnegative().nullable()
   }).strict().parse(JSON.parse(Buffer.from(p, "base64url").toString()));
   const seconds = Math.floor(now / 1e3);
-  if (c.device !== createHash3("sha256").update(deviceId).digest("hex"))
+  if (c.device !== createHash4("sha256").update(deviceId).digest("hex"))
     throw new LicensingError("device_invalid");
   if (c.major_version !== major)
     throw new LicensingError("version_not_entitled");
@@ -20194,7 +20283,7 @@ var YottaModLicenseService = class {
     this.secure = secure;
     this.transport = transport;
     this.config = validateConfig(config3);
-    this.binding = createHash4("sha256").update(
+    this.binding = createHash5("sha256").update(
       JSON.stringify([
         config3.environment,
         config3.apiBase,
@@ -20221,7 +20310,7 @@ var YottaModLicenseService = class {
       return {
         format: "yottamod-license-v1",
         binding: this.binding,
-        deviceId: createHash4("sha256").update("yottamod-local:" + local.data.deviceId).digest("hex"),
+        deviceId: createHash5("sha256").update("yottamod-local:" + local.data.deviceId).digest("hex"),
         keys: [...this.config.keys],
         lastSeen: Date.parse(local.data.trial.lastSeen),
         localTrialStartedAt: Date.parse(local.data.trial.startedAt)
@@ -20586,45 +20675,45 @@ function licensedConfig(built, saved, store) {
     return null;
   }
 }
-var chosen = licensedConfig(config2, fallback, new KeychainLicenseStore());
-var licensing2 = chosen ? new YottaModLicenseService(new KeychainLicenseStore(), chosen) : licensing;
+var chosen = licensedConfig(config2, fallback, platformLicenseStore());
+var licensing2 = chosen ? new YottaModLicenseService(platformLicenseStore(), chosen) : licensing;
 
 // packages/native/launch.ts
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { realpathSync as realpathSync2, existsSync as existsSync3 } from "node:fs";
-import { homedir as homedir3 } from "node:os";
-import { join as join3 } from "node:path";
+import { homedir as homedir4 } from "node:os";
+import { dirname as dirname2, join as join4 } from "node:path";
 
 // packages/storage/paths.ts
-import { homedir as homedir2 } from "node:os";
-import { resolve, join as join2, isAbsolute, relative, sep, dirname } from "node:path";
-import { existsSync as existsSync2, mkdirSync, lstatSync, chmodSync, realpathSync, readFileSync } from "node:fs";
-import { execFileSync as execFileSync2 } from "node:child_process";
+import { homedir as homedir3 } from "node:os";
+import { resolve, join as join3, isAbsolute, relative, sep, dirname } from "node:path";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, lstatSync as lstatSync2, chmodSync, realpathSync, readFileSync as readFileSync2 } from "node:fs";
+import { execFileSync as execFileSync3 } from "node:child_process";
 function resolveDataLocation(path, seen = /* @__PURE__ */ new Set()) {
   const dir = resolve(path);
-  if (existsSync2(join2(resolve(dir, ".."), ".yottamod-identity-migration.lock"))) throw new Error("YottaMod identity migration is in progress; collection remains stopped");
+  if (existsSync2(join3(resolve(dir, ".."), ".yottamod-identity-migration.lock"))) throw new Error("YottaMod identity migration is in progress; collection remains stopped");
   if (seen.has(dir) || seen.size > 4) throw new Error("Cyclic application data redirect");
   seen.add(dir);
-  const marker = join2(dir, "yottamod-location.json");
+  const marker = join3(dir, "yottamod-location.json");
   if (!existsSync2(marker)) return dir;
   rejectSymlink(marker);
-  const info = lstatSync(marker);
+  const info = lstatSync2(marker);
   if (info.size > 8192) throw new Error("Invalid application data redirect");
-  const value = JSON.parse(readFileSync(marker, "utf8"));
+  const value = JSON.parse(readFileSync2(marker, "utf8"));
   if (value.version !== 1 || value.kind !== "yottamod-data-redirect" || typeof value.target !== "string" || !isAbsolute(value.target)) throw new Error("Invalid application data redirect");
-  if (existsSync2(join2(dir, "ledger.sqlite")) || existsSync2(join2(dir, "ledger.sqlite-wal")) || existsSync2(join2(dir, "queue"))) throw new Error("Legacy redirect contains activity; manual recovery required");
-  if (!existsSync2(join2(value.target, "ledger.sqlite"))) throw new Error("Redirected application database is missing");
+  if (existsSync2(join3(dir, "ledger.sqlite")) || existsSync2(join3(dir, "ledger.sqlite-wal")) || existsSync2(join3(dir, "queue"))) throw new Error("Legacy redirect contains activity; manual recovery required");
+  if (!existsSync2(join3(value.target, "ledger.sqlite"))) throw new Error("Redirected application database is missing");
   return resolveDataLocation(value.target, seen);
 }
-function resolveDefaultDataDir(env = process.env, home = homedir2(), platform = process.platform) {
+function resolveDefaultDataDir(env = process.env, home = homedir3(), platform = process.platform) {
   const current = env.YOTTAMOD_DATA_DIR, legacy = env.DEVLEDGER_DATA_DIR;
   for (const value of [current, legacy]) if (value && !isAbsolute(value)) throw new Error("YOTTAMOD_DATA_DIR (or legacy DEVLEDGER_DATA_DIR) must be absolute");
   if (current && legacy && resolveDataLocation(current) !== resolveDataLocation(legacy)) throw new Error("Conflicting application data directory aliases");
   if (current || legacy) return resolveDataLocation(current || legacy);
-  const parent = platform === "darwin" ? join2(home, "Library", "Application Support") : env.XDG_DATA_HOME || join2(home, ".local", "share");
-  const modern = join2(parent, platform === "darwin" ? "YottaMod" : "yottamod"), old = join2(parent, platform === "darwin" ? "DevLedger" : "devledger");
-  const populated = (p) => existsSync2(join2(p, "ledger.sqlite")) || existsSync2(join2(p, "ledger.sqlite-wal")) || existsSync2(join2(p, "queue")) || existsSync2(join2(p, "yottamod-location.json"));
+  const parent = platform === "darwin" ? join3(home, "Library", "Application Support") : env.XDG_DATA_HOME || join3(home, ".local", "share");
+  const modern = join3(parent, platform === "darwin" ? "YottaMod" : "yottamod"), old = join3(parent, platform === "darwin" ? "DevLedger" : "devledger");
+  const populated = (p) => existsSync2(join3(p, "ledger.sqlite")) || existsSync2(join3(p, "ledger.sqlite-wal")) || existsSync2(join3(p, "queue")) || existsSync2(join3(p, "yottamod-location.json"));
   if (populated(modern) && populated(old)) {
     const a = resolveDataLocation(modern), b = resolveDataLocation(old);
     if (a !== b) throw new Error("Two application stores detected; refusing to select or merge.");
@@ -20640,19 +20729,38 @@ function within(child, parent) {
   return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 function gitRoot(path) {
-  return realpathSync(execFileSync2("git", ["-C", realpathSync(path), "rev-parse", "--show-toplevel"], {
-    encoding: "utf8",
-    timeout: 1500,
-    stdio: ["ignore", "pipe", "ignore"]
-  }).trim());
+  try {
+    return realpathSync(execFileSync3("git", ["-C", realpathSync(path), "rev-parse", "--show-toplevel"], {
+      encoding: "utf8",
+      timeout: 1500,
+      stdio: ["ignore", "pipe", "ignore"]
+    }).trim());
+  } catch (error62) {
+    if (error62.code !== "ENOENT") throw error62;
+    return gitRootWithoutGit(path);
+  }
+}
+function gitRootWithoutGit(path) {
+  const start = realpathSync(path);
+  if (start.split(sep).includes(".git")) throw new Error("Not inside a Git work tree");
+  for (let folder = start; ; folder = dirname(folder)) {
+    const marker = join3(folder, ".git");
+    try {
+      const info = lstatSync2(marker);
+      if (info.isDirectory() && existsSync2(join3(marker, "HEAD"))) return folder;
+      if (info.isFile() && readFileSync2(marker, "utf8").startsWith("gitdir:")) return folder;
+    } catch {
+    }
+    if (dirname(folder) === folder) throw new Error("Not inside a Git repository");
+  }
 }
 function privateDirectory(path, { readOnly = false } = {}) {
   const target = resolve(path);
-  if (existsSync2(target) && (lstatSync(target).isSymbolicLink() || !lstatSync(target).isDirectory())) throw new Error("Data directory must be a real directory");
-  if (!readOnly) mkdirSync(target, { recursive: true, mode: 448 });
+  if (existsSync2(target) && (lstatSync2(target).isSymbolicLink() || !lstatSync2(target).isDirectory())) throw new Error("Data directory must be a real directory");
+  if (!readOnly) mkdirSync2(target, { recursive: true, mode: 448 });
   const canonical = realpathSync(target);
   for (let ancestor = canonical; ; ancestor = dirname(ancestor)) {
-    if (existsSync2(join2(ancestor, ".git")) || existsSync2(join2(ancestor, "HEAD")) && existsSync2(join2(ancestor, "objects")) && existsSync2(join2(ancestor, "refs"))) throw new Error("Activity data cannot be stored inside a Git repository");
+    if (existsSync2(join3(ancestor, ".git")) || existsSync2(join3(ancestor, "HEAD")) && existsSync2(join3(ancestor, "objects")) && existsSync2(join3(ancestor, "refs"))) throw new Error("Activity data cannot be stored inside a Git repository");
     if (dirname(ancestor) === ancestor) break;
   }
   if (!readOnly) chmodSync(canonical, 448);
@@ -20661,7 +20769,7 @@ function privateDirectory(path, { readOnly = false } = {}) {
 function rejectSymlink(path) {
   let info;
   try {
-    info = lstatSync(path);
+    info = lstatSync2(path);
   } catch (error62) {
     if (error62.code === "ENOENT") return;
     throw error62;
@@ -20679,10 +20787,12 @@ function protectSqliteSidecar(path) {
 
 // packages/native/launch.ts
 var nativeDashboardLink = "yottamod://dashboard";
-async function nativeApplication(platform = process.platform, run2 = promisify(execFile), applications = ["/Applications/YottaMod.app", join3(homedir3(), "Applications/YottaMod.app")]) {
+async function nativeApplication(platform = process.platform, run2 = promisify(execFile), applications) {
+  if (platform === "win32") return windowsApplication(applications);
+  applications ??= ["/Applications/YottaMod.app", join4(homedir4(), "Applications/YottaMod.app")];
   if (platform !== "darwin") return void 0;
   for (const app of applications) {
-    const info = join3(app, "Contents/Info.plist");
+    const info = join4(app, "Contents/Info.plist");
     if (!existsSync3(info)) continue;
     try {
       const result = await run2("/usr/bin/plutil", ["-extract", "CFBundleIdentifier", "raw", "-o", "-", info], { timeout: 3e3 });
@@ -20692,6 +20802,13 @@ async function nativeApplication(platform = process.platform, run2 = promisify(e
   }
   return void 0;
 }
+function windowsApplicationCandidates(env = process.env, home = homedir4()) {
+  const programs = join4(env.LOCALAPPDATA || join4(home, "AppData", "Local"), "Programs");
+  return [...["yottamod", "yottamod-windows"].map((folder) => join4(programs, folder, "YottaMod.exe")), ...env.ProgramFiles ? [join4(env.ProgramFiles, "YottaMod", "YottaMod.exe")] : []];
+}
+function windowsApplication(applications = windowsApplicationCandidates()) {
+  return applications.find((app) => existsSync3(app) && existsSync3(join4(dirname2(app), "resources", "runtime", "native.mjs")));
+}
 async function nativeInstalled(...args) {
   return Boolean(await nativeApplication(...args));
 }
@@ -20699,6 +20816,17 @@ async function openNativeDashboard(run2 = promisify(execFile), applications, pla
   if (!["overview", "spend", "chat"].includes(section)) throw new Error("Unsupported dashboard section");
   const app = await nativeApplication(platform, run2, applications);
   if (!app) throw new Error("Native YottaMod application unavailable");
+  if (platform === "win32") {
+    await new Promise((resolve3, reject) => {
+      const child = spawn(app, [nativeDashboardLink + "?section=" + section], { detached: true, stdio: "ignore" });
+      child.once("error", reject);
+      child.once("spawn", () => {
+        child.unref();
+        resolve3();
+      });
+    });
+    return;
+  }
   await run2("/usr/bin/open", ["-a", app, nativeDashboardLink + "?section=" + section], { timeout: 1e4 });
 }
 async function nativeInstalledForStore(dataDir) {
@@ -20714,30 +20842,30 @@ async function nativeInstalledForStore(dataDir) {
 import { randomUUID as randomUUID3 } from "node:crypto";
 
 // packages/storage/coordination.ts
-import { openSync, closeSync, linkSync, unlinkSync, writeFileSync, fsyncSync, renameSync, existsSync as existsSync4, readFileSync as readFileSync2, lstatSync as lstatSync2, readdirSync } from "node:fs";
-import { join as join4 } from "node:path";
+import { openSync as openSync2, closeSync as closeSync2, linkSync, unlinkSync as unlinkSync2, writeFileSync as writeFileSync2, fsyncSync, renameSync as renameSync2, existsSync as existsSync4, readFileSync as readFileSync3, lstatSync as lstatSync3, readdirSync } from "node:fs";
+import { join as join5 } from "node:path";
 import { randomUUID as randomUUID2 } from "node:crypto";
 function ownerCandidate(path) {
   const temporary = `${path}.${randomUUID2()}.owner`;
   let fd;
   try {
-    fd = openSync(temporary, "wx", 384);
-    writeFileSync(fd, String(process.pid));
+    fd = openSync2(temporary, "wx", 384);
+    writeFileSync2(fd, String(process.pid));
     fsyncSync(fd);
-    closeSync(fd);
+    closeSync2(fd);
     fd = void 0;
     return temporary;
   } catch (error62) {
-    if (fd !== void 0) closeSync(fd);
-    if (existsSync4(temporary)) unlinkSync(temporary);
+    if (fd !== void 0) closeSync2(fd);
+    if (existsSync4(temporary)) unlinkSync2(temporary);
     throw error62;
   }
 }
 function recoverDeadOwner(dataDir, path) {
   try {
-    const info = lstatSync2(path);
+    const info = lstatSync3(path);
     if (!info.isFile() || info.isSymbolicLink() || info.size > 16) return false;
-    const value = readFileSync2(path, "utf8");
+    const value = readFileSync3(path, "utf8");
     if (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) <= 1) return false;
     try {
       process.kill(Number(value), 0);
@@ -20748,16 +20876,16 @@ function recoverDeadOwner(dataDir, path) {
   } catch {
     return false;
   }
-  const guard = join4(dataDir, "authorization-recovery.lock");
+  const guard = join5(dataDir, "authorization-recovery.lock");
   try {
     if (!publishOwner(guard)) return false;
   } catch {
     return false;
   }
   try {
-    const info = lstatSync2(path);
+    const info = lstatSync3(path);
     if (!info.isFile() || info.isSymbolicLink() || info.size > 16) return false;
-    const value = readFileSync2(path, "utf8");
+    const value = readFileSync3(path, "utf8");
     if (!/^[1-9][0-9]*$/.test(value)) return false;
     const pid = Number(value);
     if (!Number.isSafeInteger(pid) || pid <= 1) return false;
@@ -20767,19 +20895,19 @@ function recoverDeadOwner(dataDir, path) {
     } catch (error62) {
       if (error62.code !== "ESRCH") return false;
     }
-    const current = lstatSync2(path);
-    if (current.ino !== info.ino || current.dev !== info.dev || readFileSync2(path, "utf8") !== value) return false;
-    unlinkSync(path);
+    const current = lstatSync3(path);
+    if (current.ino !== info.ino || current.dev !== info.dev || readFileSync3(path, "utf8") !== value) return false;
+    unlinkSync2(path);
     return true;
   } catch {
     return false;
   } finally {
-    unlinkSync(guard);
+    unlinkSync2(guard);
   }
 }
 function removeIfPresent(path) {
   try {
-    unlinkSync(path);
+    unlinkSync2(path);
   } catch (error62) {
     if (error62.code !== "ENOENT") throw error62;
   }
@@ -20797,7 +20925,7 @@ function publishOwner(path) {
   }
 }
 function coordinated(dataDir, action, waitMs = 500) {
-  const path = join4(dataDir, "authorization.lock");
+  const path = join5(dataDir, "authorization.lock");
   const end = Date.now() + waitMs;
   let checkedOwner = false;
   for (; ; ) {
@@ -20812,28 +20940,28 @@ function coordinated(dataDir, action, waitMs = 500) {
   try {
     return action();
   } finally {
-    unlinkSync(path);
+    unlinkSync2(path);
   }
 }
 function atomicPrivateWrite(path, content) {
   const temporary = `${path}.${randomUUID2()}.tmp`;
   try {
-    const fd = openSync(temporary, "wx", 384);
+    const fd = openSync2(temporary, "wx", 384);
     try {
-      writeFileSync(fd, content);
+      writeFileSync2(fd, content);
       fsyncSync(fd);
     } finally {
-      closeSync(fd);
+      closeSync2(fd);
     }
-    renameSync(temporary, path);
-    const parent = openSync(join4(path, ".."), "r");
+    renameSync2(temporary, path);
+    const parent = openSync2(join5(path, ".."), "r");
     try {
       fsyncSync(parent);
     } finally {
-      closeSync(parent);
+      closeSync2(parent);
     }
   } finally {
-    if (existsSync4(temporary)) unlinkSync(temporary);
+    if (existsSync4(temporary)) unlinkSync2(temporary);
   }
 }
 var uuid3 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -21101,7 +21229,7 @@ var bundledCatalog = {
 };
 
 // packages/catalog/contracts.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 var identifier = external_exports.string().regex(/^[~A-Za-z0-9][A-Za-z0-9_.:/@+~-]{0,199}$/).refine((v) => !v.includes("://"));
 var rate = external_exports.number().finite().min(0).max(1e4).nullable();
 var priceBandSchema = external_exports.object({
@@ -21165,8 +21293,8 @@ var sourceSnapshotSchema = external_exports.object({
   note: external_exports.string().max(600)
 }).strict();
 var modelKey = (m) => `${m.provider}/${m.model}`;
-var catalogId = (m) => "model-" + createHash5("sha256").update(modelKey(m)).digest("hex").slice(0, 24);
-var snapshotId = (snapshot) => createHash5("sha256").update(JSON.stringify(snapshot)).digest("hex");
+var catalogId = (m) => "model-" + createHash6("sha256").update(modelKey(m)).digest("hex").slice(0, 24);
+var snapshotId = (snapshot) => createHash6("sha256").update(JSON.stringify(snapshot)).digest("hex");
 var band = (input2, cached2, output2, extra = {}) => ({
   mode: "standard",
   minInput: 0,
@@ -21650,7 +21778,7 @@ var billingProvider = (provider2) => ({ codex: "openai", claude_code: "anthropic
 import { randomUUID as randomUUID5 } from "node:crypto";
 
 // packages/core/events.ts
-import { createHash as createHash6, randomUUID as randomUUID4 } from "node:crypto";
+import { createHash as createHash7, randomUUID as randomUUID4 } from "node:crypto";
 
 // packages/editor/categories.ts
 var categories = ["unknown", "editor_interaction", "human_coding", "code_review", "ai_orchestration", "testing", "debugging", "planning"];
@@ -21784,7 +21912,7 @@ function normalizeEvent(input2) {
   return event;
 }
 function stableId(parts) {
-  return createHash6("sha256").update(JSON.stringify(parts)).digest("hex");
+  return createHash7("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 function sameEventFacts(a, b) {
   const facts = (event) => {
@@ -22006,7 +22134,7 @@ function buildEstimator(snapshots) {
 }
 
 // packages/core/spending.ts
-import { createHash as createHash7, randomUUID as randomUUID6 } from "node:crypto";
+import { createHash as createHash8, randomUUID as randomUUID6 } from "node:crypto";
 
 // packages/core/usage.ts
 var pricingSchema = external_exports.object({
@@ -22187,7 +22315,7 @@ var SpendingIntelligence = class {
     return row ? withoutManualEntries(spendingConfigSchema.parse(JSON.parse(String(row.payload)))) : emptySpendingConfig();
   }
   revision(projectId) {
-    return createHash7("sha256").update(JSON.stringify(this.config(projectId))).digest("hex");
+    return createHash8("sha256").update(JSON.stringify(this.config(projectId))).digest("hex");
   }
   /** Deletes plans, limits and credits that older versions recorded by hand, in every project. */
   purgeManualEntries() {
@@ -22558,7 +22686,7 @@ var identifier4 = external_exports.string().regex(/^[a-z0-9][a-z0-9_.-]{0,99}$/)
 var catalogCheckSchema = external_exports.object({ checkedAt: external_exports.iso.datetime(), source: external_exports.literal("https://developers.openai.com/api/docs/models.md"), listedModelIds: external_exports.array(identifier4).max(100), unreviewedModelIds: external_exports.array(identifier4).max(100), models: external_exports.array(external_exports.object({ id: identifier4, pricingChanged: external_exports.boolean(), capabilityChanged: external_exports.boolean(), deprecationMentioned: external_exports.boolean(), reasoningDocumented: external_exports.boolean(), contextTokens: external_exports.number().int().positive().nullable() }).strict()).max(4), requiresReview: external_exports.literal(true) }).strict();
 
 // packages/core/alerts.ts
-import { createHash as createHash8 } from "node:crypto";
+import { createHash as createHash9 } from "node:crypto";
 var alertCategories = [
   "budget",
   "spending",
@@ -22653,7 +22781,7 @@ var defaultNotificationPreferences = () => ({
   },
   frequencyMinutes: 60
 });
-var hash2 = (value) => createHash8("sha256").update(JSON.stringify(value)).digest("hex");
+var hash2 = (value) => createHash9("sha256").update(JSON.stringify(value)).digest("hex");
 var rank = { info: 0, warning: 1, critical: 2 };
 var money2 = (n) => "$" + n.toFixed(2);
 var AlertEngine = class {
@@ -23445,23 +23573,60 @@ async function notifyMac(engine, projectId, platform = process.platform, runner 
 // packages/cli/index.ts
 import { setTimeout as delay } from "node:timers/promises";
 
+// packages/native/windows-contract.ts
+function runtimeEnvironment(env) {
+  const kept = {};
+  for (const key of [
+    "SystemRoot",
+    "windir",
+    "SystemDrive",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "USERNAME",
+    "USERDOMAIN",
+    "COMPUTERNAME",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "ProgramData",
+    "ProgramFiles",
+    "ProgramFiles(x86)",
+    "ProgramW6432",
+    "CommonProgramFiles",
+    "PROCESSOR_ARCHITECTURE",
+    "NUMBER_OF_PROCESSORS",
+    "OS",
+    "PSModulePath",
+    "TEMP",
+    "TMP",
+    "PATH",
+    "PATHEXT",
+    "ComSpec",
+    "XDG_DATA_HOME"
+  ])
+    if (env[key]) kept[key] = env[key];
+  if (env.YOTTAMOD_DATA_DIR && /^[A-Za-z]:\\/.test(env.YOTTAMOD_DATA_DIR)) kept.YOTTAMOD_DATA_DIR = env.YOTTAMOD_DATA_DIR;
+  return kept;
+}
+
 // packages/dashboard/launch.ts
-import { createHash as createHash9 } from "node:crypto";
+import { createHash as createHash10, randomBytes as randomBytes2 } from "node:crypto";
 import { createConnection } from "node:net";
-import { mkdirSync as mkdirSync2, lstatSync as lstatSync5, realpathSync as realpathSync4, existsSync as existsSync8, readFileSync as readFileSync5 } from "node:fs";
-import { join as join8 } from "node:path";
+import { mkdirSync as mkdirSync3, lstatSync as lstatSync6, realpathSync as realpathSync4, existsSync as existsSync8, readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
+import { homedir as homedir5 } from "node:os";
+import { join as join9 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-import { spawn, execFile as execFile3 } from "node:child_process";
+import { spawn as spawn2, execFile as execFile3 } from "node:child_process";
 import { promisify as promisify2 } from "node:util";
 
 // packages/storage/diagnostics.ts
-import { existsSync as existsSync5, readFileSync as readFileSync3 } from "node:fs";
-import { join as join5 } from "node:path";
+import { existsSync as existsSync5, readFileSync as readFileSync4 } from "node:fs";
+import { join as join6 } from "node:path";
 var diagnosticKeys = ["received", "authorized", "rejected", "queued", "persisted", "duplicates", "overflow", "dropped"];
 function diagnostics(dataDir) {
-  const path = join5(dataDir, "collection-health.json");
+  const path = join6(dataDir, "collection-health.json");
   rejectSymlink(path);
-  return existsSync5(path) ? JSON.parse(readFileSync3(path, "utf8")) : {};
+  return existsSync5(path) ? JSON.parse(readFileSync4(path, "utf8")) : {};
 }
 function countDiagnostic(dataDir, key, changes) {
   try {
@@ -23469,15 +23634,15 @@ function countDiagnostic(dataDir, key, changes) {
     for (const name of diagnosticKeys) if (changes[name]) current[name] = (current[name] ?? 0) + changes[name];
     if (changes.persisted) current.lastSuccessfulObservation = (/* @__PURE__ */ new Date()).toISOString();
     all[key] = current;
-    atomicPrivateWrite(join5(dataDir, "collection-health.json"), JSON.stringify(all));
+    atomicPrivateWrite(join6(dataDir, "collection-health.json"), JSON.stringify(all));
   } catch {
   }
 }
 
 // packages/storage/index.ts
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
-import { chmodSync as chmodSync3, existsSync as existsSync7, realpathSync as realpathSync3, rmSync as rmSync2, readdirSync as readdirSync3, readFileSync as readFileSync4, lstatSync as lstatSync4, unlinkSync as unlinkSync2 } from "node:fs";
-import { join as join7, basename } from "node:path";
+import { chmodSync as chmodSync3, existsSync as existsSync7, realpathSync as realpathSync3, rmSync as rmSync2, readdirSync as readdirSync3, readFileSync as readFileSync5, lstatSync as lstatSync5, unlinkSync as unlinkSync3 } from "node:fs";
+import { join as join8, basename } from "node:path";
 import { randomUUID as randomUUID7 } from "node:crypto";
 
 // packages/core/intelligence.ts
@@ -23569,22 +23734,22 @@ function analyzeSession(events, now = Date.now(), since = 0, until = now) {
 
 // packages/storage/backups.ts
 import { DatabaseSync } from "node:sqlite";
-import { chmodSync as chmodSync2, existsSync as existsSync6, lstatSync as lstatSync3, readdirSync as readdirSync2, renameSync as renameSync2, rmSync } from "node:fs";
-import { join as join6 } from "node:path";
+import { chmodSync as chmodSync2, existsSync as existsSync6, lstatSync as lstatSync4, readdirSync as readdirSync2, renameSync as renameSync3, rmSync } from "node:fs";
+import { join as join7 } from "node:path";
 var keep = { daily: 7, manual: 5, upgrade: 3, restore: 3 };
 var pattern = /^ledger-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2})Z(?:-\d+)?-(daily|manual|upgrade|restore)\.sqlite$/;
 var quote = (name) => '"' + name.replaceAll('"', '""') + '"';
 var literal2 = (text) => "'" + text.replaceAll("'", "''") + "'";
 function backupDirectory(dataDir) {
-  return privateDirectory(join6(dataDir, "backups"));
+  return privateDirectory(join7(dataDir, "backups"));
 }
 function listBackups(dataDir) {
-  const dir = join6(dataDir, "backups");
+  const dir = join7(dataDir, "backups");
   if (!existsSync6(dir)) return [];
   return readdirSync2(dir).flatMap((name) => {
     const match = pattern.exec(name);
     if (!match) return [];
-    const info = lstatSync3(join6(dir, name));
+    const info = lstatSync4(join7(dir, name));
     if (!info.isFile()) return [];
     const [day4, time3] = match[1].split("T");
     return [{ name, kind: match[2], createdAt: day4 + "T" + time3.replaceAll("-", ":") + "Z", size: info.size }];
@@ -23594,13 +23759,13 @@ function createBackup(db, dataDir, kind, now = /* @__PURE__ */ new Date()) {
   const dir = backupDirectory(dataDir);
   const stamp = now.toISOString().slice(0, 19).replaceAll(":", "-");
   let name = `ledger-${stamp}Z-${kind}.sqlite`;
-  for (let n = 2; existsSync6(join6(dir, name)); n++) name = `ledger-${stamp}Z-${n}-${kind}.sqlite`;
-  const path = join6(dir, name), partial2 = path + ".part";
+  for (let n = 2; existsSync6(join7(dir, name)); n++) name = `ledger-${stamp}Z-${n}-${kind}.sqlite`;
+  const path = join7(dir, name), partial2 = path + ".part";
   rmSync(partial2, { force: true });
   try {
     db.exec("VACUUM INTO " + literal2(partial2));
     chmodSync2(partial2, 384);
-    renameSync2(partial2, path);
+    renameSync3(partial2, path);
   } catch (error62) {
     rmSync(partial2, { force: true });
     throw error62;
@@ -23610,16 +23775,16 @@ function createBackup(db, dataDir, kind, now = /* @__PURE__ */ new Date()) {
 }
 function pruneBackups(dataDir, kind) {
   for (const old of listBackups(dataDir).filter((backup) => backup.kind === kind).slice(keep[kind]))
-    rmSync(join6(dataDir, "backups", old.name), { force: true });
+    rmSync(join7(dataDir, "backups", old.name), { force: true });
 }
 function deleteBackups(dataDir) {
-  const dir = join6(dataDir, "backups");
+  const dir = join7(dataDir, "backups");
   if (!existsSync6(dir)) return;
-  for (const name of readdirSync2(dir)) if (pattern.test(name) || name.endsWith(".sqlite.part")) rmSync(join6(dir, name), { force: true });
+  for (const name of readdirSync2(dir)) if (pattern.test(name) || name.endsWith(".sqlite.part")) rmSync(join7(dir, name), { force: true });
 }
 function restoreBackup(db, dataDir, name, schemaVersion) {
   if (!pattern.test(name)) throw new Error("Choose a backup from the list.");
-  const path = join6(dataDir, "backups", name);
+  const path = join7(dataDir, "backups", name);
   rejectSymlink(path);
   if (!existsSync6(path)) throw new Error("That backup is no longer on this Mac.");
   const source = new DatabaseSync(path, { readOnly: true });
@@ -23686,9 +23851,9 @@ var LedgerStore = class {
   dataDir;
   constructor(dataDir = defaultDataDir(), options = {}) {
     dataDir = resolveDataLocation(dataDir);
-    if (!options.create && !existsSync7(join7(dataDir, "ledger.sqlite"))) throw new Error("YottaMod is not initialized; run yottamod init");
+    if (!options.create && !existsSync7(join8(dataDir, "ledger.sqlite"))) throw new Error("YottaMod is not initialized; run yottamod init");
     this.dataDir = privateDirectory(dataDir, options);
-    const path = join7(this.dataDir, "ledger.sqlite");
+    const path = join8(this.dataDir, "ledger.sqlite");
     for (const suffix of ["", "-wal", "-shm"]) rejectSymlink(path + suffix);
     this.db = new DatabaseSync2(path, { readOnly: options.readOnly });
     try {
@@ -23823,7 +23988,7 @@ var LedgerStore = class {
    * without developer tools would open Apple's installer on the app's first launch. */
   enrollOwnRepository(root, name) {
     const canonical = realpathSync3(root);
-    if (!existsSync7(join7(canonical, ".git", "HEAD"))) throw new Error("Only a folder with its own repository can be enrolled this way");
+    if (!existsSync7(join8(canonical, ".git", "HEAD"))) throw new Error("Only a folder with its own repository can be enrolled this way");
     return coordinated(this.dataDir, () => this.enrollCoordinated(canonical, name, canonical));
   }
   enrollCoordinated(path, name, knownRoot) {
@@ -24080,13 +24245,13 @@ var LedgerStore = class {
         const record3 = JSON.parse(String(row.payload));
         if (record3.worktreeProjectId === id || (record3.evidenceIds ?? []).some((eventId) => !this.db.prepare("SELECT id FROM events WHERE id=?").get(eventId))) this.db.prepare("DELETE FROM task_records WHERE id=?").run(row.id);
       }
-      const queue = join7(this.dataDir, "queue");
-      if (existsSync7(queue) && !lstatSync4(queue).isSymbolicLink()) {
+      const queue = join8(this.dataDir, "queue");
+      if (existsSync7(queue) && !lstatSync5(queue).isSymbolicLink()) {
         for (const name of readdirSync3(queue).filter((n) => /^(?:[a-f0-9-]{36}|[a-f0-9]{64})\.json$/.test(n))) {
-          const path = join7(queue, name);
+          const path = join8(queue, name);
           try {
             rejectSymlink(path);
-            if (lstatSync4(path).size <= 16384 && (JSON.parse(readFileSync4(path, "utf8")).event ?? JSON.parse(readFileSync4(path, "utf8"))).projectId === id) unlinkSync2(path);
+            if (lstatSync5(path).size <= 16384 && (JSON.parse(readFileSync5(path, "utf8")).event ?? JSON.parse(readFileSync5(path, "utf8"))).projectId === id) unlinkSync3(path);
           } catch {
           }
         }
@@ -24095,7 +24260,7 @@ var LedgerStore = class {
     this.db.exec("DELETE FROM logical_projects WHERE NOT EXISTS (SELECT 1 FROM project_identity WHERE logical_id=logical_projects.id)");
     const counters = diagnostics(this.dataDir);
     for (const key of Object.keys(counters)) if (key.startsWith(`${id}:`)) delete counters[key];
-    atomicPrivateWrite(join7(this.dataDir, "collection-health.json"), JSON.stringify(counters));
+    atomicPrivateWrite(join8(this.dataDir, "collection-health.json"), JSON.stringify(counters));
     deleteBackups(this.dataDir);
     this.db.exec("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;");
   }
@@ -24108,8 +24273,8 @@ var LedgerStore = class {
       if (this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='alert_notifications'").get()) this.db.exec("DELETE FROM alert_notifications");
     });
     this.db.exec("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;");
-    rmSync2(join7(this.dataDir, "queue"), { recursive: true, force: true });
-    rmSync2(join7(this.dataDir, "collection-health.json"), { force: true });
+    rmSync2(join8(this.dataDir, "queue"), { recursive: true, force: true });
+    rmSync2(join8(this.dataDir, "collection-health.json"), { force: true });
     deleteBackups(this.dataDir);
     this.db.exec("DELETE FROM logical_projects");
   }
@@ -24134,26 +24299,50 @@ function resolveDashboardProject(store, request) {
   return projects[0].id;
 }
 function dashboardIpc(dataDir) {
+  if (process.platform === "win32") return windowsDashboardIpc(dataDir);
   const uid = process.getuid?.();
-  if (uid === void 0 || process.platform === "win32") throw new Error("Secure local dashboard launching requires Unix sockets");
-  const key = createHash9("sha256").update(realpathSync4(dataDir)).digest("hex").slice(0, 24);
-  const directory = join8("/tmp", `yottamod-${uid}-${key}`);
+  if (uid === void 0) throw new Error("Secure local dashboard launching requires Unix sockets");
+  const key = createHash10("sha256").update(realpathSync4(dataDir)).digest("hex").slice(0, 24);
+  const directory = join9("/tmp", `yottamod-${uid}-${key}`);
   try {
-    mkdirSync2(directory, { mode: 448 });
+    mkdirSync3(directory, { mode: 448 });
   } catch (error62) {
     if (error62.code !== "EEXIST") throw error62;
   }
-  const info = lstatSync5(directory);
+  const info = lstatSync6(directory);
   if (!info.isDirectory() || info.isSymbolicLink() || info.uid !== uid || (info.mode & 511) !== 448) throw new Error("Unsafe dashboard IPC directory");
-  return { directory, socket: join8(directory, "launch.sock") };
+  return { directory, socket: join9(directory, "launch.sock") };
+}
+function windowsDashboardIpc(dataDir, env = process.env, home = homedir5()) {
+  const canonical = realpathSync4(dataDir);
+  const key = createHash10("sha256").update(canonical.toLowerCase()).digest("hex").slice(0, 24);
+  const directory = join9(env.LOCALAPPDATA || join9(home, "AppData", "Local"), "YottaMod", "ipc", key);
+  mkdirSync3(directory, { recursive: true });
+  const info = lstatSync6(directory);
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Unsafe dashboard IPC directory");
+  const file2 = join9(directory, "pipe.key");
+  let secret;
+  try {
+    secret = readFileSync6(file2, "utf8");
+  } catch (error62) {
+    if (error62.code !== "ENOENT") throw error62;
+    try {
+      writeFileSync3(file2, randomBytes2(32).toString("hex"), { flag: "wx" });
+    } catch (raced) {
+      if (raced.code !== "EEXIST") throw raced;
+    }
+    secret = readFileSync6(file2, "utf8");
+  }
+  if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error("Invalid dashboard IPC key");
+  return { directory, socket: "\\\\.\\pipe\\yottamod-" + createHash10("sha256").update(secret + "\0" + key).digest("hex").slice(0, 40) };
 }
 function dashboardRequest(dataDir, request) {
   return socketRequest(dataDir, request, 4096);
 }
 function socketRequest(dataDir, request, maxBytes) {
   const { socket } = dashboardIpc(dataDir);
-  try {
-    const info = lstatSync5(socket);
+  if (process.platform !== "win32") try {
+    const info = lstatSync6(socket);
     if (!info.isSocket() || info.uid !== process.getuid() || (info.mode & 511) !== 384) throw new Error("Unsafe dashboard socket");
   } catch (error62) {
     if (error62.code !== "ENOENT") return Promise.reject(error62);
@@ -24181,6 +24370,13 @@ function socketRequest(dataDir, request, maxBytes) {
     client.on("end", () => reject(new Error("Dashboard closed before responding")));
   });
 }
+function dashboardBuild(file2) {
+  try {
+    return createHash10("sha256").update(readFileSync6(file2)).digest("hex").slice(0, 16);
+  } catch {
+    return void 0;
+  }
+}
 function validDashboardUrl(value) {
   try {
     return /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/#(?:[a-f0-9]{64})$/.test(value) && Number(new URL(value).port) <= 65535;
@@ -24199,15 +24395,28 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.21" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.22" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
-    return validate2(await dashboardRequest(canonical, request));
+    const running = validate2(await dashboardRequest(canonical, request));
+    const own2 = request.native ? dashboardBuild(runtime) : void 0;
+    if (!own2 || running.build === own2) return running;
+    await dashboardRequest(canonical, { shutdown: true }).catch(() => {
+    });
+    for (let attempt = 0; attempt < 50; attempt++) {
+      await new Promise((resolve3) => setTimeout(resolve3, 100));
+      try {
+        await dashboardRequest(canonical, { nativeAction: "consume" });
+      } catch (error62) {
+        if (["ENOENT", "ECONNREFUSED"].includes(error62.code ?? "")) break;
+      }
+    }
   } catch (error62) {
     if (!["ENOENT", "ECONNREFUSED"].includes(error62.code ?? "")) throw error62;
   }
-  const child = spawn(process.execPath, [runtime, canonical], { detached: true, stdio: "ignore", env: {
+  const child = spawn2(process.execPath, [runtime, canonical], { detached: true, windowsHide: true, stdio: "ignore", env: {
+    ...process.platform === "win32" ? runtimeEnvironment(process.env) : {},
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     USERPROFILE: process.env.USERPROFILE,
@@ -24661,7 +24870,7 @@ function calendarPeriod(now, timeZone, period2) {
 
 // packages/core/summary.ts
 import { readdirSync as readdirSync4, existsSync as existsSync9 } from "node:fs";
-import { join as join9 } from "node:path";
+import { join as join10 } from "node:path";
 function toolOutcomeCoverage(events) {
   const completed = events.filter((e) => e.type === "tool_completed" || e.type === "tool_failed");
   const known = completed.filter((e) => e.type === "tool_failed" || ["success", "failure"].includes(String(e.metadata.outcome))).length;
@@ -24787,7 +24996,7 @@ var Intelligence = class {
     return { window, availability: events.length ? "partial" : "insufficient_data", toolOutcomeCoverage: toolOutcomeCoverage(events), recurringToolFailures: [...failures.values()].filter((f) => f.count > 1).sort((a, b) => b.count - a.count).slice(0, query.limit ?? 30), failedTestReports: events.filter((e) => e.type === "test_result_observed" && e.metadata.result === "failed").length, recommendations: failures.size ? ["Inspect the cited failures before repeating the same approach."] : [], limitations: ["No productivity scores, rework inference, human time, task complexity, or model rankings are computed. Cost per outcome is unavailable without complete scoped usage and verified outcomes.", "Text-only tool responses do not reveal reliable exit status, and some failed tools produce no PostToolUse callback. No failure rate is inferred."] };
   }
   health() {
-    const queue = join9(this.store.dataDir, "queue");
+    const queue = join10(this.store.dataDir, "queue");
     return { ...this.store.health(), pendingQueueFiles: existsSync9(queue) ? readdirSync4(queue).length : 0, networkExport: false, rawContentCollection: false, hookActivation: "not_observable_from_database", usage: "only_explicit_or_identified_attempt_reports", completeness: "best_effort_not_a_complete_audit_log" };
   }
 };
@@ -25168,7 +25377,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.21";
+  integrationVersion = "0.6.22";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25278,23 +25487,23 @@ var adapters = new AdapterRegistry().register(new CodexAdapter()).register(new C
 var identity2 = Object.freeze({ name: "YottaMod", version: "0.5.0", package: "yottamod", marketplace: "yottamod-local", plugin: "yottamod@yottamod-local", extension: "yottamod.yottamod", namespace: "yottamod", legacyPlugin: "devledger@devledger-local", legacyExtension: "xavluiz.devledger" });
 
 // packages/collector/index.ts
-import { readdirSync as readdirSync5, readFileSync as readFileSync6, unlinkSync as unlinkSync3, lstatSync as lstatSync6, existsSync as existsSync10, mkdirSync as mkdirSync3, chmodSync as chmodSync4 } from "node:fs";
-import { join as join10 } from "node:path";
-import { execFileSync as execFileSync3 } from "node:child_process";
+import { readdirSync as readdirSync5, readFileSync as readFileSync7, unlinkSync as unlinkSync4, lstatSync as lstatSync7, existsSync as existsSync10, mkdirSync as mkdirSync4, chmodSync as chmodSync4 } from "node:fs";
+import { join as join11 } from "node:path";
+import { execFileSync as execFileSync4 } from "node:child_process";
 import { randomUUID as randomUUID12 } from "node:crypto";
 import { DatabaseSync as DatabaseSync3 } from "node:sqlite";
 var MAX_QUEUE = 2e3;
 var queueName = /^(?:editor-v1-)?(?:[a-f0-9-]{36}|[a-f0-9]{64})\.json$/;
 function enqueue(dataDir, event, epoch, max = MAX_QUEUE) {
-  const queue = join10(dataDir, "queue");
-  if (existsSync10(queue) && (lstatSync6(queue).isSymbolicLink() || !lstatSync6(queue).isDirectory())) throw new Error("Unsafe queue directory");
-  mkdirSync3(queue, { recursive: true, mode: 448 });
+  const queue = join11(dataDir, "queue");
+  if (existsSync10(queue) && (lstatSync7(queue).isSymbolicLink() || !lstatSync7(queue).isDirectory())) throw new Error("Unsafe queue directory");
+  mkdirSync4(queue, { recursive: true, mode: 448 });
   chmodSync4(queue, 448);
-  const path = join10(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
+  const path = join11(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
   rejectSymlink(path);
   const key = `${event.projectId}:${event.provider}`;
   if (existsSync10(path)) {
-    const queued = JSON.parse(readFileSync6(path, "utf8"));
+    const queued = JSON.parse(readFileSync7(path, "utf8"));
     const previous = normalizeEvent(queued.event ?? queued);
     if (!sameEventFacts(previous, event)) throw new Error("Event ID collision");
     countDiagnostic(dataDir, key, { duplicates: 1 });
@@ -25317,26 +25526,26 @@ function queueEvent(store, input2, max = MAX_QUEUE, expectedEpoch) {
   });
 }
 function drainQueue(store, max = 100) {
-  const directory = join10(store.dataDir, "queue");
+  const directory = join11(store.dataDir, "queue");
   const files = coordinated(store.dataDir, () => {
     if (!existsSync10(directory)) return [];
-    if (lstatSync6(directory).isSymbolicLink() || !lstatSync6(directory).isDirectory()) throw new Error("Unsafe queue directory");
-    for (const name of readdirSync5(directory).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync3(join10(directory, name));
+    if (lstatSync7(directory).isSymbolicLink() || !lstatSync7(directory).isDirectory()) throw new Error("Unsafe queue directory");
+    for (const name of readdirSync5(directory).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync4(join11(directory, name));
     return readdirSync5(directory).filter((f) => queueName.test(f)).sort().slice(0, max);
   });
   let stored = 0, dropped = 0;
   for (const filename of files) {
-    const path = join10(directory, filename);
+    const path = join11(directory, filename);
     let queued;
     coordinated(store.dataDir, () => {
       if (!existsSync10(path)) return;
       rejectSymlink(path);
       try {
-        if (lstatSync6(path).size > 16384) throw new Error("Oversize");
-        const raw2 = readFileSync6(path, "utf8"), parsed = JSON.parse(raw2);
+        if (lstatSync7(path).size > 16384) throw new Error("Oversize");
+        const raw2 = readFileSync7(path, "utf8"), parsed = JSON.parse(raw2);
         queued = { event: normalizeEvent(parsed.event ?? parsed), epoch: parsed.authorizationEpoch ?? 0, raw: raw2 };
       } catch {
-        unlinkSync3(path);
+        unlinkSync4(path);
         dropped++;
         countDiagnostic(store.dataDir, "unattributed", { dropped: 1 });
       }
@@ -25355,7 +25564,7 @@ function drainQueue(store, max = 100) {
     coordinated(store.dataDir, () => {
       if (existsSync10(path)) {
         rejectSymlink(path);
-        if (readFileSync6(path, "utf8") === raw) unlinkSync3(path);
+        if (readFileSync7(path, "utf8") === raw) unlinkSync4(path);
       }
       if (store.db.prepare("SELECT id FROM projects WHERE id=?").get(event.projectId)) {
         countDiagnostic(store.dataDir, `${event.projectId}:${event.provider}`, result.stored ? { persisted: 1 } : result.reason === "duplicate" ? { duplicates: 1 } : { dropped: 1, rejected: 1 });
@@ -25369,7 +25578,7 @@ function observeGit(store, projectId) {
   const project = store.project(projectId);
   if (store.setting("paused")) return { stored: 0 };
   if (store.projectForDirectory(project.root)?.id !== project.id) throw new Error("Repository identity changed; re-enroll explicitly");
-  const git = (args) => execFileSync3("git", ["-C", project.root, ...args], { encoding: "utf8", timeout: 1500, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  const git = (args) => execFileSync4("git", ["-C", project.root, ...args], { encoding: "utf8", timeout: 1500, stdio: ["ignore", "pipe", "ignore"] }).trim();
   const timestamp = (/* @__PURE__ */ new Date()).toISOString();
   const base2 = { timestamp, projectId, provider: "git", confidence: "observed", schemaVersion: 1 };
   const events = [{ ...base2, id: stableId([projectId, "identified"]), type: "repository_identified", metadata: {} }];
@@ -25436,9 +25645,9 @@ function ingestTelemetry(store, input2) {
 
 // packages/cli/index.ts
 import { parseArgs } from "node:util";
-import { readFileSync as readFileSync7, writeFileSync as writeFileSync2, realpathSync as realpathSync5 } from "node:fs";
-import { resolve as resolve2, dirname as dirname2 } from "node:path";
-var help = `YottaMod 0.6.21 \u2014 Your AI. Under control.
+import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
+import { resolve as resolve2, dirname as dirname3 } from "node:path";
+var help = `YottaMod 0.6.22 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25561,7 +25770,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           break;
         case "ingest": {
           const file2 = required2("file");
-          const raw = readFileSync7(file2 === "-" ? 0 : file2, "utf8");
+          const raw = readFileSync8(file2 === "-" ? 0 : file2, "utf8");
           if (Buffer.byteLength(raw) > 1048576) throw new Error("Event input exceeds 1 MiB");
           result = store.ingest(JSON.parse(raw));
           break;
@@ -25634,7 +25843,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.21", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.22", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
@@ -25644,7 +25853,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           result = new SpendingIntelligence(store).report(required2("project"), values.since, values.until);
           break;
         case "advise": {
-          const raw = readFileSync7(required2("file") === "-" ? 0 : required2("file"), "utf8");
+          const raw = readFileSync8(required2("file") === "-" ? 0 : required2("file"), "utf8");
           if (Buffer.byteLength(raw) > 65536) throw new Error("Advisor input exceeds 64 KiB");
           result = new ModelAdvisor(store).recommend(required2("project"), JSON.parse(raw));
           break;
@@ -25666,7 +25875,7 @@ async function runCli(args, access = licensing2, ui = {}) {
         }
         case "telemetry":
         case "task-record": {
-          const raw = readFileSync7(required2("file") === "-" ? 0 : required2("file"), "utf8");
+          const raw = readFileSync8(required2("file") === "-" ? 0 : required2("file"), "utf8");
           if (Buffer.byteLength(raw) > 1048576) throw new Error("Input exceeds 1 MiB");
           result = command === "telemetry" ? ingestTelemetry(store, JSON.parse(raw)) : tasks.record(JSON.parse(raw));
           break;
@@ -25683,14 +25892,14 @@ async function runCli(args, access = licensing2, ui = {}) {
           break;
         case "export": {
           const target = resolve2(required2("output"));
-          const parent = realpathSync5(dirname2(target));
+          const parent = realpathSync5(dirname3(target));
           let root;
           try {
             root = gitRoot(parent);
           } catch {
           }
           if (root && within(parent, root)) throw new Error("Export personal activity outside Git repositories");
-          writeFileSync2(target, JSON.stringify(store.export(values.project), null, 2) + "\n", { mode: 384, flag: "wx", flush: true });
+          writeFileSync4(target, JSON.stringify(store.export(values.project), null, 2) + "\n", { mode: 384, flag: "wx", flush: true });
           result = { exported: true, path: target };
           break;
         }
