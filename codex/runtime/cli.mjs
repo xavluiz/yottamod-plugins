@@ -19742,6 +19742,19 @@ import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync, lstatSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+
+// packages/licensing/storage-error.ts
+var LicenseStorageError = class extends Error {
+  constructor(reason, message) {
+    super(message);
+    this.reason = reason;
+    this.name = "LicenseStorageError";
+  }
+  reason;
+};
+var storageReason = (error62) => error62 instanceof LicenseStorageError ? error62.reason : void 0;
+
+// packages/licensing/windows-store.ts
 var dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
 var powershell = (mode, data) => {
   const root = process.env.SystemRoot || "C:\\Windows";
@@ -19787,7 +19800,7 @@ var WindowsLicenseStore = class _WindowsLicenseStore {
       return { revision, value: JSON.parse(this.last.json) };
     } catch {
       this.last = void 0;
-      throw new Error("YottaMod license storage is unavailable. Existing history is unchanged.");
+      throw new LicenseStorageError("windows", "YottaMod license storage is unavailable. Existing history is unchanged.");
     }
   }
   compareAndSwap(revision, value) {
@@ -19819,21 +19832,38 @@ var WindowsLicenseStore = class _WindowsLicenseStore {
 
 // packages/licensing/store.ts
 var KeychainLicenseStore = class {
+  /** bridgePath is for tests only; the installed app finds the helper inside its own bundle. */
+  constructor(bridgePath, timeout = 5e3) {
+    this.bridgePath = bridgePath;
+    this.timeout = timeout;
+  }
+  bridgePath;
+  timeout;
   bridge() {
     if (process.platform !== "darwin") throw new Error("Secure license storage requires macOS Keychain");
-    const candidates = [fileURLToPath(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join2(homedir2(), "Applications/YottaMod.app")].map((p) => join2(p, "Contents/MacOS/YottaModLicenseBridge"))];
+    const candidates = this.bridgePath ? [this.bridgePath] : [fileURLToPath(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join2(homedir2(), "Applications/YottaMod.app")].map((p) => join2(p, "Contents/MacOS/YottaModLicenseBridge"))];
     const path = candidates.find(existsSync);
-    if (!path) throw new Error("Install the native YottaMod app to use secure licensing");
+    if (!path) throw new LicenseStorageError("updating", "Install the native YottaMod app to use secure licensing");
     return path;
   }
-  call(input2, timeout = 5e3) {
+  call(input2, timeout = this.timeout) {
+    const bridge = this.bridge();
+    let output2;
     try {
-      const result = JSON.parse(execFileSync2(this.bridge(), [], { input: JSON.stringify(input2), encoding: "utf8", timeout, maxBuffer: 65536, stdio: ["pipe", "pipe", "ignore"] }));
-      if (result.ok !== true) throw new Error();
-      return result;
-    } catch {
-      throw new Error("YottaMod Keychain storage is unavailable. Existing history is unchanged.");
+      output2 = execFileSync2(bridge, [], { input: JSON.stringify(input2), encoding: "utf8", timeout, maxBuffer: 65536, stdio: ["pipe", "pipe", "ignore"] });
+    } catch (error62) {
+      const failed = error62;
+      if (failed.status == null || !failed.stdout) throw new LicenseStorageError("updating", "The YottaMod license helper did not answer. Existing history is unchanged.");
+      output2 = failed.stdout;
     }
+    let result;
+    try {
+      result = JSON.parse(output2);
+    } catch {
+      throw new LicenseStorageError("updating", "The YottaMod license helper did not answer. Existing history is unchanged.");
+    }
+    if (result.ok !== true) throw new LicenseStorageError("refused", "YottaMod Keychain storage is unavailable. Existing history is unchanged.");
+    return result;
   }
   authorize() {
     this.call({ action: "authorize" }, 75e3);
@@ -20016,7 +20046,7 @@ function licensingMessage(error62) {
     device_limit_reached: "All three activations are in use. Manage your license to release one.",
     entitlement_expired: "Your trial ended. Activate a purchased license to continue.",
     license_revoked: "This purchase was refunded or disputed, so its license ended on every Mac. Your projects and history are still here.",
-    activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this Mac to use it again. Your projects and history are still here.",
+    activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this computer to use it again. Your projects and history are still here.",
     subscription_expired: "Your paid subscription period ended. Renew, then refresh your license to continue.",
     version_not_entitled: "This license covers a different major version.",
     rate_limit_exceeded: "Too many requests. Wait before trying again.",
@@ -20029,6 +20059,11 @@ function licensingMessage(error62) {
 // packages/licensing/service.ts
 var trialSchema = external_exports.object({ startedAt: external_exports.iso.datetime(), lastSeen: external_exports.iso.datetime() }).strict();
 var stateSchema = external_exports.object({ version: external_exports.literal(1), deviceId: external_exports.uuid(), trial: trialSchema.optional(), entitlement: signedEnvelopeSchema.optional(), validation: signedEnvelopeSchema.optional(), licenseKey: external_exports.string().min(16).max(512).optional() }).strict();
+function unavailableStatus(base2, error62) {
+  const storage = storageReason(error62) ?? (!base2.message && process.platform === "win32" ? "windows" : void 0);
+  const message = storage === "updating" ? "The license helper didn\u2019t answer, usually because YottaMod was being updated. Try again in a moment; your history has not been changed." : storage === "windows" ? "Windows couldn\u2019t open the encrypted license file for this account. Your history has not been changed." : storage === "refused" ? "Secure license storage is unavailable. Unlock or review Keychain access; your history has not been changed." : base2.message || "The saved license couldn\u2019t be read. Your history has not been changed.";
+  return { ...base2, message, ...storage ? { storage } : {} };
+}
 var day = 864e5;
 var LicenseRequiredError = class extends Error {
   constructor() {
@@ -20098,8 +20133,8 @@ var LicenseService = class {
       const dates = { trialStartedAt: started, trialEndsAt: extended2 ? this.previewUntil : ends };
       if (remaining && extended2 && now >= ends) return { ...result("trial", true, "Preview extended while sales open: " + remaining + " day(s) remaining.", remaining), ...dates };
       return { ...remaining ? result("trial", true, "Free trial: " + remaining + " day(s) remaining.", remaining) : result("expired", false, "Your trial ended. Activate a license to continue using the application dashboard. Export and privacy controls remain available.", 0), ...dates };
-    } catch {
-      return result("unavailable", false, "Secure license storage is unavailable. Unlock or review Keychain access; your history has not been changed.");
+    } catch (error62) {
+      return unavailableStatus(result("unavailable", false, ""), error62);
     }
   }
   requirePremium() {
@@ -20457,11 +20492,11 @@ var YottaModLicenseService = class {
         return result("expired", false, licensingMessage(error62), 0);
       if (error62 instanceof LicensingError && error62.code === "version_not_entitled")
         return result("upgrade_required", false, licensingMessage(error62));
-      return result(
+      return unavailableStatus(result(
         "unavailable",
         false,
-        "The saved license could not be verified. Your trial, activation and local data were not reset."
-      );
+        storageReason(error62) ? "" : "The saved license could not be verified. Your trial, activation and local data were not reset."
+      ), error62);
     }
   }
   requirePremium() {

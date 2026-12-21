@@ -131,6 +131,12 @@ lost stream) is saved with whatever text it had and why it stopped. Unsent
 drafts, failed turns and tool event streams are kept out of saved history. Common credential patterns are redacted.
 Each new message hands the agent the chat so far from this saved history, fitted to the model: the first
 message, a one-line note for older ones (including the names of files the agent edited) and the latest in full.
+Claude Code and Codex chats also keep the agent's own session, the way those apps do on their own: Claude Code
+writes its session transcript in that account's Claude Code profile and Codex writes its thread in that account's
+Codex home. YottaMod saves only the session's id, so the next message resumes it and the agent remembers the files
+it read and the commands it ran. When another agent or account answered in between, the session is gone, or after
+Compact chat, the next message starts a new session from the saved history instead. Deleting a chat, or its project,
+deletes those session files too.
 Compact chat is an ordinary message to the chat's own agent; its summary is saved like any other reply and
 deleted with the chat. Nothing else is saved for it.
 Chat history stays outside activity exports and MCP, unless you turn on

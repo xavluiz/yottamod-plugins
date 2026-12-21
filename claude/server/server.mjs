@@ -40644,19 +40644,20 @@ async function serveStdio(store, options) {
 }
 
 // packages/mcp-server/project-readonly.ts
-function here() {
+var hosts = { claude: "Claude Code", grok: "Grok Build" };
+function here(agent) {
   let dataDir;
   try {
     dataDir = defaultDataDir();
   } catch {
-    return { problem: "YottaMod couldn\u2019t find its data on this computer. Open the YottaMod app, then start a new Claude Code session." };
+    return { problem: `YottaMod couldn\u2019t find its data on this computer. Open the YottaMod app, then start a new ${agent} session.` };
   }
-  if (!existsSync7(join7(dataDir, "ledger.sqlite"))) return { problem: "YottaMod isn\u2019t set up on this computer yet. Get the Mac app at https://yottamod.com/downloads/ and open it once, then start a new Claude Code session." };
+  if (!existsSync7(join7(dataDir, "ledger.sqlite"))) return { problem: `YottaMod isn\u2019t set up on this computer yet. Get the Mac app at https://yottamod.com/downloads/ and open it once, then start a new ${agent} session.` };
   let store;
   try {
     store = new LedgerStore(dataDir, { readOnly: true });
   } catch {
-    return { problem: "YottaMod\u2019s data couldn\u2019t be opened. Open the YottaMod app and install any update it offers, then start a new Claude Code session." };
+    return { problem: `YottaMod\u2019s data couldn\u2019t be opened. Open the YottaMod app and install any update it offers, then start a new ${agent} session.` };
   }
   let project;
   try {
@@ -40665,7 +40666,7 @@ function here() {
   }
   if (project) return { store, projectId: project.id };
   store.close();
-  return { problem: "YottaMod isn\u2019t tracking this folder. Track it from the YottaMod panel in VS Code (Manage), or start Claude Code inside a project you already track. Then start a new Claude Code session." };
+  return { problem: `YottaMod isn\u2019t tracking this folder. Track it from the YottaMod panel in VS Code (Manage), or start ${agent} inside a project you already track. Then start a new ${agent} session.` };
 }
 async function serveProblem(problem) {
   const server = new McpServer({ name: "yottamod", version: "0.6.22" }, { instructions: problem });
@@ -40677,8 +40678,10 @@ async function serveProblem(problem) {
 }
 try {
   const args = process.argv.slice(2);
-  if (args.length === 1 && args[0] === "--here") {
-    const found = here();
+  const named = args.length === 3 && args[1] === "--host" ? args[2] : void 0;
+  const host = named && Object.hasOwn(hosts, named) ? hosts[named] : void 0;
+  if (args[0] === "--here" && (args.length === 1 || host)) {
+    const found = here(host ?? hosts.claude);
     if ("problem" in found) await serveProblem(found.problem);
     else await serveStdio(found.store, { projectId: found.projectId, exposeWriteTools: false });
   } else {
