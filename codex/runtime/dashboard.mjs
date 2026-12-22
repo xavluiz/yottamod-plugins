@@ -233,9 +233,9 @@ function putProp(target, key6, value) {
   else
     target[key6] = value;
 }
-function mirrorShape(target, source2, keys2, wrap) {
+function mirrorShape(target, source2, keys3, wrap) {
   const raw = sourceShape(source2);
-  for (const key6 of keys2) {
+  for (const key6 of keys3) {
     const desc = Object.getOwnPropertyDescriptor(raw, key6);
     if (!desc.enumerable)
       continue;
@@ -276,12 +276,12 @@ function getElementAtPath(obj3, path2) {
   return path2.reduce((acc, key6) => acc?.[key6], obj3);
 }
 function promiseAllObject(promisesObj) {
-  const keys2 = Object.keys(promisesObj);
-  const promises = keys2.map((key6) => promisesObj[key6]);
+  const keys3 = Object.keys(promisesObj);
+  const promises = keys3.map((key6) => promisesObj[key6]);
   return Promise.all(promises).then((results) => {
     const resolvedObj = {};
-    for (let i2 = 0; i2 < keys2.length; i2++) {
-      resolvedObj[keys2[i2]] = results[i2];
+    for (let i2 = 0; i2 < keys3.length; i2++) {
+      resolvedObj[keys3[i2]] = results[i2];
     }
     return resolvedObj;
   });
@@ -422,15 +422,15 @@ function pick(schema2, mask) {
 }
 function maskedKeys(schema2, mask) {
   const raw = sourceShape(schema2);
-  const keys2 = [];
+  const keys3 = [];
   for (const key6 of Reflect.ownKeys(mask)) {
     if (!Object.getOwnPropertyDescriptor(raw, key6)?.enumerable) {
       throw new Error(`Unrecognized key: "${String(key6)}"`);
     }
     if (mask[key6])
-      keys2.push(key6);
+      keys3.push(key6);
   }
-  return keys2;
+  return keys3;
 }
 function omit(schema2, mask) {
   const currDef = schema2._zod.def;
@@ -2340,10 +2340,10 @@ function handlePropertyResult(result2, final, key6, input3, optin, optout) {
   }
 }
 function normalizeDef(def) {
-  const keys2 = Object.keys(def.shape);
+  const keys3 = Object.keys(def.shape);
   const ownSymbols = Object.getOwnPropertySymbols(def.shape);
   const symbolKeys = ownSymbols.length ? ownSymbols : NO_SYMBOL_KEYS;
-  const allKeys = symbolKeys.length ? [...keys2, ...symbolKeys] : keys2;
+  const allKeys = symbolKeys.length ? [...keys3, ...symbolKeys] : keys3;
   for (const k of allKeys) {
     if (!def.shape?.[k]?._zod?.traits?.has("$ZodType")) {
       throw new Error(`Invalid element at key "${String(k)}": expected a Zod schema`);
@@ -2355,8 +2355,8 @@ function normalizeDef(def) {
     allKeys,
     symbolKeys,
     // string-only: handleCatchall matches it against `for...in`, which never yields a symbol
-    keySet: new Set(keys2),
-    numKeys: keys2.length,
+    keySet: new Set(keys3),
+    numKeys: keys3.length,
     optionalKeys: new Set(okeys)
   };
 }
@@ -2540,19 +2540,19 @@ function handleIntersectionResults(result2, left, right) {
   let unrecIssue;
   const keyIssues = /* @__PURE__ */ new Map();
   const collect = (iss, side) => {
-    let keys2;
+    let keys3;
     if (iss.code === "unrecognized_keys" && !iss.path?.length) {
       unrecIssue ?? (unrecIssue = iss);
-      keys2 = iss.keys;
+      keys3 = iss.keys;
     } else if (iss.code === "invalid_key" && iss.origin === "record" && iss.path?.length === 1) {
       const k = String(iss.path[0]);
       if (!keyIssues.has(k))
         keyIssues.set(k, iss);
-      keys2 = [k];
+      keys3 = [k];
     } else {
       return false;
     }
-    for (const k of keys2) {
+    for (const k of keys3) {
       if (!unrecKeys.has(k))
         unrecKeys.set(k, {});
       unrecKeys.get(k)[side] = true;
@@ -13635,13 +13635,13 @@ function generateObjectCheck(doc, ctx, schema2, accessor, buildsValue = true) {
   const def = schema2._zod.def;
   doc.write(`if (typeof ${accessor} !== "object" || ${accessor} === null || Array.isArray(${accessor})) return INVALID;`);
   const shape = def.shape;
-  const keys2 = Object.keys(shape);
+  const keys3 = Object.keys(shape);
   const symbolKeys = Object.getOwnPropertySymbols(shape);
-  const allKeys = symbolKeys.length ? [...keys2, ...symbolKeys] : keys2;
+  const allKeys = symbolKeys.length ? [...keys3, ...symbolKeys] : keys3;
   const keyExpr = (k) => typeof k === "symbol" ? addConstant(ctx, k) : esc(k);
   const propKey = (k) => typeof k === "symbol" ? `[${keyExpr(k)}]` : esc(k);
   const propShape = shape;
-  if (keys2.includes("__proto__")) {
+  if (keys3.includes("__proto__")) {
     throw new ZodCompileUnsupportedError('object shape key "__proto__"');
   }
   const propOutputs = /* @__PURE__ */ new Map();
@@ -13683,7 +13683,7 @@ function generateObjectCheck(doc, ctx, schema2, accessor, buildsValue = true) {
   if (catchall) {
     const catchallType = catchall._zod.def.type;
     if (catchallType === "never") {
-      const condition = keys2.map((k) => `k !== ${esc(k)}`).join(" && ") || "true";
+      const condition = keys3.map((k) => `k !== ${esc(k)}`).join(" && ") || "true";
       doc.write(`for (const k in ${accessor}) {`);
       doc.indented((d) => {
         d.write(`if (${condition}) return INVALID;`);
@@ -13699,7 +13699,7 @@ function generateObjectCheck(doc, ctx, schema2, accessor, buildsValue = true) {
   const hasConditionalKeys = allKeys.some((k) => mayOmitUndefined(propShape[k]) || dropsWhenAbsent(propShape[k]));
   if (!buildsValue) {
     if (unknownKeysMode === "schema") {
-      const knownSet = keys2.length > 0 ? addConstant(ctx, new Set(keys2)) : null;
+      const knownSet = keys3.length > 0 ? addConstant(ctx, new Set(keys3)) : null;
       doc.write(`for (const k in ${accessor}) {`);
       doc.indented((d) => {
         d.write(`if (k === "__proto__") continue;`);
@@ -13731,7 +13731,7 @@ function generateObjectCheck(doc, ctx, schema2, accessor, buildsValue = true) {
     }
   }
   if (unknownKeysMode !== "none") {
-    const knownSet = keys2.length > 0 ? addConstant(ctx, new Set(keys2)) : null;
+    const knownSet = keys3.length > 0 ? addConstant(ctx, new Set(keys3)) : null;
     doc.write(`for (const k in ${accessor}) {`);
     doc.indented((d) => {
       d.write(`if (k === "__proto__") continue;`);
@@ -15819,8 +15819,8 @@ function compactTypeUnion(schema2) {
     if (!option || typeof option !== "object")
       return;
     compactTypeUnion(option);
-    const keys2 = Object.keys(option);
-    if (keys2.length !== 1 || keys2[0] !== "type")
+    const keys3 = Object.keys(option);
+    if (keys3.length !== 1 || keys3[0] !== "type")
       return;
     const type = option.type;
     for (const member of Array.isArray(type) ? type : [type]) {
@@ -18904,11 +18904,11 @@ var init_schemas2 = __esm({
       inst._zod.processJSONSchema = (ctx, json5, params) => enumProcessor(inst, ctx, json5, params);
       inst.enum = def.entries;
       inst.options = [...inst._zod.values];
-      const keys2 = new Set(Object.keys(def.entries));
+      const keys3 = new Set(Object.keys(def.entries));
       inst.extract = (values, params) => {
         const newEntries = {};
         for (const value of values) {
-          if (keys2.has(value)) {
+          if (keys3.has(value)) {
             newEntries[value] = def.entries[value];
           } else
             throw new Error(`Key ${value} not found in enum`);
@@ -18923,7 +18923,7 @@ var init_schemas2 = __esm({
       inst.exclude = (values, params) => {
         const newEntries = { ...def.entries };
         for (const value of values) {
-          if (keys2.has(value)) {
+          if (keys3.has(value)) {
             delete newEntries[value];
           } else
             throw new Error(`Key ${value} not found in enum`);
@@ -19218,8 +19218,8 @@ function checkObjectGuards(objectSchema, guards) {
     const value = payload.value;
     if (typeof value !== "object" || value === null || Array.isArray(value))
       return;
-    const keys2 = Object.getOwnPropertyNames(value);
-    if (guards.minProperties !== void 0 && keys2.length < guards.minProperties) {
+    const keys3 = Object.getOwnPropertyNames(value);
+    if (guards.minProperties !== void 0 && keys3.length < guards.minProperties) {
       payload.issues.push({
         origin: "object",
         code: "too_small",
@@ -19231,7 +19231,7 @@ function checkObjectGuards(objectSchema, guards) {
         continue: true
       });
     }
-    if (guards.maxProperties !== void 0 && keys2.length > guards.maxProperties) {
+    if (guards.maxProperties !== void 0 && keys3.length > guards.maxProperties) {
       payload.issues.push({
         origin: "object",
         code: "too_big",
@@ -19244,7 +19244,7 @@ function checkObjectGuards(objectSchema, guards) {
       });
     }
     if (guards.keySchema) {
-      for (const key6 of keys2) {
+      for (const key6 of keys3) {
         const result2 = guards.keySchema.safeParse(key6);
         if (result2.success)
           continue;
@@ -19285,9 +19285,9 @@ function canonicalKey(value, seen) {
       }
       return `a${parts5.length}:[${parts5.join(",")}]`;
     }
-    const keys2 = Object.keys(value).sort();
+    const keys3 = Object.keys(value).sort();
     const parts4 = [];
-    for (const k of keys2) {
+    for (const k of keys3) {
       const key6 = canonicalKey(value[k], seen);
       if (key6 === null)
         return null;
@@ -19947,10 +19947,10 @@ function visit(schema2, fnOrHandlers) {
     switch (kind) {
       case "object": {
         const oldShape = def.shape;
-        const keys2 = Object.keys(oldShape);
+        const keys3 = Object.keys(oldShape);
         let changed = false;
         const newShape = {};
-        for (const k of keys2) {
+        for (const k of keys3) {
           const mapped = run6(oldShape[k]);
           if (mapped !== oldShape[k])
             changed = true;
@@ -20937,12 +20937,12 @@ var init_events = __esm({
 // packages/core/intelligence.ts
 function unionDuration(intervals) {
   const sorted = intervals.filter(([a, b]) => b >= a).sort((a, b) => a[0] - b[0]);
-  let end = -Infinity, total = 0;
+  let end = -Infinity, total2 = 0;
   for (const [start, stop] of sorted) {
-    total += Math.max(0, stop - Math.max(start, end));
+    total2 += Math.max(0, stop - Math.max(start, end));
     end = Math.max(end, stop);
   }
-  return total;
+  return total2;
 }
 function maxConcurrency(intervals) {
   const points = intervals.flatMap(([a, b]) => a < b ? [[a, 1], [b, -1]] : []);
@@ -23911,7 +23911,7 @@ var require_fast_deep_equal = __commonJS({
       if (a === b) return true;
       if (a && b && typeof a == "object" && typeof b == "object") {
         if (a.constructor !== b.constructor) return false;
-        var length, i2, keys2;
+        var length, i2, keys3;
         if (Array.isArray(a)) {
           length = a.length;
           if (length != b.length) return false;
@@ -23922,13 +23922,13 @@ var require_fast_deep_equal = __commonJS({
         if (a.constructor === RegExp) return a.source === b.source && a.flags === b.flags;
         if (a.valueOf !== Object.prototype.valueOf) return a.valueOf() === b.valueOf();
         if (a.toString !== Object.prototype.toString) return a.toString() === b.toString();
-        keys2 = Object.keys(a);
-        length = keys2.length;
+        keys3 = Object.keys(a);
+        length = keys3.length;
         if (length !== Object.keys(b).length) return false;
         for (i2 = length; i2-- !== 0; )
-          if (!Object.prototype.hasOwnProperty.call(b, keys2[i2])) return false;
+          if (!Object.prototype.hasOwnProperty.call(b, keys3[i2])) return false;
         for (i2 = length; i2-- !== 0; ) {
-          var key6 = keys2[i2];
+          var key6 = keys3[i2];
           if (!equal(a[key6], b[key6])) return false;
         }
         return true;
@@ -35747,7 +35747,7 @@ function calculateCatalogPrice(model, usage) {
   ])
     if (!Number.isSafeInteger(n2) || n2 < 0)
       throw Error("Invalid normalized token count");
-  if (model.contextTokens !== null && usage.input > model.contextTokens)
+  if (!usage.runTotal && model.contextTokens !== null && usage.input > model.contextTokens)
     return null;
   const writes = usage.cacheCreation ?? 0;
   if (usage.cached + writes > usage.input)
@@ -35755,8 +35755,12 @@ function calculateCatalogPrice(model, usage) {
   if (usage.reasoning && model.reasoningBilling === "unknown") return null;
   if (model.reasoningBilling === "included_in_output" && (usage.reasoning ?? 0) > usage.output)
     return null;
-  const candidates = model.rates.filter(
-    (p2) => p2.mode === (usage.mode ?? "standard") && usage.input >= p2.minInput && (p2.maxInput === null || usage.input <= p2.maxInput)
+  const bands = model.rates.filter(
+    (p2) => p2.mode === (usage.mode ?? "standard")
+  );
+  const base2 = Math.min(...bands.map((p2) => p2.minInput));
+  const candidates = bands.filter(
+    (p2) => usage.runTotal ? p2.minInput === base2 : usage.input >= p2.minInput && (p2.maxInput === null || usage.input <= p2.maxInput)
   );
   if (candidates.length !== 1) return null;
   const price = candidates[0];
@@ -35770,6 +35774,7 @@ function calculateCatalogPrice(model, usage) {
     mode: usage.mode ?? "standard",
     assumptions: [
       ...!usage.mode ? ["Standard-rate scenario; observed processing mode is unknown."] : [],
+      ...usage.runTotal ? ["Total of a whole run, priced at the base context band."] : [],
       "Token component only; tools, regional premiums, storage and unobserved charges are excluded."
     ]
   };
@@ -35803,7 +35808,10 @@ function buildEstimator(snapshots) {
     );
     const eligible = inRange.map((record3) => ({
       record: record3,
-      quote: calculateCatalogPrice(record3.model, usage)
+      quote: calculateCatalogPrice(record3.model, {
+        ...usage,
+        cacheTtl: usage.cacheTtl ?? singleWriteTtl[record3.model.provider]
+      })
     })).filter((item2) => item2.quote !== null);
     const before = eligible.filter(
       (item2) => Date.parse(item2.record.model.retrievedAt) <= time3
@@ -35841,12 +35849,16 @@ function buildEstimator(snapshots) {
     };
   };
 }
-var estimatorCache;
+var singleWriteTtl, estimatorCache;
 var init_pricing_estimate = __esm({
   "packages/core/pricing-estimate.ts"() {
     "use strict";
     init_pricing_catalog();
     init_bedrock_pricing();
+    singleWriteTtl = {
+      openai: "30m",
+      [bedrockCatalogProvider]: "30m"
+    };
     estimatorCache = /* @__PURE__ */ new WeakMap();
   }
 });
@@ -36219,7 +36231,9 @@ var init_spending = __esm({
                 cached: Number(m.cached_input_tokens),
                 output: Number(m.output_tokens),
                 cacheCreation: m.cache_creation_tokens,
-                reasoning: m.reasoning_tokens
+                reasoning: m.reasoning_tokens,
+                // Only Chat reports a whole run at once; collectors report single requests, with their source.
+                runTotal: m.request_id === void 0 && m.provenance === void 0
               });
               if (quote2) {
                 estimate = quote2.amountUsd;
@@ -36227,6 +36241,13 @@ var init_spending = __esm({
                 pricingAssumptions = quote2.assumptions;
               }
             }
+          }
+          if (estimate === null && e.provider === "claude_code" && m.cost_basis === "estimated" && m.cost_usd !== void 0) {
+            estimate = Number(m.cost_usd);
+            pricingProvenance = { kind: "agent_estimate", source: e.provider };
+            pricingAssumptions = [
+              "Claude Code's own estimate at list prices; the report doesn't say how long its cache writes last."
+            ];
           }
           return {
             eventId: e.id,
@@ -39538,13 +39559,13 @@ function mediaAttachment(file3, bytes) {
   if (/\.(?:ogg|oga|opus)$/i.test(file3.name) && at(0, "OggS")) return { ...file3, kind: "audio", mediaType: "audio/ogg" };
 }
 function parseAttachments(files) {
-  let total = 0, textBytes = 0;
+  let total2 = 0, textBytes = 0;
   return files.map((file3) => {
     const bytes = Buffer.from(file3.data, "base64");
     if (!bytes.length || bytes.toString("base64") !== file3.data)
       throw new Error("An attachment could not be read.");
-    total += bytes.length;
-    if (total > maxAttachmentBytes) throw new Error("Attachments must total 5 MB or less.");
+    total2 += bytes.length;
+    if (total2 > maxAttachmentBytes) throw new Error("Attachments must total 5 MB or less.");
     const docx = /\.docx$/i.test(file3.name);
     const media2 = docx ? void 0 : mediaAttachment(file3, bytes);
     if (media2) return media2;
@@ -39713,7 +39734,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.22" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.24" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -40319,7 +40340,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.22";
+      integrationVersion = "0.6.24";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -40547,9 +40568,9 @@ function normalizeTelemetry(input3) {
   const plain4 = count2(claude2 ? "input_tokens" : "gen_ai.usage.input_tokens");
   const cached4 = count2(claude2 ? "cache_read_tokens" : "gen_ai.usage.cache_read.input_tokens");
   const creation = count2(claude2 ? "cache_creation_tokens" : "gen_ai.usage.cache_write.input_tokens");
-  const total = claude2 ? plain4 !== void 0 && cached4 !== void 0 && creation !== void 0 ? plain4 + cached4 + creation : void 0 : plain4;
+  const total2 = claude2 ? plain4 !== void 0 && cached4 !== void 0 && creation !== void 0 ? plain4 + cached4 + creation : void 0 : plain4;
   const metadata = {
-    input_tokens: total,
+    input_tokens: total2,
     cached_input_tokens: cached4,
     cache_creation_tokens: creation,
     output_tokens: count2(claude2 ? "output_tokens" : "gen_ai.usage.output_tokens"),
@@ -40966,6 +40987,39 @@ var init_claude_usage = __esm({
   }
 });
 
+// packages/chat/claude-run-usage.ts
+function claudeSessionUsage(cost, modelUsage) {
+  if (typeof cost !== "number" || !Number.isFinite(cost) || cost < 0) return void 0;
+  if (!modelUsage || typeof modelUsage !== "object" || Array.isArray(modelUsage)) return { costUsd: cost };
+  return { costUsd: cost, models: Object.fromEntries(Object.entries(modelUsage).map(([model, row]) => [model, {
+    inputTokens: reportedRunTokenCount(row?.inputTokens),
+    outputTokens: reportedRunTokenCount(row?.outputTokens),
+    cachedInputTokens: reportedRunTokenCount(row?.cacheReadInputTokens),
+    cacheWriteTokens: reportedRunTokenCount(row?.cacheCreationInputTokens)
+  }])) };
+}
+function claudeRunUsage(after, before, replies) {
+  if (!after) return { ...replies };
+  if (!before) {
+    const own2 = after.models && keys.every((key6) => total(after.models, key6) <= (replies[key6] ?? 0));
+    return { ...replies, ...own2 && { estimatedCostUsd: after.costUsd } };
+  }
+  const start = after.costUsd < before.costUsd ? { costUsd: 0, models: {} } : before;
+  const estimatedCostUsd = after.costUsd - start.costUsd;
+  if (!after.models || !start.models || !Object.keys(after.models).length) return { ...replies, estimatedCostUsd };
+  const tokens = Object.fromEntries(keys.map((key6) => [key6, Math.max(replies[key6] ?? 0, total(after.models, key6) - total(start.models, key6))]));
+  return { ...tokens, estimatedCostUsd };
+}
+var keys, total;
+var init_claude_run_usage = __esm({
+  "packages/chat/claude-run-usage.ts"() {
+    "use strict";
+    init_agent();
+    keys = ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"];
+    total = (models, key6) => Object.values(models).reduce((n2, row) => n2 + (row[key6] ?? 0), 0);
+  }
+});
+
 // packages/chat/replace-directory.ts
 import { rename as rename3, rm as rm4 } from "node:fs/promises";
 async function replaceDirectory(next, destination2) {
@@ -41001,8 +41055,8 @@ async function withInstallProgress(id2, run6) {
 }
 function countDownload(response2) {
   const id2 = current.getStore();
-  const total = Number(response2.headers.get("content-length")) || void 0;
-  if (id2) progress.set(id2, { received: 0, total, step: "download" });
+  const total2 = Number(response2.headers.get("content-length")) || void 0;
+  if (id2) progress.set(id2, { received: 0, total: total2, step: "download" });
   return (bytes) => {
     const entry4 = id2 && progress.get(id2);
     if (entry4) entry4.received += bytes;
@@ -41245,8 +41299,8 @@ function claudeProjectKeys(cwd, platform = process.platform) {
     real = realpathSync6(folder);
   } catch {
   }
-  const keys2 = [real, folder];
-  return [...new Set(platform === "win32" ? keys2.flatMap((key6) => [key6.replaceAll("\\", "/"), key6]) : keys2)];
+  const keys3 = [real, folder];
+  return [...new Set(platform === "win32" ? keys3.flatMap((key6) => [key6.replaceAll("\\", "/"), key6]) : keys3)];
 }
 function trustClaudeFolder({ cwd, configDirectory, platform = process.platform, env = process.env, home = homedir13() }) {
   const file3 = claudeConfigFile(configDirectory, env, home);
@@ -41786,6 +41840,7 @@ var init_claude2 = __esm({
     init_attachments();
     init_agent();
     init_claude_usage();
+    init_claude_run_usage();
     init_cli_install();
     init_process_tree();
     init_accounts();
@@ -41861,15 +41916,16 @@ var init_claude2 = __esm({
         if (!this.ended && this.child.stdin.writable)
           this.child.stdin.write(JSON.stringify(message3) + "\n");
       }
-      request(request) {
+      /** `optional`: a CLI that never answers is left running, for a question the run can do without. */
+      request(request, options = {}) {
         if (this.ended) return Promise.reject(Error("Agent disconnected"));
         const request_id = randomUUID13();
         return new Promise((resolveRequest, reject) => {
           const timer = setTimeout(() => {
             this.pending.delete(request_id);
             reject(Error("Agent control timed out"));
-            this.stop();
-          }, 1e4);
+            if (!options.optional) this.stop();
+          }, options.timeout ?? 1e4);
           this.pending.set(request_id, { resolve: resolveRequest, reject, timer });
           this.send({ type: "control_request", request_id, request });
         });
@@ -42231,6 +42287,7 @@ var init_claude2 = __esm({
         let dispatched = false;
         const waiting = /* @__PURE__ */ new Set();
         const spent = {};
+        let before = resume ? void 0 : { costUsd: 0, models: {} };
         const approvals = /* @__PURE__ */ new Map();
         const next = () => {
           const entry4 = approvals.entries().next().value;
@@ -42427,21 +42484,21 @@ var init_claude2 = __esm({
               status: m.subtype === "hook_started" ? "running" : m.exit_code === 0 || m.outcome === "success" ? "completed" : "failed"
             });
           } else if (m.type === "result") {
-            if (validated && m.subtype === "success" && !m.is_error) {
+            if (validated) {
               const usage = m.usage;
-              const cost = m.total_cost_usd;
-              const totals = {
+              const reply = {
                 inputTokens: reportedRunTokenCount(usage?.input_tokens),
                 outputTokens: reportedRunTokenCount(usage?.output_tokens),
                 cachedInputTokens: reportedRunTokenCount(usage?.cache_read_input_tokens),
-                cacheWriteTokens: reportedRunTokenCount(usage?.cache_creation_input_tokens),
-                estimatedCostUsd: typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : void 0
+                cacheWriteTokens: reportedRunTokenCount(usage?.cache_creation_input_tokens)
               };
-              for (const key6 of ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"]) {
-                if (totals[key6] !== void 0) spent[key6] = (spent[key6] ?? 0) + totals[key6];
-                totals[key6] = spent[key6];
-              }
-              if (Object.values(totals).some((value) => value !== void 0)) notify({ type: "usage", totals });
+              for (const key6 of ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"])
+                if (reply[key6] !== void 0) spent[key6] = (spent[key6] ?? 0) + reply[key6];
+              const totals = claudeRunUsage(claudeSessionUsage(m.total_cost_usd, m.modelUsage), before, spent);
+              if (Object.values(totals).some((value) => m.subtype === "success" && !m.is_error ? value !== void 0 : Boolean(value)))
+                notify({ type: "usage", totals });
+            }
+            if (validated && m.subtype === "success" && !m.is_error) {
               if (waiting.size && !cancelled) {
                 newBlock = true;
                 return;
@@ -42482,7 +42539,12 @@ var init_claude2 = __esm({
               if (!cancelled && !finished) notify({ type: "route_rejected" });
               throw Error("Model access changed");
             }
-            if (cancelled) return;
+            if (resume) {
+              const usage = await connection.request({ subtype: "get_usage", skip_behaviors: true }, { timeout: 5e3, optional: true }).catch(() => void 0);
+              const earlier = usage?.session;
+              before = claudeSessionUsage(earlier?.total_cost_usd, earlier?.model_usage);
+            }
+            if (cancelled || finished) return;
             const prompt = input3.prompt;
             input3.prompt = "";
             connection.send({
@@ -43049,7 +43111,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.22" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.24" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -43575,10 +43637,10 @@ var init_codex2 = __esm({
           } else if (m.method === "thread/tokenUsage/updated" && currentThreadId && p2.threadId === currentThreadId) {
             const usage = p2.tokenUsage;
             const count2 = (key6) => {
-              const total = reportedRunTokenCount(usage?.total?.[key6]);
-              if (!resumedThread || total === void 0) return total;
-              baseline[key6] ??= Math.max(0, total - (reportedRunTokenCount(usage?.last?.[key6]) ?? 0));
-              return Math.max(0, total - baseline[key6]);
+              const total2 = reportedRunTokenCount(usage?.total?.[key6]);
+              if (!resumedThread || total2 === void 0) return total2;
+              baseline[key6] ??= Math.max(0, total2 - (reportedRunTokenCount(usage?.last?.[key6]) ?? 0));
+              return Math.max(0, total2 - baseline[key6]);
             };
             const totals = {
               inputTokens: count2("inputTokens"),
@@ -44355,11 +44417,11 @@ var require_arrays = __commonJS({
       return array2;
     };
     exports.sum = function(array2) {
-      var total = 0;
+      var total2 = 0;
       for (var idx = 0, len = array2.length; idx < len; idx++) {
-        total += array2[idx];
+        total2 += array2[idx];
       }
-      return total;
+      return total2;
     };
     exports.range = function(start, end) {
       var arr = new Array(end - start);
@@ -51254,9 +51316,9 @@ var require_PDFContext = __commonJS({
             return array2;
           } else {
             var dict = PDFDict_1.default.withContext(this);
-            var keys2 = Object.keys(literal3);
-            for (var idx = 0, len = keys2.length; idx < len; idx++) {
-              var key6 = keys2[idx];
+            var keys3 = Object.keys(literal3);
+            for (var idx = 0, len = keys3.length; idx < len; idx++) {
+              var key6 = keys3[idx];
               var value = literal3[key6];
               if (value !== void 0)
                 dict.set(PDFName_1.default.of(key6), this.obj(value));
@@ -57387,9 +57449,9 @@ var require_PDFWidgetAnnotation = __commonJS({
           var _a4;
           var normal = (_a4 = this.getAppearances()) === null || _a4 === void 0 ? void 0 : _a4.normal;
           if (normal instanceof PDFDict_1.default) {
-            var keys2 = normal.keys();
-            for (var idx = 0, len = keys2.length; idx < len; idx++) {
-              var key6 = keys2[idx];
+            var keys3 = normal.keys();
+            for (var idx = 0, len = keys3.length; idx < len; idx++) {
+              var key6 = keys3[idx];
               if (key6 !== PDFName_1.default.of("Off"))
                 return key6;
             }
@@ -65895,8 +65957,8 @@ import { join } from "node:path";
 init_zod();
 import { createPublicKey, verify } from "node:crypto";
 var signedEnvelopeSchema = external_exports.object({ format: external_exports.literal("yottamod-signed-preview-1"), kid: external_exports.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), payload: external_exports.string().regex(/^[A-Za-z0-9_-]+$/).max(16384), signature: external_exports.string().regex(/^[A-Za-z0-9_-]{86}$/) }).strict();
-function verifyDocument(input3, keys2, schema2) {
-  const envelope2 = signedEnvelopeSchema.parse(input3), key6 = keys2.find((k) => k.kid === envelope2.kid && k.state !== "revoked");
+function verifyDocument(input3, keys3, schema2) {
+  const envelope2 = signedEnvelopeSchema.parse(input3), key6 = keys3.find((k) => k.kid === envelope2.kid && k.state !== "revoked");
   if (!key6) throw new Error("Unknown or revoked signing key");
   const payload = Buffer.from(envelope2.payload, "base64url"), signature = Buffer.from(envelope2.signature, "base64url");
   if (payload.toString("base64url") !== envelope2.payload || signature.toString("base64url") !== envelope2.signature || signature.length !== 64) throw new Error("Noncanonical signed document");
@@ -65929,7 +65991,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.22";
+var appVersion = "0.6.24";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -65944,10 +66006,10 @@ var UpdateDownloadError = class extends Error {
 };
 var appUpdateFolder = (home = homedir()) => join(home, "Library", "Caches", "YottaMod", "Updates");
 var AppUpdates = class {
-  constructor(request = fetch, now = Date.now, keys2 = releaseVerificationKeys, architecture = process.arch === "x64" ? "x64" : "arm64", localFolder) {
+  constructor(request = fetch, now = Date.now, keys3 = releaseVerificationKeys, architecture = process.arch === "x64" ? "x64" : "arm64", localFolder) {
     this.request = request;
     this.now = now;
-    this.keys = keys2;
+    this.keys = keys3;
     this.architecture = architecture;
     this.localFolder = localFolder;
   }
@@ -66181,13 +66243,13 @@ var util;
     });
   };
   util2.objectKeys = typeof Object.keys === "function" ? (obj3) => Object.keys(obj3) : (object4) => {
-    const keys2 = [];
+    const keys3 = [];
     for (const key6 in object4) {
       if (Object.prototype.hasOwnProperty.call(object4, key6)) {
-        keys2.push(key6);
+        keys3.push(key6);
       }
     }
-    return keys2;
+    return keys3;
   };
   util2.find = (arr, checker) => {
     for (const item2 of arr) {
@@ -68422,8 +68484,8 @@ var ZodObject2 = class _ZodObject extends ZodType2 {
     if (this._cached !== null)
       return this._cached;
     const shape = this._def.shape();
-    const keys2 = util.objectKeys(shape);
-    this._cached = { shape, keys: keys2 };
+    const keys3 = util.objectKeys(shape);
+    this._cached = { shape, keys: keys3 };
     return this._cached;
   }
   _parse(input3) {
@@ -72528,7 +72590,7 @@ function parseMapDef(def, refs) {
   if (refs.mapStrategy === "record") {
     return parseRecordDef(def, refs);
   }
-  const keys2 = parseDef(def.keyType._def, {
+  const keys3 = parseDef(def.keyType._def, {
     ...refs,
     currentPath: [...refs.currentPath, "items", "items", "0"]
   }) || parseAnyDef(refs);
@@ -72541,7 +72603,7 @@ function parseMapDef(def, refs) {
     maxItems: 125,
     items: {
       type: "array",
-      items: [keys2, values],
+      items: [keys3, values],
       minItems: 2,
       maxItems: 2
     }
@@ -78499,7 +78561,7 @@ function turnCharacters(turn) {
   return turn.prompt.length + turn.answer.length + (turn.did?.length ?? 0);
 }
 function historySize(turns) {
-  return turns.reduce((total, turn) => total + turnCharacters(turn), 0);
+  return turns.reduce((total2, turn) => total2 + turnCharacters(turn), 0);
 }
 function oneLine(text9, limit2) {
   const flat = text9.replace(/\s+/g, " ").trim();
@@ -80623,10 +80685,10 @@ async function copilotMonthlyUsage(login, token2, request = fetch, now = /* @__P
   const items = result2.data.usageItems.filter((item2) => /^copilot(?: ai credits)?$/i.test(item2.product) && ["ai-credits", "credits"].includes(item2.unitType));
   return {
     month: now.toISOString().slice(0, 7),
-    credits: items.reduce((total, item2) => total + item2.grossQuantity, 0),
+    credits: items.reduce((total2, item2) => total2 + item2.grossQuantity, 0),
     grossUsd: items.every((item2) => item2.grossAmount != null) ? items.reduce((sum, item2) => sum + item2.grossAmount, 0) : null,
     discountUsd: items.every((item2) => item2.discountAmount != null) ? items.reduce((sum, item2) => sum + item2.discountAmount, 0) : null,
-    spendUsd: items.reduce((total, item2) => total + item2.netAmount, 0),
+    spendUsd: items.reduce((total2, item2) => total2 + item2.netAmount, 0),
     checkedAt: now.toISOString()
   };
 }
@@ -80684,12 +80746,12 @@ function cacheDrop(store, projectIds, now = Date.now()) {
   const iso5 = (time3) => new Date(time3).toISOString();
   for (const id2 of projectIds)
     for (const row of read6.all(iso5(now - day2), id2, iso5(now - 15 * day2), iso5(now))) {
-      const total = totals.get(String(row.provider)) ?? { recent: [0, 0, 0], usual: [0, 0, 0] };
-      const side = row.recent ? total.recent : total.usual;
+      const total2 = totals.get(String(row.provider)) ?? { recent: [0, 0, 0], usual: [0, 0, 0] };
+      const side = row.recent ? total2.recent : total2.usual;
       [row.reports, row.input, row.cached].forEach((value, i2) => {
         side[i2] += Number(value);
       });
-      totals.set(String(row.provider), total);
+      totals.set(String(row.provider), total2);
     }
   return [...totals].filter(([, { recent, usual }]) => recent[0] >= 50 && usual[0] >= 200 && recent[1] > 0 && usual[1] > 0).map(([provider4, { recent, usual }]) => ({ provider: provider4, recent: recent[2] / recent[1], usual: usual[2] / usual[1] })).filter((drop) => drop.usual - drop.recent >= 0.1).sort((a, b) => b.usual - b.recent - (a.usual - a.recent))[0] ?? null;
 }
@@ -81158,7 +81220,7 @@ function priceComparisons(store, projectIds, since, until) {
 }
 
 // packages/core/efficiency.ts
-function projectMonthlySpend(amount, through, timeZone) {
+function projectMonthlySpend(amount, through, timeZone, recordedSince) {
   if (amount === null || amount < 0) return null;
   const parts4 = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -81169,9 +81231,10 @@ function projectMonthlySpend(amount, through, timeZone) {
     hourCycle: "h23"
   }).formatToParts(Date.parse(through)).map((part2) => [part2.type, part2.value]));
   const elapsed = Number(parts4.day) - 1 + Number(parts4.hour) / 24;
-  if (elapsed < 3) return null;
+  const recorded = Math.min(elapsed, recordedSince ? (Date.parse(through) - Date.parse(recordedSince)) / 864e5 : elapsed);
+  if (!(recorded >= 3)) return null;
   const days2 = new Date(Date.UTC(Number(parts4.year), Number(parts4.month), 0)).getUTCDate();
-  return amount * days2 / elapsed;
+  return amount + amount / recorded * (days2 - elapsed);
 }
 var ratio = (top, bottom) => top !== null && bottom ? top / bottom : null;
 function firstUsageReport(store, projectIds) {
@@ -81253,8 +81316,8 @@ function efficiencySummary(store, projectIds, options = {}) {
     return { since, until, spendUsd: totals.some((v) => v !== null) ? totals.reduce((n2, v) => n2 + (v ?? 0), 0) : null };
   };
   const todaySpend = day6(0), yesterday = day6(-1);
-  const forecastUsd = projectMonthlySpend(current2.spendUsd, current2.until, timeZone);
   const recordedSince = firstUsageReport(store, projects.map((p2) => p2.id));
+  const forecastUsd = projectMonthlySpend(current2.spendUsd, current2.until, timeZone, recordedSince);
   const previousComplete = recordedSince !== null && Date.parse(recordedSince) <= Date.parse(previous.since) + 864e5;
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
   return {
@@ -81283,7 +81346,7 @@ function efficiencySummary(store, projectIds, options = {}) {
 }
 
 // packages/dashboard/spend-summary.ts
-function summarizeAgentSpend(dashboard) {
+function summarizeAgentSpend(dashboard, recordedSince) {
   const byAgent = /* @__PURE__ */ new Map();
   for (const cost of dashboard.costs) {
     for (const group of cost.breakdowns.agent) {
@@ -81297,21 +81360,22 @@ function summarizeAgentSpend(dashboard) {
     if (integration.lastObserved && known.has(integration.provider) && !byAgent.has(integration.provider))
       byAgent.set(integration.provider, []);
   return [...byAgent].map(([agent, rows2]) => {
-    const sum = (key6) => rows2.some((row) => row[key6] !== null) ? rows2.reduce((total, row) => total + (row[key6] ?? 0), 0) : null;
-    const reports = rows2.reduce((total, row) => total + row.reports, 0);
-    const actualReports = rows2.reduce((total, row) => total + row.actualReports, 0);
-    const estimateReports = rows2.reduce((total, row) => total + row.estimateReports, 0);
-    const pricedReports = rows2.reduce((total, row) => total + row.pricedReports, 0);
+    const sum = (key6) => rows2.some((row) => row[key6] !== null) ? rows2.reduce((total2, row) => total2 + (row[key6] ?? 0), 0) : null;
+    const reports = rows2.reduce((total2, row) => total2 + row.reports, 0);
+    const actualReports = rows2.reduce((total2, row) => total2 + row.actualReports, 0);
+    const estimateReports = rows2.reduce((total2, row) => total2 + row.estimateReports, 0);
+    const pricedReports = rows2.reduce((total2, row) => total2 + row.pricedReports, 0);
     const actualUsd = sum("actualRequestUsd"), reportedEstimateUsd = sum("reportedEstimateUsd"), equivalentUsd = sum("apiEquivalentUsd");
     const basis = actualReports === reports ? "reported charges" : estimateReports === reports ? "agent estimate" : pricedReports === reports ? "API-equivalent estimate" : null;
     const canForecast = dashboard.filters.period === "month" && new Set(rows2.flatMap((row) => row.observedDays)).size >= 3;
     const forecastUsd = canForecast ? projectMonthlySpend(
       basis === "reported charges" ? actualUsd : basis === "agent estimate" ? reportedEstimateUsd : basis ? equivalentUsd : null,
       dashboard.window.until,
-      dashboard.filters.timeZone
+      dashboard.filters.timeZone,
+      recordedSince
     ) : null;
-    const input3 = rows2.reduce((total, row) => total + (row.inputTokens ?? 0), 0);
-    const cached4 = rows2.reduce((total, row) => total + (row.cachedInputTokens ?? 0), 0);
+    const input3 = rows2.reduce((total2, row) => total2 + (row.inputTokens ?? 0), 0);
+    const cached4 = rows2.reduce((total2, row) => total2 + (row.cachedInputTokens ?? 0), 0);
     const tokenRows = rows2.filter((row) => row.inputTokens !== null && row.cachedInputTokens !== null);
     return {
       agent,
@@ -81327,6 +81391,57 @@ function summarizeAgentSpend(dashboard) {
       cachedPercent: input3 > 0 && tokenRows.length === rows2.length ? 100 * cached4 / input3 : null
     };
   });
+}
+
+// packages/core/resumed-costs.ts
+init_coordination();
+init_pricing_catalog();
+init_pricing_estimate();
+var doneKey = "resumed_costs_repaired";
+var resumeBegan = "2026-12-21T00:00:00.000Z";
+function repairResumedCosts(store) {
+  if (store.setting(doneKey) === true) return 0;
+  return coordinated(store.dataDir, () => store.transaction(() => {
+    const estimate = catalogEstimator(new PricingCatalog(store));
+    const listPrice = (event) => {
+      const m = event.metadata;
+      if (!event.model || m.input_tokens === void 0 || m.output_tokens === void 0) return null;
+      for (const cacheTtl of ["1h", "5m"]) {
+        const quote2 = estimate({
+          provider: "anthropic",
+          model: event.model,
+          timestamp: event.timestamp,
+          runTotal: true,
+          cacheTtl,
+          input: Number(m.input_tokens),
+          cached: Number(m.cached_input_tokens ?? 0),
+          output: Number(m.output_tokens),
+          cacheCreation: Number(m.cache_creation_tokens ?? 0)
+        });
+        if (quote2 && quote2.amountUsd > 0) return quote2.amountUsd;
+      }
+      return null;
+    };
+    const rows2 = store.db.prepare(`SELECT id, payload FROM events
+      WHERE type='usage_reported' AND provider='claude_code' AND timestamp>=? ORDER BY timestamp, rowid`).all(resumeBegan);
+    const running2 = /* @__PURE__ */ new Map();
+    let repaired = 0;
+    for (const row of rows2) {
+      const event = JSON.parse(String(row.payload)), m = event.metadata;
+      if (m.provenance !== void 0 || m.request_id !== void 0 || m.cost_basis !== "estimated" || m.cost_usd === void 0) continue;
+      const key6 = event.projectId + "/" + event.sessionId, saved3 = Number(m.cost_usd), before = running2.get(key6);
+      running2.set(key6, saved3);
+      if (before === void 0 || saved3 < before) continue;
+      const list2 = listPrice(event), own2 = saved3 - before;
+      if (list2 === null || Math.abs(own2 - list2) >= Math.abs(saved3 - list2)) continue;
+      const metadata = { ...m, cost_usd: own2 };
+      store.db.prepare("UPDATE events SET payload=? WHERE id=?").run(JSON.stringify({ ...event, metadata }), String(row.id));
+      store.db.prepare("UPDATE usage SET payload=? WHERE event_id=?").run(JSON.stringify(metadata), String(row.id));
+      repaired++;
+    }
+    store.db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?, 'true')").run(doneKey);
+    return repaired;
+  }));
 }
 
 // packages/core/authorship.ts
@@ -82492,11 +82607,11 @@ async function reportPdf(r) {
         w.ensure(70, section);
         w.label("Project breadth");
         for (const p2 of projects.slice(0, 12)) {
-          const total2 = p2.aiLines + p2.humanLines;
+          const total3 = p2.aiLines + p2.humanLines;
           w.ensure(40, section);
           w.text(p2.name, M, w.y - 10, 11, { font: w.bold, max: w.CW * 0.6 });
-          w.text(formatPercent(total2 ? p2.aiLines / total2 : null) + " AI-attributed", w.W - M, w.y - 10, 11, { font: w.bold, color: color.purple, align: "right" });
-          w.bar(M, w.y - 24, w.CW, pctOf(p2.aiLines, total2), 7);
+          w.text(formatPercent(total3 ? p2.aiLines / total3 : null) + " AI-attributed", w.W - M, w.y - 10, 11, { font: w.bold, color: color.purple, align: "right" });
+          w.bar(M, w.y - 24, w.CW, pctOf(p2.aiLines, total3), 7);
           w.text(n(p2.aiLines) + " attributed  /  " + n(p2.humanLines) + " without attribution", M, w.y - 38, 8.5, { color: color.muted });
           w.y -= 48;
         }
@@ -82634,12 +82749,12 @@ async function reportPdf(r) {
     w.ensure(40, section);
     w.paragraph("Privacy: " + (r.showProjectNames ? "project names are shown by the author\u2019s choice" : "project names are replaced with letters") + ". No account identifiers, source code, prompts, commit IDs or file paths are included. No independent certification is implied.", 8.5, color.muted, w.CW, M, 1.45, section);
   }
-  const total = w.pages.length;
+  const total2 = w.pages.length;
   w.pages.forEach(({ page }, i2) => {
     w.page = page;
     page.drawLine({ start: { x: M, y: 50 }, end: { x: w.W - M, y: 50 }, thickness: 0.75, color: color.line });
     w.caps(who + "  /  " + r.period.range, M, 34, 7, color.muted);
-    w.caps(String(i2 + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0"), w.W - M, 34, 7, color.muted, "right");
+    w.caps(String(i2 + 1).padStart(2, "0") + " / " + String(total2).padStart(2, "0"), w.W - M, 34, 7, color.muted, "right");
   });
   return Buffer.from(await w.pdf.save());
 }
@@ -87221,7 +87336,7 @@ var read3 = { readOnlyHint: true };
 var none = { type: "object", properties: {} };
 var tools5 = [
   { name: "get_activity", title: "Business activity", description: "The last 30 days, per day and in total: installer downloads, in-app updates, trials started, purchases and refunds, plus new sales in US dollars, trials that became customers and active licenses now.", inputSchema: none, annotations: read3 },
-  { name: "list_listings", title: "Store listings", description: "Where the YottaMod extensions and plugins are listed, with status, version and installs.", inputSchema: none, annotations: read3 },
+  { name: "list_listings", title: "Store listings", description: "Where to get YottaMod: the Mac and PC apps, extensions and plugins, with status and version. Stores report installs; the apps report installer downloads in the last 30 days, which are not installs.", inputSchema: none, annotations: read3 },
   { name: "list_purchases", title: "Recent purchases", description: "The latest 25 paid purchases by order ID: date, status, paid-through date and Macs in use. Customer addresses are left out.", inputSchema: none, annotations: read3 },
   {
     name: "lookup_customer",
@@ -87239,7 +87354,7 @@ async function answer(admin, name, args) {
     const data = await admin.ask("activity", { timeZone });
     if (name === "list_listings") return data.listings;
     const days2 = data.days, counted = data.downloads.status === "ok";
-    const sum = (key6) => days2.reduce((total, day6) => total + (day6[key6] ?? 0), 0);
+    const sum = (key6) => days2.reduce((total2, day6) => total2 + (day6[key6] ?? 0), 0);
     return {
       timeZone,
       totals: {
@@ -88302,9 +88417,9 @@ var ChatService = class {
         (a) => a.agent === m.agent && a.provider === m.provider && a.models.includes(m.model)
       )
     ).map((m) => {
-      const total = data.scenario ? data.scenario.input + data.scenario.output : void 0;
-      const covered = m.access === "subscription" && m.subscriptionConfigured && total !== void 0 && m.allowances.some(
-        (a) => a.unit === "tokens" && a.remainingAtObservation >= total && Date.now() - Date.parse(a.asOf) >= 0 && Date.now() - Date.parse(a.asOf) <= 864e5
+      const total2 = data.scenario ? data.scenario.input + data.scenario.output : void 0;
+      const covered = m.access === "subscription" && m.subscriptionConfigured && total2 !== void 0 && m.allowances.some(
+        (a) => a.unit === "tokens" && a.remainingAtObservation >= total2 && Date.now() - Date.parse(a.asOf) >= 0 && Date.now() - Date.parse(a.asOf) <= 864e5
       );
       const past = [...latestReports.values()].filter(
         (r) => r.agent === m.agent && r.model === m.model
@@ -89433,7 +89548,10 @@ var ChatService = class {
     }
     return this.view(run6);
   }
-  /** Counts a Chat run in Overview, unless a collector already reported this agent's usage during it. */
+  /**
+   * Counts a Chat run in Overview, unless the agent's own hooks already reported it. Only that run's hook reports count as
+   * the same usage: another chat, or Claude Code in a terminal (its export leaves out Chat's runs), may finish meanwhile.
+   */
   recordUsage(r) {
     const metadata = r.usage && chatUsageMetadata(r.agent, r.usage);
     if (!metadata) return;
@@ -89443,7 +89561,7 @@ var ChatService = class {
       coordinated(this.store.dataDir, () => {
         this.guard(r.projectId, r.epoch);
         const since = new Date(now - (r.elapsedMs ?? 0) - 1e3).toISOString();
-        if (this.store.events(r.projectId, since, new Date(now + 1e3).toISOString()).some((event) => event.type === "usage_reported" && event.provider === r.agent)) return;
+        if (this.store.events(r.projectId, since, new Date(now + 1e3).toISOString()).some((event) => event.type === "usage_reported" && event.provider === r.agent && event.metadata.provenance === "hook" && (r.nativeSession?.agent !== r.agent || event.sessionId === r.nativeSession.id))) return;
         this.store.ingest({
           id: randomUUID24(),
           timestamp: new Date(now).toISOString(),
@@ -90663,10 +90781,10 @@ function tokenKey(token2) {
     JSON.parse(Buffer.from(tokenParts(token2)[0], "base64url").toString())
   ).kid;
 }
-function verifyLicense(token2, config3, keys2, deviceId, now = Date.now(), allowExpiredSubscription = false) {
+function verifyLicense(token2, config3, keys3, deviceId, now = Date.now(), allowExpiredSubscription = false) {
   const [h, p2, s] = tokenParts(token2), header3 = headerSchema.parse(
     JSON.parse(Buffer.from(h, "base64url").toString())
-  ), key6 = keys2.find((k) => k.kid === header3.kid), sig = Buffer.from(s, "base64url");
+  ), key6 = keys3.find((k) => k.kid === header3.kid), sig = Buffer.from(s, "base64url");
   if (!key6 || sig.length !== 64 || !verify2(
     null,
     Buffer.from(h + "." + p2),
@@ -90723,10 +90841,10 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys2 = productionVerificationKeys, major = 0, appVersion2 = "0.6.22", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.24", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
-    this.keys = keys2;
+    this.keys = keys3;
     this.major = major;
     this.appVersion = appVersion2;
     this.previewUntil = previewUntil;
@@ -90889,12 +91007,12 @@ var previousStateSchema = external_exports.object({
   retryAt: external_exports.number().optional(),
   guestActivation: external_exports.boolean().optional()
 }).strict();
-function readPreviousLicense(token2, keys2, deviceId, major, now) {
+function readPreviousLicense(token2, keys3, deviceId, major, now) {
   const [h, p2, s] = tokenParts(token2), header3 = external_exports.object({
     alg: external_exports.literal("EdDSA"),
     typ: external_exports.literal("JWT"),
     kid: external_exports.string()
-  }).strict().parse(JSON.parse(Buffer.from(h, "base64url").toString())), key6 = keys2.find((k) => k.kid === header3.kid), signature = Buffer.from(s, "base64url");
+  }).strict().parse(JSON.parse(Buffer.from(h, "base64url").toString())), key6 = keys3.find((k) => k.kid === header3.kid), signature = Buffer.from(s, "base64url");
   if (!key6 || signature.length !== 64 || !verify3(
     null,
     Buffer.from(h + "." + p2),
@@ -91043,13 +91161,13 @@ var YottaModLicenseService = class {
     throw Error("Concurrent license update");
   }
   keys(s) {
-    const keys2 = new Map(this.config.keys.map((k) => [k.kid, k]));
+    const keys3 = new Map(this.config.keys.map((k) => [k.kid, k]));
     for (const key6 of s.keys) {
-      if (keys2.has(key6.kid) && keys2.get(key6.kid).x !== key6.x)
+      if (keys3.has(key6.kid) && keys3.get(key6.kid).x !== key6.x)
         throw Error("Signing key identity changed");
-      keys2.set(key6.kid, key6);
+      keys3.set(key6.kid, key6);
     }
-    return [...keys2.values()];
+    return [...keys3.values()];
   }
   claims(token2, s, now, allowExpiredSubscription = false) {
     if (token2 === s.previous?.trial || token2 === s.previous?.entitlement)
@@ -91212,10 +91330,10 @@ var YottaModLicenseService = class {
   async verified(data, state, now) {
     if (data.version !== 1 || typeof data.license !== "string")
       throw Error("Invalid license response");
-    let keys2 = this.keys(state);
-    if (!keys2.some((k) => k.kid === tokenKey(data.license))) {
+    let keys3 = this.keys(state);
+    if (!keys3.some((k) => k.kid === tokenKey(data.license))) {
       const jwks = await this.request("/keys");
-      const incoming = external_exports.array(publicKeySchema).min(1).max(32).parse(jwks.keys), merged = new Map(keys2.map((k) => [k.kid, k]));
+      const incoming = external_exports.array(publicKeySchema).min(1).max(32).parse(jwks.keys), merged = new Map(keys3.map((k) => [k.kid, k]));
       if (new Set(incoming.map((k) => k.kid)).size !== incoming.length)
         throw Error("Duplicate signing key");
       for (const k of incoming) {
@@ -91223,15 +91341,15 @@ var YottaModLicenseService = class {
           throw Error("Signing key identity changed");
         merged.set(k.kid, k);
       }
-      keys2 = [...merged.values()];
+      keys3 = [...merged.values()];
     }
     return {
       token: data.license,
-      keys: keys2,
+      keys: keys3,
       claims: verifyLicense(
         data.license,
         this.config,
-        keys2,
+        keys3,
         state.deviceId,
         now
       )
@@ -91880,11 +91998,11 @@ var AlertEngine = class {
             );
         }
         if (batch.caughtUp) {
-          const total = (a, b) => rows2.filter(
+          const total2 = (a, b) => rows2.filter(
             (r) => Date.parse(String(r.day)) >= a && Date.parse(String(r.day)) < b
           ).reduce((n2, r) => n2 + Number(r.actual), 0);
           const midnight = Date.parse(today);
-          const recent = total(midnight - day4, midnight), prior = total(midnight - 8 * day4, midnight - day4) / 7;
+          const recent = total2(midnight - day4, midnight), prior = total2(midnight - 8 * day4, midnight - day4) / 7;
           if (prior > 0 && recent >= prefs.spendingIncreaseMinimumUsd && recent >= prior * prefs.spendingIncreaseRatio)
             offer(
               "increase:" + today,
@@ -92499,7 +92617,7 @@ function spendPulse(store, projectIds, options = {}) {
   const month = window3(at(c.monthStart), nowIso);
   const lastMonth = window3(at(c.lastMonthStart), at(c.monthStart));
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
-  const forecastUsd = projectMonthlySpend(month.spendUsd, nowIso, timeZone);
+  const forecastUsd = projectMonthlySpend(month.spendUsd, nowIso, timeZone, firstUsageReport(store, projects.map((p2) => p2.id)));
   const plain4 = ({ since, until, spendUsd }) => ({ since, until, spendUsd });
   return {
     timeZone,
@@ -92815,11 +92933,11 @@ var Intelligence = class {
     const events = this.store.events(query.projectId, window3.since, window3.until).filter((e) => e.type === "usage_reported" && (!query.activityKind || e.activityKind === query.activityKind));
     const sum = (key6) => {
       const values = events.filter((e) => e.metadata[key6] !== void 0);
-      return values.length ? values.reduce((total, e) => total + Number(e.metadata[key6]), 0) : null;
+      return values.length ? values.reduce((total2, e) => total2 + Number(e.metadata[key6]), 0) : null;
     };
     const costs = (basis) => {
       const values = events.filter((e) => e.metadata.cost_basis === basis && e.metadata.cost_usd !== void 0);
-      return values.length ? values.reduce((total, e) => total + Number(e.metadata.cost_usd), 0) : null;
+      return values.length ? values.reduce((total2, e) => total2 + Number(e.metadata.cost_usd), 0) : null;
     };
     const sources = includeSources ? {
       tokenSources: [...new Set(events.filter((e) => e.metadata.input_tokens !== void 0 || e.metadata.output_tokens !== void 0).map((e) => e.provider))]
@@ -92840,10 +92958,10 @@ var Intelligence = class {
       eventAttribution: Object.fromEntries(["observed", "reported", "estimated", "unknown"].map((confidence) => [confidence, events.filter((e) => e.confidence === confidence).length])),
       projects: this.projects().filter((p2) => (!query.projectId || p2.id === query.projectId) && (events.some((e) => e.projectId === p2.id) || outcomes.some((o) => o.project_id === p2.id))),
       sessionCount: sessions.length,
-      sessionElapsedMs: sessions.reduce((total, s) => total + s.elapsedMs, 0),
+      sessionElapsedMs: sessions.reduce((total2, s) => total2 + s.elapsedMs, 0),
       elapsedBasis: "sum_of_observed_spans_including_overlap_and_idle_time",
       observedExecutionWallMs: intervals.length ? unionDuration(intervals) : null,
-      observedExecutionAgentMs: intervals.length ? sessions.reduce((total, s) => total + (s.observedExecutionMs ?? 0), 0) : null,
+      observedExecutionAgentMs: intervals.length ? sessions.reduce((total2, s) => total2 + (s.observedExecutionMs ?? 0), 0) : null,
       concurrentSessionsWithObservedTools: intervals.length ? maxConcurrency(sessions.flatMap((s) => {
         const own2 = analyzeSession(this.store.sessionEvents(s.projectId, s.provider, s.sessionId).filter((e) => !query.activityKind || e.activityKind === query.activityKind), Date.parse(window3.until), Date.parse(window3.since), Date.parse(window3.until)).intervals;
         const merged = [];
@@ -94038,7 +94156,7 @@ var InboxService = class {
     const tokenReports = events.filter((event) => event.type === "usage_reported");
     const tokenTotal = (key6) => {
       const counts = tokenReports.flatMap((event) => typeof event.metadata[key6] === "number" ? [event.metadata[key6]] : []);
-      return counts.length ? counts.reduce((total, value) => total + value, 0) : void 0;
+      return counts.length ? counts.reduce((total2, value) => total2 + value, 0) : void 0;
     };
     const inputTokens = tokenTotal("input_tokens"), outputTokens = tokenTotal("output_tokens");
     const taskIds = [...new Set(events.flatMap((event) => [event.metadata.task_id, event.metadata.outcome_id].filter((id3) => typeof id3 === "string")))];
@@ -94553,6 +94671,7 @@ var actionPaths = {
   mac: "M4 5h16v11H4zM2 20h20",
   phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18.500h2",
   settings: "M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0ZM5 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z",
+  spend: "M5 20v-8M12 20V4M19 20v-5",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
   // Points up for a to z; turned over for z to a.
   sortArrow: "M12 19V5M6 11l6-6 6 6",
@@ -94642,8 +94761,8 @@ var overviewViewCss = `
 `;
 var overviewViewScript = String.raw`
 // The four cards at the top of Overview each answer something you can act on (Xavier, Dec 16 2026):
-// where this month's spend is heading, which limit is closest, which account to use now, and what the
-// period's usage would cost at API rates. Plan readings arrive later than state, so this runs again after them.
+// what today cost, which limit is closest, which model gives the best value, and which project the
+// period's spend went to. Plan readings arrive later than state, so this runs again after them.
 // "Best value model" (Xavier, Dec 16 2026): the cheapest model per line still in the code, among models whose
 // commits held up. Git can't see bugs, so the bar is what it can see: enough aged work, most of it kept, tests in
 // most commits, nothing reverted. Spend is matched to the model named in the commits; a commit with no model can't count.
@@ -94705,6 +94824,16 @@ function bestValueModel(d) {
     const commits = (evidence || []).reduce((n, row) => n + row.commits, 0);
     return ['AI-assisted commits', String(commits), commits ? 'No spend reported for these models yet' : evidence ? 'None in this period' : 'Checking Git history…'];
 }
+// Where the period's spend went (Xavier, Dec 21 2026). It replaced "Usage at API rates", which repeats the spend headline
+// now that every report is priced. With one project there is nothing to compare, so the card shows tokens instead.
+function busiestProject(d) {
+    const rows = (d.costs || []).filter(c => c.totals.bestUsd > 0).sort((a, b) => b.totals.bestUsd - a.totals.bestUsd);
+    if (rows.length < 2) return null;
+    const total = rows.reduce((n, c) => n + c.totals.bestUsd, 0), top = rows[0];
+    const project = d.projects.find(p => p.id === top.projectId);
+    return ['Busiest project', project ? project.name : 'Unnamed project',
+        dollars(top.totals.bestUsd) + ' of ' + dollars(total) + ' · ' + Math.round(100 * top.totals.bestUsd / total) + '% of spend'];
+}
 function renderOverviewHighlights() {
     const d = state?.dashboard;
     if (!d || !$('overview-metrics')) return;
@@ -94741,9 +94870,8 @@ function renderOverviewHighlights() {
             ? ['Closest to its limit', pct(closest.left) + ' left', closest.name + ' · ' + limitLabel(closest.window) + resets(closest.window)]
             : ['Accounts connected', String(accounts), accounts ? 'Plan limits show here once an account reports them' : 'Connect an account to see its limits'],
         bestValueModel(d),
-        d.apiEquivalentUsd != null || !tokens
-            ? ['Usage at API rates', '$' + (d.apiEquivalentUsd ?? 0).toFixed(2), d.usage.reports ? 'What this period would cost without a plan' : 'No usage reports in this period']
-            : ['Tokens used', count(tokens), 'No API prices for these models yet'],
+        busiestProject(d) || ['Tokens used', count(tokens), !d.usage.reports ? 'No usage reports in this period'
+            : d.usage.inputTokens ? pct(100 * (d.usage.cachedInputTokens ?? 0) / d.usage.inputTokens) + ' of input reused from cache' : 'Input and output together'],
     ]);
 }
 let overviewChartMode = 'tokens';
@@ -96191,7 +96319,7 @@ function renderSpendMonth(e) {
     const forecast = $('spend-month-forecast');
     forecast.replaceChildren();
     if (e.forecastUsd == null) {
-        forecast.textContent = m.spendUsd == null ? 'No forecast without priced usage.' : 'Too early in the month to forecast.';
+        forecast.textContent = m.spendUsd == null ? 'No forecast without priced usage.' : e.previousComplete === false && e.recordedSince >= e.current.since ? 'Too little recorded this month to forecast yet.' : 'Too early in the month to forecast.';
     } else if (e.previousComplete === false && e.recordedSince) {
         // A month YottaMod only saw part of makes a meaningless swing, so there is no comparison at all.
         const started = new Date(e.recordedSince).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: e.timeZone });
@@ -96437,6 +96565,7 @@ var monthRecapHtml = `
 <div id="month-recap-stats" class="efficiency-grid"></div>
 </article>
 `;
+var chatPulseHtml = `<button id="chat-pulse" type="button" class="chat-pulse icon-label" hidden>${actionIcon("spend")}<span id="chat-pulse-text"></span></button>`;
 var pulseSettingsHtml = `
 <article id="pulse-settings" data-settings-panel="appearance" class="settings-panel" hidden>
 <h2>Menu bar and notifications</h2>
@@ -96444,7 +96573,7 @@ var pulseSettingsHtml = `
 <label><input type="radio" name="pulse-menu-bar" value="today"><span>Today\u2019s spend</span></label>
 <label><input type="radio" name="pulse-menu-bar" value="month"><span>This month\u2019s spend</span></label>
 <label><input type="radio" name="pulse-menu-bar" value="off"><span>Don\u2019t show</span></label>
-<small id="pulse-menu-bar-note" class="pulse-choice-note">Shown beside the menu bar icon, next to Overview in the sidebar and as this chat\u2019s cost under the message box. A plan running low still shows in the menu bar and sidebar.</small>
+<small id="pulse-menu-bar-note" class="pulse-choice-note">Shown beside the menu bar icon, next to Overview in the sidebar, under New chat\u2019s message box and as this chat\u2019s cost under the message box. A plan running low still shows in the menu bar, sidebar and New chat.</small>
 </fieldset>
 <label class="setting-toggle"><span>Monday recap</span><input id="pulse-weekly" class="preference-switch" type="checkbox" role="switch"><small>A notification on Monday morning with last week\u2019s AI spend, the change from the week before and where most of it went.</small></label>
 <label class="setting-toggle"><span>Month in review</span><input id="pulse-monthly" class="preference-switch" type="checkbox" role="switch"><small>A notification on the 1st with last month\u2019s spend, and a month in review at the top of Overview for the first week.</small></label>
@@ -96467,6 +96596,12 @@ var pulseCss = `
 .daily-pulse .daily-pulse-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .daily-pulse b{font-weight:650;font-variant-numeric:tabular-nums}
 .daily-pulse .text-button{margin-left:auto}
+.chat-pulse{display:flex;align-items:center;gap:7px;max-width:100%;margin:12px auto 0;padding:5px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums}
+.chat-pulse[hidden]{display:none}
+.chat-pulse svg{flex:none;width:14px;height:14px}
+.chat-pulse:hover{background:transparent;color:var(--ink)}
+.chat-pulse[data-attention]{color:var(--warn-count)}
+#chat-pulse-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 aside>nav>button>.nav-stat{display:block;margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 aside>nav>button>.nav-stat[hidden]{display:none!important}
 aside>nav>button>.nav-stat[data-attention]{color:var(--warn-count);font-weight:600}
@@ -96563,9 +96698,14 @@ async function renderDailyPulse() {
 // the same one the menu bar shows: today (the month when nothing today), the month, or none.
 // Hover or focus shows the rest in a small card; nothing to show leaves the item as it was.
 function navStatPick(data) {
-    const p = data?.pulse, low = (data?.limits || []).find(l => l.leftPercent <= 25), figure = data?.preferences?.menuBar || 'today';
+    const low = (data?.limits || []).find(l => l.leftPercent <= 25);
     if (low) return { text: Math.round(low.leftPercent) + '% left', attention: true,
         head: low.account + ' · ' + low.window + ': ' + Math.round(low.leftPercent) + '% left' };
+    return spendFigurePick(data);
+}
+/** The Spend figure alone: today, else the month so far; null when off or nothing is priced. */
+function spendFigurePick(data) {
+    const p = data?.pulse, figure = data?.preferences?.menuBar || 'today';
     if (figure === 'off') return null;
     if (figure === 'today' && p?.today.spendUsd > 0) return { text: dollars(p.today.spendUsd) + ' today', head: 'Today · all services: ' + dollars(p.today.spendUsd) };
     if (p?.month.spendUsd > 0) return { text: dollars(p.month.spendUsd) + ' in ' + monthName(p.month.month), head: monthName(p.month.month, 'long') + ' so far: ' + dollars(p.month.spendUsd) };
@@ -96577,6 +96717,7 @@ async function renderNavStat() {
     if (!stat || !card || !button) return;
     let data = null;
     try { data = await loadPulse(); } catch {}
+    renderChatPulse(data);
     if (typeof renderChatCost === 'function' && typeof chatCurrent !== 'undefined') renderChatCost(chatCurrent);
     const pick = navStatPick(data);
     if (!pick) {
@@ -96626,6 +96767,32 @@ async function renderNavStat() {
         button.addEventListener('click', hide);
     }
 }
+// One quiet line under New chat's message box: the Spend figure and the plan closest to its limit. With the
+// figure set to Don't show, only a plan running low appears. Nothing to say hides it.
+function chatPulsePick(data) {
+    const spend = spendFigurePick(data), closest = data?.limits?.[0], low = closest?.leftPercent <= 25;
+    const parts = [], detail = [];
+    if (spend) { parts.push(spend.text); detail.push(spend.head); }
+    if (closest && (low || data?.preferences?.menuBar !== 'off')) {
+        const resets = pulseResets(closest.resetsAt), left = Math.round(closest.leftPercent) + '% left';
+        parts.push(left + ' on ' + closest.account);
+        detail.push(closest.account + ' · ' + closest.window + ': ' + left + (resets ? ', ' + resets : ''));
+    }
+    return parts.length ? { text: parts.join(' · '), detail: detail.join('. '), attention: Boolean(low) } : null;
+}
+function renderChatPulse(data) {
+    const line = $('chat-pulse');
+    if (!line) return;
+    const pick = chatPulsePick(data);
+    line.dataset.ready = String(Boolean(pick));
+    line.hidden = !pick || $('chat-hero').hidden;
+    if (!pick) return;
+    $('chat-pulse-text').textContent = pick.text;
+    line.title = pick.detail + '. Open Overview';
+    line.setAttribute('aria-label', pick.text + '. Open Overview');
+    if (pick.attention) line.dataset.attention = ''; else delete line.dataset.attention;
+}
+$('chat-pulse').onclick = () => nav('overview');
 void renderNavStat();
 setInterval(() => void renderNavStat(), 60000)?.unref?.();
 
@@ -96940,6 +97107,7 @@ var christmasDividerLights = '<svg viewBox="0 0 480 24" preserveAspectRatio="xMi
 var hanukkahFlames = '<svg viewBox="0 0 202 50" aria-hidden="true" focusable="false"><g class="ym-flame ym-f0"><rect x="18.2" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M20.2 12.0 C25.2 18.0 24.2 23.0 20.2 23.0 C16.2 23.0 15.2 18.0 20.2 12.0Z" fill="#ffcf5a"/><circle cx="20.2" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f1"><rect x="38.4" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M40.4 12.0 C45.4 18.0 44.4 23.0 40.4 23.0 C36.4 23.0 35.4 18.0 40.4 12.0Z" fill="#ffcf5a"/><circle cx="40.4" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f2"><rect x="58.6" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M60.6 12.0 C65.6 18.0 64.6 23.0 60.6 23.0 C56.6 23.0 55.6 18.0 60.6 12.0Z" fill="#ffcf5a"/><circle cx="60.6" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f0"><rect x="78.8" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M80.8 12.0 C85.8 18.0 84.8 23.0 80.8 23.0 C76.8 23.0 75.8 18.0 80.8 12.0Z" fill="#ffcf5a"/><circle cx="80.8" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f1"><rect x="99.0" y="20.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M101.0 6.0 C106.0 12.0 105.0 20.0 101.0 20.0 C97.0 20.0 96.0 12.0 101.0 6.0Z" fill="#ffcf5a"/><circle cx="101.0" cy="14.4" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f2"><rect x="119.2" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M121.2 12.0 C126.2 18.0 125.2 23.0 121.2 23.0 C117.2 23.0 116.2 18.0 121.2 12.0Z" fill="#ffcf5a"/><circle cx="121.2" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f0"><rect x="139.4" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M141.4 12.0 C146.4 18.0 145.4 23.0 141.4 23.0 C137.4 23.0 136.4 18.0 141.4 12.0Z" fill="#ffcf5a"/><circle cx="141.4" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f1"><rect x="159.6" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M161.6 12.0 C166.6 18.0 165.6 23.0 161.6 23.0 C157.6 23.0 156.6 18.0 161.6 12.0Z" fill="#ffcf5a"/><circle cx="161.6" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g><g class="ym-flame ym-f2"><rect x="179.8" y="23.0" width="4" height="16" rx="1.5" fill="#cfd9ee"/><path d="M181.8 12.0 C186.8 18.0 185.8 23.0 181.8 23.0 C177.8 23.0 176.8 18.0 181.8 12.0Z" fill="#ffcf5a"/><circle cx="181.8" cy="18.6" r="11" fill="#ffcf5a" opacity=".14"/></g></svg>';
 var evergreenTrees = '<svg viewBox="0 0 236 130" aria-hidden="true" focusable="false"><path fill="currentColor" d="M34 26L48.6 61.4H41.9L55.9 90.5H45.8L62.1 120.6H37.4V130H30.6V120.6H5.9L22.2 90.5H12.1L26.1 61.4H19.4ZM76 74L83.9 93H80.2L87.8 108.7H82.4L91.1 125H77.8V130H74.2V125H60.9L69.6 108.7H64.2L71.8 93H68.1ZM158 56L168.4 81.2H163.6L173.6 101.9H166.4L178 123.3H160.4V130H155.6V123.3H138L149.6 101.9H142.4L152.4 81.2H147.6ZM200 10L216.8 50.8H209.1L225.3 84.4H213.6L232.4 119.2H203.9V130H196.1V119.2H167.6L186.4 84.4H174.7L190.9 50.8H183.2Z"/></svg>';
 var graphiteSkyline = '<svg viewBox="0 0 236 130" aria-hidden="true" focusable="false"><path class="ym-city" fill="currentColor" fill-rule="evenodd" d="M8 74h24v56h-24zM13.3 83h4v6h-4zM13.3 96h4v6h-4zM22.7 96h4v6h-4zM22.7 109h4v6h-4zM13.3 122h4v6h-4zM35 38h28v92h-28zM39.0 47h4v6h-4zM55.0 47h4v6h-4zM39.0 60h4v6h-4zM47.0 60h4v6h-4zM47.0 73h4v6h-4zM55.0 73h4v6h-4zM39.0 86h4v6h-4zM55.0 86h4v6h-4zM47.0 99h4v6h-4zM39.0 112h4v6h-4zM47.0 112h4v6h-4zM39.0 125h4v6h-4zM55.0 125h4v6h-4zM48 24h2v14h-2zM66 92h20v38h-20zM70.0 101h4v6h-4zM78.0 101h4v6h-4zM78.0 114h4v6h-4zM142 84h24v46h-24zM156.7 93h4v6h-4zM147.3 106h4v6h-4zM156.7 106h4v6h-4zM147.3 119h4v6h-4zM169 28h30v102h-30zM173.5 37h4v6h-4zM182.0 37h4v6h-4zM182.0 50h4v6h-4zM190.5 50h4v6h-4zM173.5 63h4v6h-4zM190.5 63h4v6h-4zM173.5 76h4v6h-4zM182.0 76h4v6h-4zM190.5 89h4v6h-4zM173.5 102h4v6h-4zM182.0 102h4v6h-4zM190.5 102h4v6h-4zM173.5 115h4v6h-4zM174 28a10 10 0 0 1 20 0zM183 8h2v10h-2zM202 62h26v68h-26zM208.0 71h4v6h-4zM218.0 84h4v6h-4zM208.0 97h4v6h-4zM218.0 97h4v6h-4zM208.0 110h4v6h-4zM218.0 123h4v6h-4z"/><path class="ym-city-lights" d="M13.3 96h4v6h-4zM55.0 47h4v6h-4zM39.0 86h4v6h-4zM47.0 112h4v6h-4zM78.0 114h4v6h-4zM147.3 119h4v6h-4zM173.5 63h4v6h-4zM182.0 102h4v6h-4zM218.0 97h4v6h-4z"/></svg>';
+var christmasTree = '<svg viewBox="0 0 236 150" aria-hidden="true" focusable="false"><path class="ym-tree" fill="currentColor" d="M118 14L139 52H130L153 87H142L169 128H124V150H112V128H67L94 87H83L106 52H97Z"/><g class="ym-tree-trim"><path d="M100 47Q115 62 134 50M88 77Q115 98 146 80M75 104Q118 132 161 104" fill="none" stroke="#c99a2e" stroke-width="1.3" stroke-linecap="round"/><g class="ym-bulb ym-b0"><circle class="ym-glass" cx="98" cy="51" r="3.2" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-glass" cx="112" cy="58" r="3.2" fill="#ffd166"/></g><g class="ym-bulb ym-b3"><circle class="ym-glass" cx="130" cy="55" r="3.2" fill="#5aa9ff"/></g><g class="ym-bulb ym-b2"><circle class="ym-glass" cx="91" cy="80" r="3.2" fill="#ffd166"/></g><g class="ym-bulb ym-b3"><circle class="ym-glass" cx="106" cy="88" r="3.2" fill="#5aa9ff"/></g><g class="ym-bulb ym-b0"><circle class="ym-glass" cx="123" cy="90" r="3.2" fill="#ff5a5f"/></g><g class="ym-bulb ym-b4"><circle class="ym-glass" cx="142" cy="83" r="3.2" fill="#ff9f43"/></g><g class="ym-bulb ym-b4"><circle class="ym-glass" cx="80" cy="108" r="3.2" fill="#ff5a5f"/></g><g class="ym-bulb ym-b1"><circle class="ym-glass" cx="98" cy="116" r="3.2" fill="#ffd166"/></g><g class="ym-bulb ym-b2"><circle class="ym-glass" cx="118" cy="119" r="3.2" fill="#5aa9ff"/></g><g class="ym-bulb ym-b0"><circle class="ym-glass" cx="138" cy="116" r="3.2" fill="#ff9f43"/></g><g class="ym-bulb ym-b3"><circle class="ym-glass" cx="156" cy="108" r="3.2" fill="#ff5a5f"/></g><path d="M118 2l3.5 7.5 8 .8-6 5.4 1.8 7.9-7.3-4.2-7.3 4.2 1.8-7.9-6-5.4 8-.8Z" fill="#ffc53d"/><path d="M146 134h20v16h-20ZM76 138h16v12h-16Z" fill="#e0484f"/><path d="M168 140h14v10h-14Z" fill="#3f86dd"/><path d="M154.5 134h3v16h-3ZM82.5 138h3v12h-3ZM173.5 140h3v10h-3Z" fill="#ffd166"/></g></svg>';
 
 // packages/dashboard/themes.ts
 var basicPalettes = [
@@ -96988,7 +97156,7 @@ var themeSeasons = [
   {
     id: "christmas",
     name: "Christmas",
-    note: "string lights along the top",
+    note: "string lights and a tree in the sidebar",
     from: [12, 1],
     to: [1, 6],
     // Red and green from the string lights (Xavier, Dec 17 2026): green in the chat and pages, red in the sidebar's
@@ -97110,17 +97278,21 @@ html[data-palette=christmas] :is(#sidebar-account .account-avatar,.license-avata
 html[data-palette=christmas] :is(#sidebar-account .account-avatar,.license-avatar)::after{content:"";position:absolute;top:-6px;left:50%;width:30%;height:8px;transform:translateX(-50%);background:radial-gradient(circle at 50% 2.5px,#0000 0 1.3px,#a8781f 1.5px 2.3px,#0000 2.5px) top/100% 5px no-repeat,linear-gradient(90deg,#9c6d1c,#f2d06b 45%,#b98a2a) bottom/100% 4px no-repeat;border-radius:0 0 1px 1px;pointer-events:none}
 html[data-palette=christmas] .license-avatar::after{top:-8px;height:10px;background:radial-gradient(circle at 50% 3px,#0000 0 1.6px,#a8781f 1.8px 2.8px,#0000 3px) top/100% 6px no-repeat,linear-gradient(90deg,#9c6d1c,#f2d06b 45%,#b98a2a) bottom/100% 5px no-repeat}
 html[data-palette=christmas] main>header,html[data-palette=christmas] aside>.brand{margin-top:14px}
-/* Faded scenery standing on the sidebar's account line, behind the chats (Xavier, Dec 18 2026): a few trees for Evergreen, a skyline for Graphite. */
+/* Faded scenery standing on the sidebar's account line, behind the chats (Xavier, Dec 18 2026): a few trees for Evergreen, a skyline for Graphite,
+   one trimmed tree for Christmas (Dec 21 2026). */
 .sidebar-scene{display:none;position:absolute;left:-8px;right:-8px;bottom:-12px;z-index:-1;pointer-events:none}
 .sidebar-scene>svg{display:block;width:100%;height:auto}
-html:is([data-palette=evergreen],[data-palette=graphite]) #chat-sidebar{position:relative;isolation:isolate}
-html[data-palette=evergreen] .scene-evergreen,html[data-palette=graphite] .scene-graphite{display:block}
+html:is([data-palette=evergreen],[data-palette=graphite],[data-palette=christmas]) #chat-sidebar{position:relative;isolation:isolate}
+html[data-palette=evergreen] .scene-evergreen,html[data-palette=graphite] .scene-graphite,html[data-palette=christmas] .scene-christmas{display:block}
 /* Evergreen's spend card takes the trees' green: in the theme's red it read as a major error (Xavier, Dec 18 2026). */
 html[data-palette=evergreen]:not([data-theme=dark]) .spend-hero{--accent:#286c45;--accent-soft:#e4f1e9}
 html[data-palette=evergreen][data-theme=dark] .spend-hero{--accent:#5cc28a;--accent-soft:#1b3527}
 .scene-evergreen{color:#2f7a4f;opacity:.16}html[data-theme=dark] .scene-evergreen{color:#5cc28a;opacity:.14}
 .scene-graphite{color:#4a586c}html[data-theme=dark] .scene-graphite{color:#c3cbd6}
 .ym-city{opacity:.14}html[data-theme=dark] .ym-city{opacity:.1}
+.scene-christmas{color:#2f7a4f}html[data-theme=dark] .scene-christmas{color:#5cc28a}
+.ym-tree{opacity:.18}html[data-theme=dark] .ym-tree{opacity:.16}
+.ym-tree-trim{opacity:.42}html[data-theme=dark] .ym-tree-trim{opacity:.38}
 /* The lit windows are for dark mode only (Xavier, Dec 18 2026). */
 .ym-city-lights{display:none}html[data-theme=dark] .ym-city-lights{display:block;fill:#ffd98a;opacity:.6}
 html body[data-sidebar=compact] .sidebar-scene.sidebar-scene{display:none}
@@ -97160,7 +97332,7 @@ ${themeSeasons.map((p2) => tile("palette", p2.id, p2.name, themeArt[p2.id], ` da
 </fieldset>
 </div>`;
 var seasonLightsHtml = `<div class="season-lights" aria-hidden="true">${christmasLights}</div>`;
-var sidebarScenesHtml = `<div class="sidebar-scene scene-evergreen" aria-hidden="true">${evergreenTrees}</div><div class="sidebar-scene scene-graphite" aria-hidden="true">${graphiteSkyline}</div>`;
+var sidebarScenesHtml = `<div class="sidebar-scene scene-evergreen" aria-hidden="true">${evergreenTrees}</div><div class="sidebar-scene scene-graphite" aria-hidden="true">${graphiteSkyline}</div><div class="sidebar-scene scene-christmas" aria-hidden="true">${christmasTree}</div>`;
 var seasonDividerLightsHtml = `<div class="season-lights-divider" aria-hidden="true">${christmasDividerLights}</div>`;
 var seasonFlamesHtml = `<div class="season-flames" aria-hidden="true">${hanukkahFlames}</div>`;
 var themeScript = `
@@ -97380,7 +97552,7 @@ installSelectPickers();
 // packages/dashboard/menu-style.ts
 var surface = ":is([role=menu],.menu-surface)";
 var item = ":is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],.menu-item)";
-var keys = "html:not([data-input=pointer])";
+var keys2 = "html:not([data-input=pointer])";
 var pointer = "html[data-input=pointer]";
 var menuCss = `
 ${surface}{box-sizing:border-box;min-width:200px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px light-dark(#26104424,#00000066),0 1px 3px light-dark(#2610440f,#00000033);font-size:13px}
@@ -97389,15 +97561,15 @@ ${surface} ${item}{display:flex;align-items:center;gap:10px;box-sizing:border-bo
 ${surface} ${item}+${item}{margin-top:1px}
 ${surface} ${item} :is(svg,.action-glyph){width:16px;height:16px;flex:none;color:var(--muted)}
 ${pointer} ${surface} ${item}:hover:not(:disabled,[aria-disabled=true]),
-${keys} ${surface} ${item}:focus{background:var(--menu-hover)}
-${keys} ${surface} ${item}:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
-${pointer} ${surface} ${item}:hover:not(:disabled) :is(svg,.action-glyph),${keys} ${surface} ${item}:focus :is(svg,.action-glyph){color:var(--ink)}
+${keys2} ${surface} ${item}:focus{background:var(--menu-hover)}
+${keys2} ${surface} ${item}:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+${pointer} ${surface} ${item}:hover:not(:disabled) :is(svg,.action-glyph),${keys2} ${surface} ${item}:focus :is(svg,.action-glyph){color:var(--ink)}
 ${surface} ${item}:disabled{opacity:1;color:var(--muted)}
 ${surface} :is(${item}.overflow-danger,${item}[data-danger],#chat-thread-delete,#chat-project-remove){color:var(--menu-danger)}
 ${surface} :is(${item}.overflow-danger,${item}[data-danger],#chat-thread-delete,#chat-project-remove) :is(svg,.action-glyph){color:currentColor}
 ${pointer} ${surface} :is(.overflow-danger,[data-danger],#chat-thread-delete,#chat-project-remove):hover,
-${keys} ${surface} :is(.overflow-danger,[data-danger],#chat-thread-delete,#chat-project-remove):focus{background:var(--menu-danger-hover)}
-${keys} ${surface} :is(.overflow-danger,[data-danger],#chat-thread-delete,#chat-project-remove):focus{box-shadow:inset 0 0 0 1.5px var(--menu-danger)}
+${keys2} ${surface} :is(.overflow-danger,[data-danger],#chat-thread-delete,#chat-project-remove):focus{background:var(--menu-danger-hover)}
+${keys2} ${surface} :is(.overflow-danger,[data-danger],#chat-thread-delete,#chat-project-remove):focus{box-shadow:inset 0 0 0 1.5px var(--menu-danger)}
 ${surface} :is(hr,.overflow-divider,.menu-divider){flex:none;width:auto;height:0;margin:5px 6px;border:0;border-top:1px solid var(--line)}
 :root{--menu-hover:color-mix(in srgb,var(--accent) 12%,var(--surface));--menu-danger:light-dark(#a53131,#f4a6ab);--menu-danger-hover:color-mix(in srgb,var(--menu-danger) 10%,var(--surface))}
 @media(forced-colors:active){${surface} ${item}:is(:hover,:focus){outline:2px solid Highlight!important;outline-offset:-2px}}
@@ -104567,6 +104739,8 @@ function renderChatConversation(pendingTurn = chatCurrent.pendingTurn) {
   host.hidden = !turns.length;
   refreshChatContextMarker(chatCurrent);
   $("chat-hero").hidden = Boolean(turns.length);
+  // The spend line belongs to an empty chat only; renderChatPulse marks it ready once it has something to say.
+  $("chat-pulse").hidden = Boolean(turns.length) || $("chat-pulse").dataset.ready !== "true";
   host.scrollTop = host.scrollHeight;
   chatPrompt.placeholder = turns.length ? "Ask a follow-up…" : "Message your agents, or type / for plugins";
 }
@@ -106191,6 +106365,7 @@ var chatHtml = `<section id="chat">
     </div>
   </div>
 </form>
+${chatPulseHtml}
 <dialog id="chat-capabilities-popup" class="chat-account-dialog dialog-md" aria-labelledby="chat-capabilities-title">
   <div class="chat-account-dialog-heading">
     <h2 id="chat-capabilities-title">Plugins for this chat</h2>
@@ -110567,7 +110742,7 @@ var adminTabs = {
   trials: { name: "Trials & installs", about: "Trials started in the app, updates and store installs over 30 days.", ask: "How many trials became customers this month?" },
   downloads: { name: "Downloads", about: "Installer downloads and app updates over 30 days.", ask: "Which day had the most downloads this month?" },
   revenue: { name: "Revenue", about: "New sales, refunds and active licenses over 30 days.", ask: "How much did we sell this month, and were there refunds?" },
-  listings: { name: "Listings", about: "Where YottaMod is listed, with status, version and installs.", ask: "Which store listings are behind the current version?" }
+  listings: { name: "Listings", about: "Status, version and installs. Downloads cover 30 days.", ask: "Which store listings are behind the current version?" }
 };
 var glyph3 = (path2) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path2}"/></svg>`;
 var adminEntryIcon = glyph3("M12 3 5 6v5c0 4.500 2.900 8.200 7 10 4.100-1.800 7-5.500 7-10V6ZM9 12l2 2 4-4");
@@ -110623,7 +110798,7 @@ main[data-page=admin] header .filters,main[data-page=admin]>.statusline{display:
 #admin :is(th,td):first-child{padding-left:20px}#admin :is(th,td):last-child{padding-right:20px}#admin tr:last-child td{border-bottom:0}#admin td a{color:var(--accent);font-weight:550;text-decoration:none}
 #admin .admin-rows{--row:49px;height:calc(37px + 5*var(--row));overflow:auto;overscroll-behavior-y:auto}#admin .admin-rows:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #admin .admin-rows::-webkit-scrollbar{width:9px;height:0}#admin .admin-rows::-webkit-scrollbar-thumb{border:2px solid var(--surface);border-radius:9px;background:color-mix(in srgb,var(--muted) 55%,var(--surface))}#admin .admin-rows::-webkit-scrollbar-track{background:transparent}
-#admin .admin-rows table{width:100%;min-width:720px;table-layout:fixed;border-collapse:separate;border-spacing:0}#admin .admin-rows th{position:sticky;top:0;z-index:1;box-sizing:border-box;height:37px;padding-block:0;vertical-align:middle;background:color-mix(in srgb,var(--line) 28%,var(--surface))}#admin .admin-rows th:first-child{width:32%}#admin .admin-wide th:first-child{width:27%}#admin .admin-wide th:nth-child(2){width:43%}#admin .admin-rows th:last-child:empty{width:52px}#admin .admin-rows th.num:last-child:empty{width:120px}#admin .admin-rows td{overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;height:var(--row);padding-block:0}
+#admin .admin-rows table{width:100%;min-width:720px;table-layout:fixed;border-collapse:separate;border-spacing:0}#admin .admin-rows th{position:sticky;top:0;z-index:1;box-sizing:border-box;height:37px;padding-block:0;vertical-align:middle;background:color-mix(in srgb,var(--line) 28%,var(--surface))}#admin .admin-rows th:first-child{width:32%}#admin .admin-wide th:first-child{width:25%}#admin .admin-wide th:nth-child(2){width:37%}#admin .admin-wide th:last-child{width:17%}#admin .admin-rows.admin-wide{height:auto}#admin .admin-rows th:last-child:empty{width:52px}#admin .admin-rows th.num:last-child:empty{width:120px}#admin .admin-rows td{overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;height:var(--row);padding-block:0}
 #admin .admin-none td{height:calc(5*var(--row));color:var(--muted);text-align:center;white-space:normal}#admin .admin-sort{vertical-align:middle;display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none;color:inherit;font:inherit;cursor:pointer}#admin .num .admin-sort{flex-direction:row-reverse}
 #admin .admin-sort:is(:hover,:focus-visible),#admin [aria-sort=ascending] .admin-sort,#admin [aria-sort=descending] .admin-sort{color:var(--ink)}#admin .admin-sort svg{width:12px;height:12px;opacity:0}#admin .admin-sort:is(:hover,:focus-visible) svg{opacity:.5}#admin :is([aria-sort=ascending],[aria-sort=descending]) .admin-sort svg{opacity:1}#admin [aria-sort=descending] .admin-sort svg{transform:rotate(180deg)}
 #admin .admin-count{margin:0;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
@@ -110820,7 +110995,8 @@ var adminSorts = new Map(), adminScrolls = new Map();
 function adminKeyed(show, by) { return { show, by }; }
 function adminEmpty(text) { const note = el("p", text); note.className = "empty"; return note; }
 /**
- * Every table is five rows tall (Xavier, Dec 18 2026): more rows scroll under a fixed heading, fewer are filled with blank
+ * Listings (wide) is a short fixed list, so it shows every row (Dec 21 2026).
+ * Every other table is five rows tall (Xavier, Dec 18 2026): more rows scroll under a fixed heading, fewer are filled with blank
  * ones and none shows a message, so the page never jumps. Headings sort. Columns whose name starts with # hold numbers.
  * A cell is text, a node, or adminKeyed(shown, value to sort by). open(index) makes whole rows clickable, with a real
  * button in the first cell, wide gives the second column room for a sentence, and fit drops the
@@ -111205,12 +111381,12 @@ var adminViews = {
       adminCharts(adminChart("Purchases", data.days, "purchases", "In the last 30 days"), adminChart("Refunds and disputes", data.days, "refunds", "Counted on the day they happened")), adminPurchases(recent.purchases)];
   },
   async listings() {
-    return [adminCard("Where YottaMod is listed", adminTable("Listings", ["Where", "Status", "Version", "#Installs"], (await adminRead("activity")).listings.map(item => {
+    return [adminCard("Where to get YottaMod", adminTable("Listings", ["Where", "Status", "Version", "#Installs", "#Downloads"], (await adminRead("activity")).listings.map(item => {
       const link = el("a", item.name);
       link.href = item.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      return [link, adminPill(item.status), item.version || "—", adminKeyed(adminCount(item.installs), item.installs)];
+      return [link, adminPill(item.status), item.version || "—", adminKeyed(adminCount(item.installs), item.installs), adminKeyed(adminCount(item.downloads), item.downloads)];
     }), { wide: true }))];
   },
 };
@@ -112392,17 +112568,6 @@ function openProjectRename(project, trigger) {
 }
 ${chartsScript}/** True on yottamod.com/app/ (a paired browser), where Mac-only parts are hidden. */
 function remoteBrowser() { const path = globalThis.location?.pathname || ''; return path.startsWith('/app/') || path.startsWith('/remote/'); }
-// Home (Xavier, Dec 18 2026): Overview once an account is connected or usage is recorded, so spend is the first
-// thing you see; Chat on a new Mac, to get started. Until the first state arrives, the last answer stands in.
-var homePending = true; // var: a global the extracted nav() in tests can set too
-function homeView() {
-    let saved = 'chat';
-    try { saved = localStorage.getItem('yottamod-home') === 'overview' ? 'overview' : 'chat'; } catch {}
-    if (!state) return saved;
-    const home = (state.chatAccounts || []).length || state.efficiency?.current?.usageReports ? 'overview' : 'chat';
-    try { localStorage.setItem('yottamod-home', home); } catch {}
-    return home;
-}
 /** Daily's switch, remembered on this Mac so the sidebar is right before the first state arrives. */
 function dailyShown() {
     if (state && 'dailyShown' in state) return state.dailyShown === true;
@@ -112415,8 +112580,9 @@ function showDailyNav() {
     if (button) button.hidden = !shown;
 }
 function nav(view) {
-    if (view === 'home') { globalThis.homePending = !state; view = typeof homeView === 'function' ? homeView() : 'chat'; }
-    else globalThis.homePending = false;
+    // Home is Chat for everyone (Xavier, Dec 21 2026): people open YottaMod to work, and Overview every time
+    // put spend in their face. The line under the message box (renderChatPulse) keeps it in view.
+    if (view === 'home') view = 'chat';
     if (view === 'costs' || view === 'activity') view = 'overview';
     // Daily's second tab was called Thoughts until Dec 17 2026; its id stays 'thoughts' so links and saved tabs keep working.
     if (view === 'briefing') view = 'thoughts';
@@ -112548,12 +112714,6 @@ function render() {
     $('overview-coverage').textContent = uncounted.length
         ? 'These totals don’t include ' + uncounted.join(', ') + ', which sent no token counts this period.'
         : '';
-    // Spend (and Spend this month) counts each report once at its best basis: reported charge, else the agent's
-    // own estimate, else list price. This card is list price only, so the two can differ; say by how much and why.
-    const bestUsd = d.costs.some(c => c.totals.bestUsd != null) ? d.costs.reduce((n, c) => n + (c.totals.bestUsd ?? 0), 0) : null;
-    const bestReports = d.costs.reduce((n, c) => n + (c.totals.bestReports ?? 0), 0);
-    const spendGap = bestUsd != null && Math.abs(bestUsd - (d.apiEquivalentUsd ?? 0)) >= 0.005;
-    const extraPriced = bestReports - u.pricedReports;
     renderOverviewHighlights();
     renderOverviewTrend(d);
     renderTimeView(d);
@@ -112737,8 +112897,6 @@ ${settingsScript}async function load(force = false) {
         if (filterRefreshPending) return;
         const signature = JSON.stringify(next), first = !state;
         state = next;
-        // Home picked before the first state arrived: correct it, unless the person already started typing in Chat.
-        if (first && globalThis.homePending && typeof homeView === 'function' && page !== homeView() && !$('chat-prompt')?.value) nav('home');
         // Plugins opened before the first state arrived still show Checking…; check them now.
         if (first && page === 'plugins' && typeof refreshPlugins === 'function') queueMicrotask(refreshPlugins);
         // Reports opened before the first state arrived have no period list yet.
@@ -115686,6 +115844,10 @@ async function startDashboard(store, projectId, options = {}) {
   backupTimer?.unref();
   firstBackup?.unref();
   spending.purgeManualEntries();
+  try {
+    repairResumedCosts(store);
+  } catch {
+  }
   purgeEnteredAccountValues(store);
   const alerts = new AlertEngine(store), access3 = options.licensing ?? licensing2;
   void clearRemovedGigs(store).catch(() => {
@@ -116277,7 +116439,7 @@ async function startDashboard(store, projectId, options = {}) {
               ),
               dashboard: d,
               ratings: store.setting("paused") ? [] : chat.history.ratingSummary(q.project === "all" ? [...allowed] : [q.project]),
-              agentSpending: summarizeAgentSpend(d),
+              agentSpending: summarizeAgentSpend(d, firstUsageReport(store, d.projects.map((project) => project.id))),
               efficiency: efficiencySummary(store, d.projects.map((project) => project.id), { timeZone: q.timeZone }),
               catalog: catalogSnapshot(store),
               scope: [...allowed],
@@ -118184,9 +118346,9 @@ async function startDashboard(store, projectId, options = {}) {
   };
 }
 async function clearRemovedGigs(store) {
-  const keys2 = ["gigs_enabled", "gigs_reached", "gigs_origin"];
-  if (!keys2.some((key6) => store.setting(key6) !== void 0)) return;
-  for (const key6 of keys2) store.db.prepare("DELETE FROM settings WHERE key=?").run(key6);
+  const keys3 = ["gigs_enabled", "gigs_reached", "gigs_origin"];
+  if (!keys3.some((key6) => store.setting(key6) !== void 0)) return;
+  for (const key6 of keys3) store.db.prepare("DELETE FROM settings WHERE key=?").run(key6);
   if (process.platform === "darwin")
     await promisify28(execFile31)("/usr/bin/security", ["delete-generic-password", "-s", "com.yottamod.gigs.v1", "-a", "session"]).catch(() => {
     });
@@ -118293,7 +118455,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes9(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.22", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.24", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");

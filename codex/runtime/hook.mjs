@@ -20985,7 +20985,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.22";
+  integrationVersion = "0.6.24";
   capabilities = {
     sessions: "supported",
     tools: "supported",

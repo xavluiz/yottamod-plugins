@@ -20072,7 +20072,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.22", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.24", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -22062,6 +22062,10 @@ var TaskLedger = class {
 };
 
 // packages/core/pricing-estimate.ts
+var singleWriteTtl = {
+  openai: "30m",
+  [bedrockCatalogProvider]: "30m"
+};
 function calculateCatalogPrice(model, usage) {
   for (const n of [
     usage.input,
@@ -22072,7 +22076,7 @@ function calculateCatalogPrice(model, usage) {
   ])
     if (!Number.isSafeInteger(n) || n < 0)
       throw Error("Invalid normalized token count");
-  if (model.contextTokens !== null && usage.input > model.contextTokens)
+  if (!usage.runTotal && model.contextTokens !== null && usage.input > model.contextTokens)
     return null;
   const writes = usage.cacheCreation ?? 0;
   if (usage.cached + writes > usage.input)
@@ -22080,8 +22084,12 @@ function calculateCatalogPrice(model, usage) {
   if (usage.reasoning && model.reasoningBilling === "unknown") return null;
   if (model.reasoningBilling === "included_in_output" && (usage.reasoning ?? 0) > usage.output)
     return null;
-  const candidates = model.rates.filter(
-    (p) => p.mode === (usage.mode ?? "standard") && usage.input >= p.minInput && (p.maxInput === null || usage.input <= p.maxInput)
+  const bands = model.rates.filter(
+    (p) => p.mode === (usage.mode ?? "standard")
+  );
+  const base2 = Math.min(...bands.map((p) => p.minInput));
+  const candidates = bands.filter(
+    (p) => usage.runTotal ? p.minInput === base2 : usage.input >= p.minInput && (p.maxInput === null || usage.input <= p.maxInput)
   );
   if (candidates.length !== 1) return null;
   const price = candidates[0];
@@ -22095,6 +22103,7 @@ function calculateCatalogPrice(model, usage) {
     mode: usage.mode ?? "standard",
     assumptions: [
       ...!usage.mode ? ["Standard-rate scenario; observed processing mode is unknown."] : [],
+      ...usage.runTotal ? ["Total of a whole run, priced at the base context band."] : [],
       "Token component only; tools, regional premiums, storage and unobserved charges are excluded."
     ]
   };
@@ -22129,7 +22138,10 @@ function buildEstimator(snapshots) {
     );
     const eligible = inRange.map((record3) => ({
       record: record3,
-      quote: calculateCatalogPrice(record3.model, usage)
+      quote: calculateCatalogPrice(record3.model, {
+        ...usage,
+        cacheTtl: usage.cacheTtl ?? singleWriteTtl[record3.model.provider]
+      })
     })).filter((item) => item.quote !== null);
     const before = eligible.filter(
       (item) => Date.parse(item.record.model.retrievedAt) <= time3
@@ -22509,7 +22521,9 @@ var SpendingIntelligence = class {
             cached: Number(m.cached_input_tokens),
             output: Number(m.output_tokens),
             cacheCreation: m.cache_creation_tokens,
-            reasoning: m.reasoning_tokens
+            reasoning: m.reasoning_tokens,
+            // Only Chat reports a whole run at once; collectors report single requests, with their source.
+            runTotal: m.request_id === void 0 && m.provenance === void 0
           });
           if (quote2) {
             estimate = quote2.amountUsd;
@@ -22517,6 +22531,13 @@ var SpendingIntelligence = class {
             pricingAssumptions = quote2.assumptions;
           }
         }
+      }
+      if (estimate === null && e.provider === "claude_code" && m.cost_basis === "estimated" && m.cost_usd !== void 0) {
+        estimate = Number(m.cost_usd);
+        pricingProvenance = { kind: "agent_estimate", source: e.provider };
+        pricingAssumptions = [
+          "Claude Code's own estimate at list prices; the report doesn't say how long its cache writes last."
+        ];
       }
       return {
         eventId: e.id,
@@ -24430,7 +24451,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.22" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.24" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
@@ -25412,7 +25433,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.22";
+  integrationVersion = "0.6.24";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25682,7 +25703,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.22 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.24 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25878,7 +25899,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.22", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.24", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
