@@ -166,7 +166,7 @@ var temporaryName = new RegExp(`^[A-Za-z0-9_-][A-Za-z0-9._-]*\\.json\\.${uuid}\\
 
 // packages/storage/paths.ts
 import { homedir } from "node:os";
-import { resolve, join as join3, isAbsolute, relative, sep, dirname } from "node:path";
+import { resolve, join as join3, isAbsolute, relative, sep, dirname, delimiter } from "node:path";
 import { existsSync as existsSync3, mkdirSync, lstatSync as lstatSync2, chmodSync, realpathSync, readFileSync as readFileSync2 } from "node:fs";
 import { execFileSync } from "node:child_process";
 function resolveDataLocation(path, seen = /* @__PURE__ */ new Set()) {
@@ -207,7 +207,14 @@ function within(child, parent) {
   const rel = relative(parent, child);
   return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
-function gitRoot(path) {
+function gitUsable(platform = process.platform, env = process.env, exists = existsSync3) {
+  if (platform !== "darwin") return true;
+  const found = (env.PATH || "/usr/bin:/bin").split(delimiter).filter(Boolean).map((folder) => join3(folder, "git")).find(exists);
+  if (found !== "/usr/bin/git") return true;
+  return [env.DEVELOPER_DIR, "/var/db/xcode_select_link", "/Library/Developer/CommandLineTools", "/Applications/Xcode.app/Contents/Developer"].some((folder) => folder && exists(join3(folder, "usr", "bin", "git")));
+}
+function gitRoot(path, usable = gitUsable()) {
+  if (!usable) return gitRootWithoutGit(path);
   try {
     return realpathSync(execFileSync("git", ["-C", realpathSync(path), "rev-parse", "--show-toplevel"], {
       encoding: "utf8",
@@ -2298,8 +2305,8 @@ function emoji() {
 }
 var ipv4 = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/;
 var ipv6 = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/;
-var mac = (delimiter) => {
-  const escapedDelim = escapeRegex(delimiter ?? ":");
+var mac = (delimiter2) => {
+  const escapedDelim = escapeRegex(delimiter2 ?? ":");
   return new RegExp(`^(?:[0-9A-F]{2}${escapedDelim}){5}[0-9A-F]{2}$|^(?:[0-9a-f]{2}${escapedDelim}){5}[0-9a-f]{2}$`);
 };
 var cidrv4 = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/;
@@ -20573,9 +20580,10 @@ var LedgerStore = class {
     this.project(projectId, includeExcluded);
     return this.db.prepare("SELECT payload FROM events WHERE project_id=? AND provider=? AND session_id=? ORDER BY timestamp,id").all(projectId, provider, sessionId).map((row) => JSON.parse(String(row.payload)));
   }
-  events(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString()) {
+  /** `types` leaves other events in the database: reading every tool event to add up usage froze a long history for seconds (Dec 22 2026). */
+  events(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), types) {
     if (projectId) this.project(projectId);
-    return this.db.prepare(`SELECT e.payload FROM events e JOIN projects p ON p.id=e.project_id WHERE p.excluded=0 AND e.timestamp>=? AND e.timestamp<=? ${projectId ? "AND p.id=?" : ""} ORDER BY e.timestamp,e.id`).all(...projectId ? [since, until, projectId] : [since, until]).map((row) => JSON.parse(String(row.payload)));
+    return this.db.prepare(`SELECT e.payload FROM events e JOIN projects p ON p.id=e.project_id WHERE p.excluded=0 AND e.timestamp>=? AND e.timestamp<=? ${projectId ? "AND p.id=?" : ""} ${types ? "AND e.type IN (SELECT value FROM json_each(?))" : ""} ORDER BY e.timestamp,e.id`).all(since, until, ...projectId ? [projectId] : [], ...types ? [JSON.stringify(types)] : []).map((row) => JSON.parse(String(row.payload)));
   }
   sessionRows(projectId) {
     if (projectId) this.project(projectId);
@@ -20680,9 +20688,11 @@ var LedgerStore = class {
       return count;
     });
   }
+  /** quick_check reads the whole file, saved chat files included, so an open dashboard repeats it once an hour, not on every refresh. */
+  checked;
   health() {
-    const check2 = this.db.prepare("PRAGMA quick_check").get();
-    return { database: check2?.quick_check === "ok" ? "healthy" : "unhealthy", schemaVersion: Number(this.db.prepare("PRAGMA user_version").get().user_version), paused: this.setting("paused"), retentionDays: this.setting("retention_days"), enrolledProjects: this.projects().length, events: Number(this.db.prepare("SELECT count(*) AS n FROM events").get().n), staleSessions: Number(this.db.prepare("SELECT count(*) AS n FROM sessions WHERE recovery_attention=1").get().n) };
+    if (!this.checked || Date.now() - this.checked.at > 36e5) this.checked = { at: Date.now(), ok: this.db.prepare("PRAGMA quick_check").get()?.quick_check === "ok" };
+    return { database: this.checked.ok ? "healthy" : "unhealthy", schemaVersion: Number(this.db.prepare("PRAGMA user_version").get().user_version), paused: this.setting("paused"), retentionDays: this.setting("retention_days"), enrolledProjects: this.projects().length, events: Number(this.db.prepare("SELECT count(*) AS n FROM events").get().n), staleSessions: Number(this.db.prepare("SELECT count(*) AS n FROM sessions WHERE recovery_attention=1").get().n) };
   }
   export(projectId, options = {}) {
     if (projectId) this.project(projectId, true);
@@ -20985,7 +20995,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.24";
+  integrationVersion = "0.6.25";
   capabilities = {
     sessions: "supported",
     tools: "supported",

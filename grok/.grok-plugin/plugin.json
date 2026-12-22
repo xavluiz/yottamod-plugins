@@ -1,7 +1,7 @@
 {
   "name": "yottamod",
   "displayName": "YottaMod",
-  "version": "0.6.24",
+  "version": "0.6.25",
   "description": "Your AI. Under control. Ask Grok about AI spend, usage, verified outcomes and unfinished work in the YottaMod project you opened, read from your local data.",
   "author": {
     "name": "YottaMod",

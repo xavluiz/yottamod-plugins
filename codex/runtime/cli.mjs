@@ -2022,8 +2022,8 @@ function emoji() {
 }
 var ipv4 = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/;
 var ipv6 = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/;
-var mac = (delimiter) => {
-  const escapedDelim = escapeRegex(delimiter ?? ":");
+var mac = (delimiter2) => {
+  const escapedDelim = escapeRegex(delimiter2 ?? ":");
   return new RegExp(`^(?:[0-9A-F]{2}${escapedDelim}){5}[0-9A-F]{2}$|^(?:[0-9a-f]{2}${escapedDelim}){5}[0-9a-f]{2}$`);
 };
 var cidrv4 = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/;
@@ -20072,7 +20072,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.24", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.25", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20131,8 +20131,8 @@ var LicenseService = class {
       } catch {
       }
       const dates = { trialStartedAt: started, trialEndsAt: extended2 ? this.previewUntil : ends };
-      if (remaining && extended2 && now >= ends) return { ...result("trial", true, "Preview extended while sales open: " + remaining + " day(s) remaining.", remaining), ...dates };
-      return { ...remaining ? result("trial", true, "Free trial: " + remaining + " day(s) remaining.", remaining) : result("expired", false, "Your trial ended. Activate a license to continue using the application dashboard. Export and privacy controls remain available.", 0), ...dates };
+      if (remaining && extended2 && now >= ends) return { ...result("trial", true, "Preview extended while sales open: " + remaining + (remaining === 1 ? " day" : " days") + " remaining.", remaining), ...dates };
+      return { ...remaining ? result("trial", true, "Free trial: " + remaining + (remaining === 1 ? " day" : " days") + " remaining.", remaining) : result("expired", false, "Your trial ended. Activate a license to continue using the application dashboard. Export and privacy controls remain available.", 0), ...dates };
     } catch (error62) {
       return unavailableStatus(result("unavailable", false, ""), error62);
     }
@@ -20446,7 +20446,7 @@ var YottaModLicenseService = class {
       if (!s.entitlement && s.localTrialStartedAt !== void 0) {
         seen();
         const ends = s.localTrialStartedAt + trialLengthMs(s.localTrialStartedAt), days = Math.max(0, Math.ceil((ends - now) / 864e5)), dates = { trialStartedAt: s.localTrialStartedAt, trialEndsAt: ends };
-        return days ? { ...result("trial", true, "Free trial: " + days + " day(s) remaining.", days), ...dates } : ended ?? { ...result("expired", false, "Your trial ended. Buy a license to keep using the dashboard. Export and privacy controls remain available.", 0), ...dates };
+        return days ? { ...result("trial", true, "Free trial: " + days + (days === 1 ? " day" : " days") + " remaining.", days), ...dates } : ended ?? { ...result("expired", false, "Your trial ended. Buy a license to keep using the dashboard. Export and privacy controls remain available.", 0), ...dates };
       }
       seen();
       const c = this.claims(s.entitlement ?? s.trial, s, now);
@@ -20620,6 +20620,21 @@ var YottaModLicenseService = class {
     await response.body?.cancel();
     return response.ok || response.status === 422;
   }
+  /** Sends a crash report (Xavier, Dec 22 2026) by itself: no device id, license or anything else goes along. */
+  async reportCrash(report) {
+    if (this.config.environment !== "production") return false;
+    const response = await this.transport(this.config.apiBase + "/crash", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(report),
+      signal: AbortSignal.timeout(5e3),
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store"
+    });
+    await response.body?.cancel();
+    return response.ok || response.status === 422;
+  }
   async activate(_key) {
     throw new LicensingError("email_link_required");
   }
@@ -20701,6 +20716,7 @@ var YottaModLicenseService = class {
 // packages/licensing/runtime.ts
 var config2 = typeof __YOTTAMOD_LICENSE_CONFIG__ === "undefined" ? null : __YOTTAMOD_LICENSE_CONFIG__;
 var fallback = typeof __YOTTAMOD_LICENSE_FALLBACK__ === "undefined" ? null : __YOTTAMOD_LICENSE_FALLBACK__;
+var customerApp = config2?.environment === "production";
 function licensedConfig(built, saved, store) {
   if (built || !saved) return built;
   try {
@@ -20722,7 +20738,7 @@ import { dirname as dirname2, join as join4 } from "node:path";
 
 // packages/storage/paths.ts
 import { homedir as homedir3 } from "node:os";
-import { resolve, join as join3, isAbsolute, relative, sep, dirname } from "node:path";
+import { resolve, join as join3, isAbsolute, relative, sep, dirname, delimiter } from "node:path";
 import { existsSync as existsSync2, mkdirSync as mkdirSync2, lstatSync as lstatSync2, chmodSync, realpathSync, readFileSync as readFileSync2 } from "node:fs";
 import { execFileSync as execFileSync3 } from "node:child_process";
 function resolveDataLocation(path, seen = /* @__PURE__ */ new Set()) {
@@ -20763,7 +20779,14 @@ function within(child, parent) {
   const rel = relative(parent, child);
   return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
-function gitRoot(path) {
+function gitUsable(platform = process.platform, env = process.env, exists = existsSync2) {
+  if (platform !== "darwin") return true;
+  const found = (env.PATH || "/usr/bin:/bin").split(delimiter).filter(Boolean).map((folder) => join3(folder, "git")).find(exists);
+  if (found !== "/usr/bin/git") return true;
+  return [env.DEVELOPER_DIR, "/var/db/xcode_select_link", "/Library/Developer/CommandLineTools", "/Applications/Xcode.app/Contents/Developer"].some((folder) => folder && exists(join3(folder, "usr", "bin", "git")));
+}
+function gitRoot(path, usable = gitUsable()) {
+  if (!usable) return gitRootWithoutGit(path);
   try {
     return realpathSync(execFileSync3("git", ["-C", realpathSync(path), "rev-parse", "--show-toplevel"], {
       encoding: "utf8",
@@ -22457,7 +22480,8 @@ var SpendingIntelligence = class {
     const events = this.store.events(
       projectId,
       new Date(since).toISOString(),
-      new Date(until).toISOString()
+      new Date(until).toISOString(),
+      ["usage_reported", "model_request_observed"]
     ).filter(
       (e) => activity === "all" || activity === "development" ? activity === "all" || !["synthetic", "validation"].includes(e.activityKind ?? "") : activity === "unclassified" ? !e.activityKind : e.activityKind === activity
     ).filter((e) => sessionId === void 0 || e.sessionId === sessionId);
@@ -24132,9 +24156,10 @@ var LedgerStore = class {
     this.project(projectId, includeExcluded);
     return this.db.prepare("SELECT payload FROM events WHERE project_id=? AND provider=? AND session_id=? ORDER BY timestamp,id").all(projectId, provider2, sessionId).map((row) => JSON.parse(String(row.payload)));
   }
-  events(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString()) {
+  /** `types` leaves other events in the database: reading every tool event to add up usage froze a long history for seconds (Dec 22 2026). */
+  events(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), types) {
     if (projectId) this.project(projectId);
-    return this.db.prepare(`SELECT e.payload FROM events e JOIN projects p ON p.id=e.project_id WHERE p.excluded=0 AND e.timestamp>=? AND e.timestamp<=? ${projectId ? "AND p.id=?" : ""} ORDER BY e.timestamp,e.id`).all(...projectId ? [since, until, projectId] : [since, until]).map((row) => JSON.parse(String(row.payload)));
+    return this.db.prepare(`SELECT e.payload FROM events e JOIN projects p ON p.id=e.project_id WHERE p.excluded=0 AND e.timestamp>=? AND e.timestamp<=? ${projectId ? "AND p.id=?" : ""} ${types ? "AND e.type IN (SELECT value FROM json_each(?))" : ""} ORDER BY e.timestamp,e.id`).all(since, until, ...projectId ? [projectId] : [], ...types ? [JSON.stringify(types)] : []).map((row) => JSON.parse(String(row.payload)));
   }
   sessionRows(projectId) {
     if (projectId) this.project(projectId);
@@ -24239,9 +24264,11 @@ var LedgerStore = class {
       return count;
     });
   }
+  /** quick_check reads the whole file, saved chat files included, so an open dashboard repeats it once an hour, not on every refresh. */
+  checked;
   health() {
-    const check2 = this.db.prepare("PRAGMA quick_check").get();
-    return { database: check2?.quick_check === "ok" ? "healthy" : "unhealthy", schemaVersion: Number(this.db.prepare("PRAGMA user_version").get().user_version), paused: this.setting("paused"), retentionDays: this.setting("retention_days"), enrolledProjects: this.projects().length, events: Number(this.db.prepare("SELECT count(*) AS n FROM events").get().n), staleSessions: Number(this.db.prepare("SELECT count(*) AS n FROM sessions WHERE recovery_attention=1").get().n) };
+    if (!this.checked || Date.now() - this.checked.at > 36e5) this.checked = { at: Date.now(), ok: this.db.prepare("PRAGMA quick_check").get()?.quick_check === "ok" };
+    return { database: this.checked.ok ? "healthy" : "unhealthy", schemaVersion: Number(this.db.prepare("PRAGMA user_version").get().user_version), paused: this.setting("paused"), retentionDays: this.setting("retention_days"), enrolledProjects: this.projects().length, events: Number(this.db.prepare("SELECT count(*) AS n FROM events").get().n), staleSessions: Number(this.db.prepare("SELECT count(*) AS n FROM sessions WHERE recovery_attention=1").get().n) };
   }
   export(projectId, options = {}) {
     if (projectId) this.project(projectId, true);
@@ -24451,7 +24478,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.24" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.25" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
@@ -25080,7 +25107,7 @@ var HumanIntelligence = class {
     const formatter = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short" });
     const startHour = query.workStartHour ?? 9, endHour = query.workEndHour ?? 17;
     if (![startHour, endHour].every((v) => Number.isInteger(v) && v >= 0 && v <= 23)) throw new Error("Invalid working hours");
-    const events = this.store.events(query.projectId, window.since, new Date(Math.min(Date.now(), until + 15e3)).toISOString()).filter((e) => e.type === "editor_interval" && ["observed", "estimated"].includes(e.confidence) && (!query.activityKind || e.activityKind === query.activityKind));
+    const events = this.store.events(query.projectId, window.since, new Date(Math.min(Date.now(), until + 15e3)).toISOString(), ["editor_interval"]).filter((e) => e.type === "editor_interval" && ["observed", "estimated"].includes(e.confidence) && (!query.activityKind || e.activityKind === query.activityKind));
     const samples = events.map((e) => ({ e, pair: [Math.max(since, Number(e.metadata.start_ms)), Math.min(until, Number(e.metadata.end_ms))] })).filter((s) => s.pair[1] > s.pair[0]);
     const active = merge2(samples.filter((s) => s.e.metadata.state === "active").map((s) => s.pair));
     const focused = merge2(samples.map((s) => s.pair));
@@ -25433,7 +25460,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.24";
+  integrationVersion = "0.6.25";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25634,7 +25661,11 @@ function observeGit(store, projectId) {
   const project = store.project(projectId);
   if (store.setting("paused")) return { stored: 0 };
   if (store.projectForDirectory(project.root)?.id !== project.id) throw new Error("Repository identity changed; re-enroll explicitly");
-  const git = (args) => execFileSync4("git", ["-C", project.root, ...args], { encoding: "utf8", timeout: 1500, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  const usable = gitUsable();
+  const git = (args) => {
+    if (!usable) throw new Error("Git is not installed");
+    return execFileSync4("git", ["-C", project.root, ...args], { encoding: "utf8", timeout: 1500, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  };
   const timestamp = (/* @__PURE__ */ new Date()).toISOString();
   const base2 = { timestamp, projectId, provider: "git", confidence: "observed", schemaVersion: 1 };
   const events = [{ ...base2, id: stableId([projectId, "identified"]), type: "repository_identified", metadata: {} }];
@@ -25703,7 +25734,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.24 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.25 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25899,7 +25930,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.24", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.25", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };

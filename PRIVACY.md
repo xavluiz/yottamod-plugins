@@ -3,10 +3,11 @@
 YottaMod keeps its data on this Mac. Activity, spending, settings and Chat history
 live in a private local SQLite database, and the dashboard listens only on this Mac
 (loopback). A YottaMod account is optional (see below), and there is no analytics,
-telemetry exporter or upload of your activity. Development tools (`npm`, Git, GitHub CLI and Actions) reach their
+telemetry exporter or upload of your activity. If the Mac or PC app crashes, it sends a crash report with none of
+that in it (see Crash reports), which you can turn off. Development tools (`npm`, Git, GitHub CLI and Actions) reach their
 ordinary package and repository services; that is not YottaMod collection.
 
-What leaves the Mac, and only when you use the feature:
+What else leaves the Mac, when you use the feature:
 
 - **Chat** sends your messages, attached files, and any plugin, file or database
   results the agent reads to the AI service you pick (Claude Code, Codex, Cursor and
@@ -487,6 +488,22 @@ random device id. This is how a renewal, a refund or releasing a Mac from your a
 that Mac. The license ends early only when the server says it was refunded or disputed, or that
 this Mac was released. Offline, or if the check fails for any other reason, it keeps working
 through its paid period. A Mac on a trial is never checked.
+
+## Crash reports
+
+When the Mac or PC app crashes, it tells api.yottamod.com (Xavier, Dec 22 2026). On by default; Send crash
+reports in Settings › Privacy & data turns it off, and discards any report still waiting. A report holds only:
+the app (Mac or PC) and the part that stopped, the app version, the system version, the processor type, the kind of
+error (such as TypeError or SIGABRT) with its short code, and up to 12 places in the code. A place is a function name
+and line in YottaMod's own files or a system library; any other file reads "(outside)". The error's message, paths,
+projects, chats, activity, account, license and device id are never in it. `packages/native/crash-reports.ts` builds
+it from an allowlist and the server refuses anything else.
+
+A report waits in a private folder (`~/Library/Caches/YottaMod/Crashes`, or `%LOCALAPPDATA%\YottaMod\crashes`) until the
+app next runs, and is deleted once sent. On a Mac, YottaMod also reads macOS's own crash files for YottaMod
+(`~/Library/Logs/DiagnosticReports`), takes the same few facts and leaves the files alone. The server counts the same
+crash together, keeps no address with it, and deletes it 90 days after the last one. The editor extensions, CLI and
+agent plugins send no crash reports.
 
 ## Optional public model pricing updates
 
