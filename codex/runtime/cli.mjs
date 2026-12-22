@@ -19937,6 +19937,8 @@ var trialLengthChangedAt = Date.parse("2026-12-15T00:00:00Z");
 function trialLengthMs(startedAt) {
   return (startedAt < trialLengthChangedAt ? 30 : trialDays) * 864e5;
 }
+var renewalGraceDays = 3;
+var renewalGraceSeconds = renewalGraceDays * 86400;
 var LicensingError = class extends Error {
   constructor(code, retryAfter) {
     super(code);
@@ -20042,10 +20044,10 @@ function verifyLicense(token, config3, keys, deviceId, now = Date.now(), allowEx
 function licensingMessage(error62) {
   const messages = {
     link_expired: "This activation link expired. Recover your purchase for a new link.",
-    link_used: "This link was used on another Mac. Recover your purchase for a new link.",
+    link_used: "This link was used on another computer. Recover your purchase for a new link.",
     device_limit_reached: "All three activations are in use. Manage your license to release one.",
     entitlement_expired: "Your trial ended. Activate a purchased license to continue.",
-    license_revoked: "This purchase was refunded or disputed, so its license ended on every Mac. Your projects and history are still here.",
+    license_revoked: "This purchase was refunded or disputed, so its license ended on every computer. Your projects and history are still here.",
     activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this computer to use it again. Your projects and history are still here.",
     subscription_expired: "Your paid subscription period ended. Renew, then refresh your license to continue.",
     version_not_entitled: "This license covers a different major version.",
@@ -20072,7 +20074,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.25", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.26", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20450,19 +20452,21 @@ var YottaModLicenseService = class {
       }
       seen();
       const c = this.claims(s.entitlement ?? s.trial, s, now);
-      if (c.kind === "subscription")
+      if (c.kind === "subscription") {
+        const paidThrough = (c.expiresAt - renewalGraceSeconds) * 1e3, date5 = (at) => new Date(at).toLocaleDateString();
         return {
           ...result(
             "licensed",
             true,
-            "Annual subscription verified. Offline access through " + new Date(c.expiresAt * 1e3).toLocaleDateString() + ".",
+            paidThrough > now ? "Annual subscription verified. Paid through " + date5(paidThrough) + ", and works offline until then." : "Your paid year ended on " + date5(paidThrough) + ". YottaMod keeps working until " + date5(c.expiresAt * 1e3) + " while a renewal goes through. If your card needs updating, open Billing from your account.",
             null,
             c.major
           ),
           plan: "subscription",
-          paidThrough: c.expiresAt * 1e3,
+          paidThrough,
           verifiedAt: c.issuedAt * 1e3
         };
+      }
       return c.kind === "perpetual" ? {
         ...result(
           "licensed",
@@ -20680,6 +20684,13 @@ var YottaModLicenseService = class {
       return { ...c, entitlement: v.token, keys: v.keys };
     });
     return this.status(now);
+  }
+  async billingUrl() {
+    const s = this.current();
+    const { url: url2 } = external_exports.object({ url: external_exports.url() }).parse(await this.request("/billing", { license: s.entitlement, deviceId: s.deviceId }));
+    const page = new URL(url2);
+    if (page.origin !== "https://billing.stripe.com" || page.username || page.password) throw Error("Invalid billing page");
+    return page.href;
   }
   /**
    * The hourly license check (Xavier, Dec 19 2026): asks the server about a saved license it last confirmed about an hour
@@ -24478,7 +24489,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.25" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.26" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
@@ -25460,7 +25471,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.25";
+  integrationVersion = "0.6.26";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25734,7 +25745,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.25 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.26 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25930,7 +25941,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.25", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.26", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };

@@ -1,4 +1,4 @@
-# YottaMod local plugin 0.6.25
+# YottaMod local plugin 0.6.26
 
 Your AI. Under control. Ask Codex about your AI spend, plan limits and
 projects, answered from YottaMod's local record. Requires local Node 24 or 26.

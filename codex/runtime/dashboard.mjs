@@ -39752,7 +39752,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.25" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.26" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -40358,7 +40358,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.25";
+      integrationVersion = "0.6.26";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -43129,7 +43129,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.25" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.26" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -66009,7 +66009,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.25";
+var appVersion = "0.6.26";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -87123,6 +87123,8 @@ function remoteAllowed(method, target, body, scope = remoteScope) {
   if (postReads.has(path2)) return true;
   if (scope !== "full") return false;
   if (chatActions.has(path2)) return true;
+  if (path2 === "/api/license/billing")
+    return typeof body === "object" && body !== null && body.open === false;
   if (path2 === "/api/chat/accounts")
     return typeof body === "object" && body !== null && accountPicker.has(String(body.action));
   return false;
@@ -90763,6 +90765,8 @@ var trialLengthChangedAt = Date.parse("2026-12-15T00:00:00Z");
 function trialLengthMs(startedAt) {
   return (startedAt < trialLengthChangedAt ? 30 : trialDays) * 864e5;
 }
+var renewalGraceDays = 3;
+var renewalGraceSeconds = renewalGraceDays * 86400;
 var macsPerLicense = 3;
 var LicensingError = class extends Error {
   constructor(code, retryAfter) {
@@ -90869,10 +90873,10 @@ function verifyLicense(token2, config3, keys3, deviceId, now = Date.now(), allow
 function licensingMessage(error62) {
   const messages4 = {
     link_expired: "This activation link expired. Recover your purchase for a new link.",
-    link_used: "This link was used on another Mac. Recover your purchase for a new link.",
+    link_used: "This link was used on another computer. Recover your purchase for a new link.",
     device_limit_reached: "All three activations are in use. Manage your license to release one.",
     entitlement_expired: "Your trial ended. Activate a purchased license to continue.",
-    license_revoked: "This purchase was refunded or disputed, so its license ended on every Mac. Your projects and history are still here.",
+    license_revoked: "This purchase was refunded or disputed, so its license ended on every computer. Your projects and history are still here.",
     activation_required: "This Mac was released from your license. Sign in to your account and choose Activate this computer to use it again. Your projects and history are still here.",
     subscription_expired: "Your paid subscription period ended. Renew, then refresh your license to continue.",
     version_not_entitled: "This license covers a different major version.",
@@ -90899,7 +90903,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.25", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.26", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys3;
@@ -91279,19 +91283,21 @@ var YottaModLicenseService = class {
       }
       seen();
       const c = this.claims(s.entitlement ?? s.trial, s, now);
-      if (c.kind === "subscription")
+      if (c.kind === "subscription") {
+        const paidThrough = (c.expiresAt - renewalGraceSeconds) * 1e3, date6 = (at) => new Date(at).toLocaleDateString();
         return {
           ...result2(
             "licensed",
             true,
-            "Annual subscription verified. Offline access through " + new Date(c.expiresAt * 1e3).toLocaleDateString() + ".",
+            paidThrough > now ? "Annual subscription verified. Paid through " + date6(paidThrough) + ", and works offline until then." : "Your paid year ended on " + date6(paidThrough) + ". YottaMod keeps working until " + date6(c.expiresAt * 1e3) + " while a renewal goes through. If your card needs updating, open Billing from your account.",
             null,
             c.major
           ),
           plan: "subscription",
-          paidThrough: c.expiresAt * 1e3,
+          paidThrough,
           verifiedAt: c.issuedAt * 1e3
         };
+      }
       return c.kind === "perpetual" ? {
         ...result2(
           "licensed",
@@ -91509,6 +91515,13 @@ var YottaModLicenseService = class {
       return { ...c, entitlement: v.token, keys: v.keys };
     });
     return this.status(now);
+  }
+  async billingUrl() {
+    const s = this.current();
+    const { url: url2 } = external_exports.object({ url: external_exports.url() }).parse(await this.request("/billing", { license: s.entitlement, deviceId: s.deviceId }));
+    const page = new URL(url2);
+    if (page.origin !== "https://billing.stripe.com" || page.username || page.password) throw Error("Invalid billing page");
+    return page.href;
   }
   /**
    * The hourly license check (Xavier, Dec 19 2026): asks the server about a saved license it last confirmed about an hour
@@ -96120,10 +96133,10 @@ var licenseHtml = `
 <div id="license-progress" class="license-progress" hidden><div class="license-track" role="progressbar" id="license-track" aria-valuemin="0"><span id="license-bar"></span></div><div class="license-progress-labels"><span id="license-progress-start"></span><span id="license-progress-end"></span></div></div>
 <div id="license-actions" class="license-actions">
 <a id="license-buy" class="license-cta primary" href="https://yottamod.com/pricing/" target="_blank" rel="noopener noreferrer">${glyph(icons.cart)}<span>Buy YottaMod</span>${ext}</a>
-<a id="license-billing" class="license-cta" href="https://yottamod.com/manage-license/" target="_blank" rel="noopener noreferrer" hidden>${glyph(icons.settings)}<span>Manage billing</span>${ext}</a>
+<a id="license-billing" class="license-cta" href="https://yottamod.com/manage-license/" target="_blank" rel="noopener noreferrer" hidden>${glyph(icons.settings)}<span>Manage or cancel subscription</span>${ext}</a>
 <p id="license-already" class="license-already">Already bought? <a id="license-activate" href="yottamod://dashboard?section=license">Activate this Mac</a><span id="license-recover-part"> \xB7 <a id="license-recover" href="https://yottamod.com/manage-license/" target="_blank" rel="noopener noreferrer">Recover purchase</a></span></p>
 <button type="button" id="license-check" class="service-connect icon-label" hidden>${glyph(icons.refresh)}<span>Re-check license</span></button>
-<p id="license-moving" class="license-already" hidden>Moving to another Mac? <a id="license-window" href="yottamod://dashboard?section=license">Deactivate this one</a> to free its place. Your data stays here.</p>
+<p id="license-moving" class="license-already" hidden>Moving to another computer? <a id="license-window" href="yottamod://dashboard?section=license">Deactivate this one</a> to free its place. Your data stays here.</p>
 <p id="license-check-result" class="license-already" role="status" hidden></p>
 </div>
 </div>
@@ -96133,7 +96146,7 @@ var licenseHtml = `
 <div class="license-block license-account" id="license-account" aria-labelledby="license-account-title">
 <div class="license-account-head"><h3 id="license-account-title">Your YottaMod account</h3><span class="license-optional">Optional</span></div>
 <div id="license-account-out">
-<p class="license-account-intro">Sign in to see your plan and Macs here, find a purchase without the receipt, and use YottaMod from your phone with remote access. Your projects and activity stay on this Mac.</p>
+<p class="license-account-intro">Sign in to see your plan and computers here, find a purchase without the receipt, and use YottaMod from your phone with remote access. Your projects and activity stay on this Mac.</p>
 <div class="license-providers">${providerButton("google", "Google")}${providerButton("github", "GitHub")}${appleSignIn ? providerButton("apple", "Apple") : ""}</div>
 <p class="license-account-note">By continuing, you agree to the <a href="https://yottamod.com/terms/" target="_blank" rel="noopener noreferrer">Terms of Use</a>. The <a href="https://yottamod.com/privacy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a> explains what signing in shares.</p>
 <p id="license-account-pending" class="license-account-note" role="status" hidden></p>
@@ -96250,10 +96263,11 @@ function renderLicensePanel() {
     } else if (licensed) {
         eyebrow = license.plan === 'subscription' ? 'Annual subscription' : license.plan === 'perpetual' ? 'Perpetual license' : 'License';
         headline = 'Active on this Mac';
-        summary = license.plan === 'subscription' && license.paidThrough
+        const renewing = license.plan === 'subscription' && license.paidThrough && license.paidThrough <= now;
+        summary = renewing ? license.message : license.plan === 'subscription' && license.paidThrough
             ? 'Paid through ' + licenseDate(license.paidThrough, true) + '. YottaMod works offline until then.'
             : 'Verified on this Mac. YottaMod works offline.';
-        chipText = 'Active';
+        chipText = renewing ? 'Renewing' : 'Active';
     } else {
         const title = licenseTitles[status] || licenseTitles.unavailable;
         eyebrow = title[0]; headline = title[1]; summary = title[2] || license.message || '';
@@ -96296,7 +96310,7 @@ function renderLicensePanel() {
         return row;
     }));
     $('license-test').hidden = license.environment !== 'test';
-    // One next step in the status card: Buy, or Manage billing once licensed.
+    // One next step in the status card: Buy, or Manage or cancel subscription once licensed.
     $('license-buy').hidden = licensed;
     $('license-already').hidden = licensed;
     $('license-billing').hidden = !licensed;
@@ -96310,6 +96324,12 @@ function renderLicensePanel() {
     renderAccount();
 }
 
+/** The Mac and PC apps call this when an activation link worked while the page was open, so the plan beside the
+ *  account name is right at once and the confirmation is in this window. */
+function licenseActivated() {
+    nav('license');
+    void load(true);
+}
 // On Windows the License page speaks of this PC (Xavier, Dec 20 2026: it said "Activate this Mac" and "Macs per
 // license" on a PC). The page is written for the Mac, so its words are swapped as they render.
 const licenseWords = [[/\\bthis Mac\\b/g, 'this PC'], [/\\bThis Mac\\b/g, 'This PC'], [/\\byour Mac\\b/g, 'your PC'], [/\\banother Mac\\b/g, 'another PC'],
@@ -96349,7 +96369,7 @@ function accountLicenseLine(item) {
     const states = { active: 'Active', expired: 'Ended', refunded: 'Refunded', disputed: 'Ended by a bank dispute', inactive: 'Inactive' };
     const parts = [states[item.status] || 'Inactive'];
     // A refunded or disputed purchase has no paid period left to show.
-    if (item.paidThrough && item.status !== 'refunded' && item.status !== 'disputed') parts.push((item.status === 'active' ? 'paid through ' : 'paid until ') + licenseDate(item.paidThrough * 1000));
+    if (item.paidThrough && item.status !== 'refunded' && item.status !== 'disputed') parts.push((item.renews === false ? 'canceled, works until ' : item.status === 'active' ? 'paid through ' : 'paid until ') + licenseDate(item.paidThrough * 1000));
     if (item.purchasedAt) parts.push('bought ' + licenseDate(item.purchasedAt * 1000));
     return parts.join(' \xB7 ');
 }
@@ -96390,7 +96410,7 @@ function renderAccount() {
             if (device.thisMac) chip.dataset.this = '';
             macs.append(chip);
         }
-        if (!mine.length && item.status === 'active') macs.append(el('span', 'No Macs activated yet'));
+        if (!mine.length && item.status === 'active') macs.append(el('span', 'No computers activated yet'));
         if (macs.children.length) text.append(macs);
         row.append(text);
         return row;
@@ -107177,7 +107197,7 @@ function renderChatAccountOptions() {
     $("chat-setup-selection-dialog").close();
   }
 
-  const title = selected ? (account ?? selected).name : setupNeeded ? "Automatic selection needs setup" : "Let Chat choose";
+  const title = selected ? (account ?? selected).name : setupNeeded ? "Choose an account" : "Let Chat choose";
   // A broken pinned account says so before sending, with a fix (Xavier, Dec 16 2026). Updates never show here.
   const health = account && typeof providerHealth === "function" ? providerHealth(account.provider || "openai") : undefined;
   const broken = health?.missing ? "isn’t on this Mac" : chatAccountLogins.get(account?.id)?.status === "signed-out" ? "sign-in expired" : "";
@@ -107186,7 +107206,7 @@ function renderChatAccountOptions() {
   const description = selected
     ? account ? (broken ? (health.title + " " + broken) : "Pinned to this chat") :
       "This account was removed. Choose another account to send."
-    : setupNeeded ? (canManage ? "Enable an account or choose one for this chat." : "Choose an account for this chat.") :
+    : setupNeeded ? (canManage ? "Pick one here or when you send. Set up lets Chat choose for you." : "Choose an account for this chat.") :
       accounts.length ? "from accounts you’ve enabled." : "Chat uses an available local agent.";
   const status = $("chat-account-status");
   status.disabled = fixed || paused || (!accounts.length && !canManage);
@@ -110057,6 +110077,7 @@ function renderAccountMenu() {
     $('account-license-status').textContent = text.long;
     // Naming is saved on the computer itself, so a paired browser doesn't offer it.
     $('account-edit-name').hidden = typeof remoteBrowser === 'function' && remoteBrowser();
+    $('account-billing').hidden = state?.license?.status !== 'licensed';
     renderAccountMenuSignIn();
     // The name starts with the visible text (WCAG 2.5.3 Label in Name), so voice control users can say what they see.
     // An AI service problem or update (renderServiceBadge) is named too, since its mark sits on this row.
@@ -110090,6 +110111,23 @@ $('account-settings').onclick = () => { accountMenu.hidePopover?.(); nav('settin
 $('service-attention').onclick = () => { accountMenu.hidePopover?.(); nav('settings'); settingsPage('services', true); };
 // License opens Settings › License; activating and deactivating stay in the Mac app's License window, linked from there.
 $('account-license').onclick = () => { accountMenu.hidePopover?.(); nav('settings'); settingsPage('license', true); };
+// Straight to the billing page, to update a card, get invoices or cancel (Xavier, Dec 22 2026: it was too hidden, and
+// asked for an email address the app could already vouch for).
+let billingOpening = false;
+async function manageSubscription() {
+    if (billingOpening) return;
+    billingOpening = true;
+    notice('Opening your subscription…');
+    const remote = typeof remoteBrowser === 'function' && remoteBrowser();
+    try {
+        const answer = await api('license/billing', { open: !remote }, '');
+        if (answer.url) location.assign(answer.url);
+        notice(remote ? '' : answer.direct ? 'Your subscription opened in your browser.' : 'Your account opened in your browser. Sign in with your purchase email to manage the subscription.');
+    } catch (error) { notice('Couldn’t open your subscription. ' + error.message); }
+    finally { billingOpening = false; }
+}
+$('account-billing').onclick = () => { accountMenu.hidePopover?.(); void manageSubscription(); };
+if ($('license-billing')) $('license-billing').onclick = event => { event.preventDefault(); void manageSubscription(); };
 for (const item of accountMenu.querySelectorAll?.('a[role=menuitem]') || []) item.addEventListener('click', () => accountMenu.hidePopover?.());
 accountMenu.addEventListener?.('toggle', () => {
     const open = accountMenu.matches(':popover-open');
@@ -111889,6 +111927,7 @@ ${seasonFlamesHtml}
 <button type="button" role="menuitem" id="account-edit-name">${actionIcon("edit")}<span>Edit name</span></button>
 <button type="button" role="menuitem" id="account-settings">${icon("settings")}<span>Settings</span></button>
 <button type="button" role="menuitem" id="account-license"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2m-3 3 2 2m-4.5.5 2 2"/></svg><span>License</span><small id="account-license-status"></small></button>
+<button type="button" role="menuitem" id="account-billing" hidden>${actionIcon("spend")}<span>Manage subscription</span><small aria-hidden="true">\u2197</small></button>
 <hr>
 <a role="menuitem" href="https://yottamod.com/support/" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg><span>Help and support</span><small aria-hidden="true">\u2197</small></a>
 <a role="menuitem" href="https://yottamod.com/feedback/?version=${appVersion}" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Send feedback</span><small aria-hidden="true">\u2197</small></a>
@@ -112864,6 +112903,7 @@ function nav(view) {
     // Daily's second tab was called Thoughts until Dec 17 2026; its id stays 'thoughts' so links and saved tabs keep working.
     if (view === 'briefing') view = 'thoughts';
     if (licenseLocked) return;
+    if (view === 'license') { nav('settings'); settingsPage('license'); return; }
     if (view === 'agents') { view = 'settings'; settingsPage('services'); }
     if (!['chat', 'overview', 'time', 'spend', 'plugins', 'gigs', 'schedule', 'thoughts', 'settings', 'admin'].includes(view)) view = 'chat';
     // The owner's Admin area opens only on the Mac signed in to that account (admin-view.ts).
@@ -114714,7 +114754,8 @@ var summaryShape = external_exports.object({
     status: external_exports.string().max(40),
     paidThrough: external_exports.number().optional(),
     purchasedAt: external_exports.number().optional(),
-    billing: external_exports.boolean().optional()
+    billing: external_exports.boolean().optional(),
+    renews: external_exports.boolean().optional()
   }).passthrough()).max(50),
   devices: external_exports.array(external_exports.object({
     id: external_exports.uuid(),
@@ -116470,6 +116511,7 @@ async function startDashboard(store, projectId, options = {}) {
         "/api/access",
         "/api/account",
         "/api/license/check",
+        "/api/license/billing",
         "/api/export",
         "/api/export/reveal",
         "/api/control",
@@ -117299,6 +117341,20 @@ async function startDashboard(store, projectId, options = {}) {
           checked = access3.status().status !== before;
         }
         send(200, { checked, status: access3.status().status });
+        return;
+      }
+      if (url2 === "/api/license/billing") {
+        const { open: open4 } = external_exports.object({ open: external_exports.boolean() }).strict().parse(body);
+        let page = "https://yottamod.com/app/account/", direct = false;
+        try {
+          if (access3.billingUrl) {
+            page = await access3.billingUrl();
+            direct = true;
+          }
+        } catch {
+        }
+        if (open4) await (options.account?.open ?? openInBrowser)(page);
+        send(200, open4 ? { opened: true, direct } : { url: page, direct });
         return;
       }
       if (url2 === "/api/account") {
@@ -118754,7 +118810,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes9(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.25", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.26", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
