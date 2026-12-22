@@ -34833,6 +34833,20 @@ function setChatProjectDefault(store, projectId, accountId) {
     store.db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(projectDefaultsKey, JSON.stringify(projectDefaults.parse(next)));
   }));
 }
+function chatLastAccounts(store) {
+  const accounts = new Set(chatAccounts(store).map((account) => account.id));
+  const parsed = lastAccounts.safeParse(store.setting(lastAccountsKey) ?? {});
+  const { latest, projects } = parsed.success ? parsed.data : { latest: void 0, projects: {} };
+  return {
+    ...latest && accounts.has(latest) && { latest },
+    projects: Object.fromEntries(Object.entries(projects).filter(([, account]) => accounts.has(account)))
+  };
+}
+function rememberChatAccount(store, projectId, accountId) {
+  const current2 = chatLastAccounts(store);
+  if (current2.latest === accountId && current2.projects[projectId] === accountId) return;
+  store.db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(lastAccountsKey, JSON.stringify({ latest: accountId, projects: { ...current2.projects, [projectId]: accountId } }));
+}
 function pluginToolRules(store) {
   const parsed = pluginRules.safeParse(store.setting(pluginRulesKey) ?? {});
   return parsed.success ? parsed.data : {};
@@ -34852,7 +34866,7 @@ function setPluginToolRule(store, plugin, tool3, label4) {
     store.db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)").run(pluginRulesKey, JSON.stringify(next));
   }));
 }
-var label, accountInput, accountHomeInput, accountRecord, key4, apiSpendKeychainService, run2, serviceProvider, retiredProviders, openAIAdminKey, anthropicAdminKey, anthropicAnalyticsKey, adminKey, updatesSeenSchema, githubProjectsKey, githubProjects, hiddenProjectsKey, hiddenChatProjects, githubNameKey, projectDefaultsKey, projectDefaults, pluginRulesKey, pluginRuleIds, pluginToolName, pluginRules;
+var label, accountInput, accountHomeInput, accountRecord, key4, apiSpendKeychainService, run2, serviceProvider, retiredProviders, openAIAdminKey, anthropicAdminKey, anthropicAnalyticsKey, adminKey, updatesSeenSchema, githubProjectsKey, githubProjects, hiddenProjectsKey, hiddenChatProjects, githubNameKey, projectDefaultsKey, projectDefaults, lastAccountsKey, lastAccounts, pluginRulesKey, pluginRuleIds, pluginToolName, pluginRules;
 var init_accounts = __esm({
   "packages/chat/accounts.ts"() {
     "use strict";
@@ -34910,6 +34924,8 @@ var init_accounts = __esm({
     githubNameKey = "chat_github_name";
     projectDefaultsKey = "chat_project_default_accounts_v1";
     projectDefaults = external_exports.record(external_exports.uuid(), external_exports.uuid());
+    lastAccountsKey = "chat_last_accounts_v1";
+    lastAccounts = external_exports.object({ latest: external_exports.uuid().optional(), projects: external_exports.record(external_exports.uuid(), external_exports.uuid()).default({}) });
     pluginRulesKey = "plugin_tool_rules_v1";
     pluginRuleIds = external_exports.string().regex(/^[a-z0-9-]{1,40}$/);
     pluginToolName = external_exports.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/);
@@ -39752,7 +39768,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.26" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.27" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -40358,7 +40374,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.26";
+      integrationVersion = "0.6.27";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -43129,7 +43145,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.26" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.27" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -66009,7 +66025,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.26";
+var appVersion = "0.6.27";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -87088,7 +87104,6 @@ var postReads = /* @__PURE__ */ new Set([
   "/api/report",
   "/api/daily/schedule",
   "/api/account-spend",
-  "/api/chat/capabilities",
   "/api/chat/commands",
   "/api/chat/plugin-status",
   "/api/chat/route-preview",
@@ -87109,7 +87124,7 @@ var chatActions = /* @__PURE__ */ new Set([
   "/api/chat/rate",
   "/api/chat/session-preferences"
 ]);
-var accountPicker = /* @__PURE__ */ new Set(["set-project-default", "set-automatic-selection"]);
+var accountPicker = /* @__PURE__ */ new Set(["set-project-default"]);
 function remoteAllowed(method, target, body, scope = remoteScope) {
   let path2;
   try {
@@ -88702,7 +88717,7 @@ var ChatService = class {
     const automatic = !account && accounts.length > 0;
     const scopes2 = account ? [account] : automatic ? accounts.filter((candidate) => candidate.automaticRouting) : void 0;
     if (scopes2?.length === 0)
-      throw new ChatSendError("chat_account_required", "Choose an account or set up automatic selection.");
+      throw new ChatSendError("chat_account_required", "Choose an account for this chat.");
     const turns = previous && previous.epoch === epoch && sameFolder(previous.folder, folder) ? previous.turns : rememberedTurns(this.history.recentContext(projectId, sessionId2, identity4));
     return { key: key6, identity: identity4, account, automatic, scopes: scopes2, turns };
   }
@@ -88836,11 +88851,12 @@ var ChatService = class {
   }
   /**
    * What each connected plugin can do, for the "/" menu in Chat. A hosted plugin's list is reused for ten minutes; one that
-   * can't answer in `waitMs` comes back without commands and is asked again next time.
+   * can't answer in `waitMs` comes back without commands and is asked again next time. One that needs a fix comes back with its problem.
    */
   async commands(projectId, waitMs = 6e3) {
     const list2 = (plugin, read6) => read6().catch(() => []).then((commands) => ({ id: plugin.id, name: plugin.name, commands }));
-    const found = await Promise.all((await this.capabilities(projectId, waitMs)).filter((plugin) => !plugin.problem).map((plugin) => {
+    const found = await Promise.all((await this.capabilities(projectId, waitMs)).map((plugin) => {
+      if (plugin.problem) return { id: plugin.id, name: plugin.name, commands: [], problem: plugin.problem, ...plugin.expired && { expired: true } };
       const hosted = [...this.hosted.values()].find((connection) => connection.plugin.id === plugin.id);
       if (hosted) return list2(plugin, async () => {
         for (const connection of [hosted, ...this.hostedAccounts.all(hosted.plugin.id).map((item2) => item2.connection)]) {
@@ -89112,6 +89128,7 @@ var ChatService = class {
         if (!accountStillAllowed())
           throw new ChatSendError("chat_account_unavailable", "This chat\u2019s account is unavailable.");
         this.history.setAccount(projectId, sessionId2, account ?? { id: "", name: "" });
+        if (account) rememberChatAccount(this.store, projectId, account.id);
       });
       const budget2 = historyTokenBudget(route.model, route.agent.id);
       const history = contextText(contextWindow(turns, compaction ? Math.max(budget2, maxHistoryTokens) : budget2));
@@ -90903,7 +90920,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.26", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.27", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys3;
@@ -94771,12 +94788,6 @@ async function handlePluginAccountRoute(ctx, url2, body) {
       pending: chat.notion.pendingAuthorization,
       ...url2.endsWith("-status") && { account: await chat.notion.account() }
     });
-    return true;
-  }
-  if (url2 === "/api/chat/capabilities") {
-    const projectId = target(route.searchParams);
-    external_exports.object({}).strict().parse(body ?? {});
-    send(200, { plugins: store.setting("paused") ? [] : await chat.capabilities(projectId), manage: Boolean(options.manageProjects) });
     return true;
   }
   if (url2 === "/api/chat/commands") {
@@ -101077,6 +101088,7 @@ function appendChatTechnicalDetails(run, panel) {
   technical.push(["Workspace access", chatWorkspaceLabel(run)], ["Approval requirements", chatApprovalLabel(run)]);
   if (run.approvalPolicy !== "never" && run.permissions === "workspace-write" && run.approvalMode)
     technical.push(["Approval choice", run.approvalMode === "auto" ? "Agent automatic review" : "Ask me"]);
+  if (run.unavailablePlugins?.length) technical.push(["Plugins it couldn’t reach", run.unavailablePlugins.join(", ")]);
   if (run.id) technical.push(["Run ID", run.id]);
   if (technical.length) {
     const section = el("section");
@@ -102813,7 +102825,7 @@ function loadChatCommands() {
     if (visit !== chatCommands.visit) return;
     chatCommands.loading = false;
     // A plugin that was slow to answer is asked again the next time the menu opens.
-    chatCommands.at = result?.plugins?.every(plugin => plugin.commands.length) ? Date.now() : 0;
+    chatCommands.at = result?.plugins?.every(plugin => plugin.commands.length || plugin.problem) ? Date.now() : 0;
     if (result) chatCommands.plugins = result.plugins;
     if (chatCommandToken()) renderChatCommands();
   });
@@ -102827,6 +102839,11 @@ function chatCommandsTyped() {
   chatCommands.index = 0;
   loadChatCommands();
   renderChatCommands();
+}
+/** Connected plugins that need a fix before chats can use them, matched by name like the rest. */
+function chatCommandProblems(query) {
+  return chatCommands.plugins.filter(plugin => plugin.problem && chatCommandPlugins.some(item => item.id === plugin.id) &&
+    (!query || plugin.id.startsWith(query) || plugin.name.toLowerCase().split(/\s+/).some(word => word.startsWith(query))));
 }
 /** The commands that match what was typed, in Plugins order. */
 function chatCommandMatches(query) {
@@ -102848,7 +102865,7 @@ function renderChatCommands() {
   const token = chatCommandToken(), menu = $("chat-commands");
   if (!token || chatCommands.closed === token.start) return closeChatCommands();
   const groups = chatCommandMatches(token.query), nodes = [], options = [];
-  const option = (title, about, tag, insert) => {
+  const option = (title, about, tag, insert, run) => {
     const row = el("div"), name = el("strong", title), text = el("span", about);
     row.className = "chat-command";
     row.id = "chat-command-" + options.length;
@@ -102859,12 +102876,12 @@ function renderChatCommands() {
     const index = options.length;
     row.onpointermove = () => { if (chatCommands.index !== index) { chatCommands.index = index; markChatCommand(false); } };
     row.onclick = () => pickChatCommand(index);
-    options.push({ row, insert });
+    options.push({ row, insert, run });
     nodes.push(row);
     return row;
   };
   const edits = ["auto", "edit"].includes(chatCurrent.accessMode);
-  for (const { plugin, commands, more } of groups) {
+  const group = plugin => {
     const facts = chatCommandPlugins.find(item => item.id === plugin.id), heading = el("div"), logo = el("span");
     heading.className = "chat-commands-group";
     heading.setAttribute("role", "presentation");
@@ -102872,11 +102889,22 @@ function renderChatCommands() {
     logo.setAttribute("aria-hidden", "true");
     heading.append(logo, el("span", facts.name));
     nodes.push(heading);
+  };
+  for (const { plugin, commands, more } of groups) {
+    group(plugin);
     for (const command of commands)
       option(command.label, command.about, command.change ? edits ? "Asks first" : "Needs edit access" : "", "/" + plugin.id + ":" + command.name + " " + (command.starter || ""));
     if (more) option("All " + more + " commands", "", "", "/" + plugin.id + ":").classList.add("chat-command-more");
   }
-  if (!options.length) {
+  // Plugins chats skip until they're fixed, last so Enter still picks a command. The plugins button that showed them left the
+  // footer (Xavier, Dec 21 2026).
+  for (const plugin of chatCommandProblems(token.query)) {
+    group(plugin);
+    const problem = plugin.expired ? "Sign-in expired" : "Couldn’t connect";
+    if (state?.canManageProjects) option(plugin.expired ? "Reconnect" : "Fix", problem, "", "", () => { openPluginDetail(plugin.id, chatPrompt); refreshPlugins(); }).title = plugin.problem;
+    else { const note = el("p", problem + ". Fix it in YottaMod on your computer."); note.className = "chat-commands-note"; nodes.push(note); }
+  }
+  if (!nodes.length) {
     // Before the list is in, or with nothing connected, a lone "/" still says what it is for.
     const text = chatCommands.loading ? "Looking up what your plugins can do…" : !token.query && !chatCommands.plugins.length ? "No plugins connected yet. Connect one in Plugins to use its commands here." : "";
     if (!text) return closeChatCommands();
@@ -102912,6 +102940,12 @@ function pickChatCommand(index) {
   const token = chatCommandToken(), picked = chatCommands.options[index];
   if (!token || !picked) return;
   chatPrompt.focus();
+  if (picked.run) {
+    // A fix opens the plugin's own window; the "/" typed to get here goes.
+    chatPrompt.setRangeText("", token.start, token.end, "end");
+    chatPrompt.dispatchEvent(new Event("input", { bubbles: true }));
+    return picked.run();
+  }
   chatPrompt.setRangeText(picked.insert, token.start, token.end, "end");
   // Runs the same listeners as typing, which redraws the menu: "All … commands" opens that plugin's list, a command closes it.
   chatPrompt.dispatchEvent(new Event("input", { bubbles: true }));
@@ -103337,117 +103371,8 @@ async function addFolder() {
   const path = await picker.postMessage("choose-plugin").catch(() => "");
   if (path) await changeFolders({ add: path });
 }
-// Capabilities pill (Xavier, Dec 2026): the plugins a chat can use, in the composer's project row so the composer gains
-// no height. A plugin with a problem gets a dot on the pill and its fix in the list, never a line under the composer.
-// var, not const: renderChatComposer can run before this part of the page script has.
-var chatCapabilities = { project: undefined, at: 0, plugins: [], visit: 0 }, chatCapabilityFilter = "";
-const chatCapabilitiesButton = $("chat-capabilities"), chatCapabilitiesPopup = $("chat-capabilities-popup");
-// Asks the server again when the project changes, after a minute, or when forced (a run skipped a plugin, a fix closed).
-function syncChatCapabilities(project, force = false) {
-  if (!chatCapabilities) return;
-  if (!state || state.paused || page !== "chat") { $("chat-capabilities").hidden = true; return; }
-  const id = project?.id ?? "";
-  if (!force && chatCapabilities.project === id && Date.now() - chatCapabilities.at < 60000) return;
-  chatCapabilities.project = id;
-  chatCapabilities.at = Date.now();
-  const visit = ++chatCapabilities.visit;
-  void api("chat/capabilities", {}, id || undefined).then(result => {
-    if (visit !== chatCapabilities.visit) return;
-    chatCapabilities.plugins = Array.isArray(result?.plugins) ? result.plugins : [];
-    renderChatCapabilities();
-  }, () => { if (visit === chatCapabilities.visit) chatCapabilities.at = 0; });
-}
-function renderChatCapabilities() {
-  const order = new Map(pluginDirectory.map((plugin, index) => [plugin.id, index]));
-  const plugins = chatCapabilities.plugins.filter(plugin => order.has(plugin.id))
-    .sort((a, b) => Number(Boolean(b.problem)) - Number(Boolean(a.problem)) || order.get(a.id) - order.get(b.id));
-  const problems = plugins.filter(plugin => plugin.problem);
-  const count = plugins.length;
-  chatCapabilitiesButton.hidden = !state || state.paused;
-  chatCapabilitiesButton.dataset.attention = String(problems.length > 0);
-  $("chat-capabilities-count").textContent = count ? count + (count === 1 ? " plugin" : " plugins") : "Plugins";
-  $("chat-capabilities-dot").hidden = !problems.length;
-  const label = (count ? count + (count === 1 ? " plugin" : " plugins") + " this chat can use" : "No plugins connected") +
-    (problems.length ? ", " + problems.length + (problems.length === 1 ? " needs" : " need") + " attention" : "");
-  chatCapabilitiesButton.setAttribute("aria-label", label);
-  chatCapabilitiesButton.title = label;
-  $("chat-capabilities-note").textContent = !count ? "Connect plugins and every Codex and Claude chat can use them."
-    : problems.length ? "Chats skip a plugin that needs attention until it’s fixed. The rest work in every Codex and Claude chat."
-    : "Every connected plugin works in Codex and Claude chats.";
-  // One segmented filter, like the account picker: All, Needs attention (only while something does), Ready.
-  const ready = count - problems.length;
-  if (!problems.length && chatCapabilityFilter === "attention") chatCapabilityFilter = "";
-  if (!ready && chatCapabilityFilter === "ready") chatCapabilityFilter = "";
-  const bar = $("chat-capabilities-filters");
-  bar.replaceChildren();
-  bar.hidden = !problems.length || !ready;
-  const chip = (id, text, number, tone) => {
-    const button = el("button");
-    button.type = "button";
-    button.className = "view-filter";
-    if (tone) {
-      button.dataset.tone = tone;
-      const dot = el("span");
-      dot.className = "view-filter-dot";
-      dot.setAttribute("aria-hidden", "true");
-      button.append(dot);
-    }
-    const badge = el("span", String(number));
-    badge.className = "view-filter-count";
-    button.append(el("span", text), badge);
-    button.setAttribute("aria-pressed", String(chatCapabilityFilter === id));
-    button.onclick = () => { chatCapabilityFilter = id; renderChatCapabilities(); };
-    bar.append(button);
-  };
-  chip("", "All", count);
-  chip("attention", "Needs attention", problems.length, "warn");
-  chip("ready", "Ready", ready, "ok");
-  const shown = plugins.filter(plugin => chatCapabilityFilter === "attention" ? plugin.problem : chatCapabilityFilter === "ready" ? !plugin.problem : true);
-  $("chat-capabilities-list").replaceChildren(...shown.map(plugin => {
-    const facts = pluginDirectory.find(item => item.id === plugin.id);
-    const row = el("li");
-    row.dataset.attention = String(Boolean(plugin.problem));
-    const logo = el("span");
-    logo.className = "plugin-logo plugin-logo-sm logo-" + facts.logo;
-    logo.setAttribute("aria-hidden", "true");
-    const copy = el("span");
-    copy.className = "chat-capability-copy";
-    const name = el("span", facts.name);
-    name.className = "chat-capability-name";
-    const status = el("small");
-    const dot = el("span");
-    dot.className = "chat-capability-dot";
-    dot.setAttribute("aria-hidden", "true");
-    status.append(dot, el("span", plugin.problem ? (plugin.expired ? "Sign-in expired" : "Couldn’t connect") : "Ready"));
-    if (plugin.problem) status.title = plugin.problem;
-    copy.append(name, status);
-    row.append(logo, copy);
-    if (plugin.problem && state?.canManageProjects) {
-      const fix = el("button", plugin.expired ? "Reconnect" : "Fix");
-      fix.type = "button";
-      fix.className = "text-button chat-capability-fix";
-      fix.setAttribute("aria-label", (plugin.expired ? "Reconnect " : "Fix ") + facts.name);
-      fix.onclick = () => {
-        chatCapabilitiesPopup.close?.();
-        openPluginDetail(plugin.id, chatCapabilitiesButton);
-        refreshPlugins();
-      };
-      row.append(fix);
-    }
-    return row;
-  }));
-}
-chatCapabilitiesButton.onclick = () => {
-  // Opens on the plugins that need attention when there are some, so the fixes come first.
-  chatCapabilityFilter = chatCapabilities.plugins.some(plugin => plugin.problem) ? "attention" : "";
-  renderChatCapabilities();
-  syncChatCapabilities(eligibleChatProject(chatProject), Date.now() - chatCapabilities.at > 15000);
-  chatCapabilitiesPopup.showModal?.();
-};
-$("chat-capabilities-close").onclick = () => chatCapabilitiesPopup.close?.();
-$("chat-capabilities-manage").onclick = () => { chatCapabilitiesPopup.close?.(); nav("plugins"); };
-// After fixing a plugin from Chat, the pill shows the new state.
-pluginDetail.addEventListener("close", () => { if (page === "chat") syncChatCapabilities(eligibleChatProject(chatProject), true); });
+// After fixing a plugin, the "/" menu asks again what each one can do.
+pluginDetail.addEventListener("close", () => { chatCommands.at = 0; });
 `;
 
 // packages/dashboard/chat-css.ts
@@ -103516,29 +103441,6 @@ ${pluginsCss}
 #chat .chat-project-trigger:focus-visible{outline:2px solid var(--accent)}
 .chat-project-trigger .chat-project-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Capabilities pill: the plugins this chat can use, beside Read-only in the account row so the composer gains no height. */
-#chat #chat-capabilities{display:inline-flex;align-items:center;gap:5px;flex:none;border:0;background:transparent;color:var(--muted);min-height:28px;padding:4px 10px;border-radius:20px;font-size:12px}
-#chat #chat-capabilities[hidden]{display:none}
-#chat #chat-capabilities svg{width:14px;height:14px;flex:none}
-#chat #chat-capabilities:hover,#chat #chat-capabilities:focus-visible{background:var(--accent-soft);color:var(--ink)}
-#chat #chat-capabilities[data-attention=true]{background:var(--warn-chip);color:var(--warn-ink)}
-.chat-capabilities-dot{width:6px;height:6px;border-radius:50%;background:var(--warn-dot)}
-.chat-capabilities-dot[hidden]{display:none}
-.chat-capabilities-note{margin:0 0 12px;color:var(--muted);font-size:13px}
-#chat-capabilities-filters{margin:0 0 10px;width:fit-content;max-width:100%}
-.chat-capabilities-list{list-style:none;margin:0;padding:0;display:grid;border:1px solid var(--line);border-radius:12px;max-height:min(60vh,480px);overflow:auto}
-.chat-capabilities-list li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:13.5px}
-.chat-capabilities-list li:last-child{border-bottom:0}
-.chat-capabilities-list .chat-capability-copy{display:grid;gap:2px;min-width:0;flex:1}
-.chat-capabilities-list .chat-capability-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-capabilities-list small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-.chat-capability-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#22a06b}
-.chat-capabilities-list li[data-attention=true] .chat-capability-dot{background:var(--warn-dot)}
-.chat-capabilities-list li[data-attention=true] small{color:var(--warn-body)}
-.chat-capabilities-list .chat-capability-fix{flex:none;padding:4px 6px;min-height:0;color:var(--accent);font-weight:600;font-size:13px}
-.chat-capabilities-list .chat-capability-fix:hover{text-decoration:underline}
-#chat-capabilities-popup .chat-capabilities-actions{border-top:0;padding-top:0;margin-top:14px;justify-content:flex-end}
-#chat-capabilities-manage{display:inline-flex;align-items:center;gap:6px;line-height:1}#chat-capabilities-manage svg{width:16px;height:16px;flex:none;display:block}
-@media(max-width:640px){#chat-capabilities-count{display:none}}
 #chat #chat-attach{margin-left:auto;border:0;background:transparent;padding:8px;color:var(--muted)}
 #chat #chat-attach:hover:not(:disabled),#chat-attachments button:hover:not(:disabled){background:var(--accent-soft);color:var(--ink)}
 #chat-attachments{display:flex;gap:6px;flex-wrap:wrap;padding:4px 4px 8px}
@@ -103723,7 +103625,6 @@ body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:
 #chat-account-choices .chat-account-badge+input{margin-left:0}
 #chat-account-choices .chat-account-option input:checked{background:center/16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236D3FD6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5'/%3E%3C/svg%3E")}
 .chat-account-option{margin:0;padding:7px 9px;border:1px solid transparent;border-radius:10px;color:var(--ink);cursor:pointer}
-#chat-selection-choices .chat-account-option:hover{background:var(--accent-soft)}
 #chat-account-choices .chat-account-option:hover{background:color-mix(in srgb,var(--ink) 4%,var(--surface))}
 #chat-account-choices .chat-account-option:has(input:checked){background:color-mix(in srgb,var(--accent-soft) 60%,var(--surface))}
 #chat-account-choices .chat-account-option:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
@@ -103731,7 +103632,6 @@ body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:
 #chat-account-choices .chat-account-alias{font-weight:400}
 #chat .chat-account-option input{flex:none;margin:0 0 0 auto;accent-color:var(--accent)}
 .chat-account-option input[type=radio]{width:16px;height:16px}
-#chat-selection-error:empty{display:none}
 .ai-provider-icon.chat-account-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent)}
 .ai-provider-icon.chat-account-icon svg{width:20px;height:20px}
 .chat-account-labels{display:grid;gap:2px;min-width:0}
@@ -104599,10 +104499,10 @@ function renderChatRunView(run) {
   const follow = host.scrollHeight - host.scrollTop - host.clientHeight < 42;
   renderChatAnswer(turn, run);
   const reconnect = $("chat-reconnect");
-  // A plugin this message couldn't reach is marked on the capabilities pill, not in a line under the composer.
-  if (run.unavailablePlugins?.length && turn.capabilitiesChecked !== run.id) {
-    turn.capabilitiesChecked = run.id;
-    syncChatCapabilities(eligibleChatProject(chatProject), true);
+  // A plugin this message couldn't reach is listed in Run details, and the "/" menu asks again so it shows the fix.
+  if (run.unavailablePlugins?.length && turn.pluginsChecked !== run.id) {
+    turn.pluginsChecked = run.id;
+    chatCommands.at = 0;
   }
   if (active && !reconnect.hidden) chatStatus("");
   if (active && run.timeLeftMs !== undefined && run.timeLeftMs <= 5 * 60000) {
@@ -104851,11 +104751,11 @@ function renderChatModelDetails() {
   if (!shown) $("chat-run-popup").hidePopover?.();
 }
 function renderChatComposer() {
+  startChatAccount(chatCurrent);
   renderChatHeader();
   const locked = chatLocked();
   const destination = eligibleChatProject(chatProject);
   updateRoutePreview(destination, locked);
-  syncChatCapabilities(destination);
   const pathname = destination?.path || "";
   // While a response runs, the button stops it when the prompt is empty and queues a typed message otherwise.
   const composing = Boolean(chatPrompt.value.trim() || chatCurrent.files.length);
@@ -106600,10 +106500,6 @@ var chatHtml = `<section id="chat">
     <button id="chat-account-status" type="button" title="Change account for this chat" aria-haspopup="dialog"></button>
     <button id="chat-account-fix" class="service-connect" type="button" hidden>Fix in Settings</button>
     <div class="chat-account-actions">
-    <button id="chat-capabilities" type="button" aria-haspopup="dialog" aria-label="Plugins this chat can use" title="Plugins this chat can use" hidden>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4a2 2 0 1 1 4 0v2h5v5h2a2 2 0 1 1 0 4h-2v5h-5v-2a2 2 0 1 0-4 0v2H4v-5h2a2 2 0 1 0 0-4H4V6h5z"/></svg>
-      <span id="chat-capabilities-count"></span><span id="chat-capabilities-dot" class="chat-capabilities-dot" hidden></span>
-    </button>
     <button id="chat-access-trigger" type="button" popovertarget="chat-access-popup" aria-label="Read-only, change chat access">Read-only</button>
     <div id="chat-access-popup" popover role="radiogroup" aria-label="Chat access">
       <strong>Chat access</strong>
@@ -106613,7 +106509,6 @@ var chatHtml = `<section id="chat">
       <label><input type="radio" name="chat-access" id="chat-access-auto"><span>Approve for me<small>Use automatic review when the agent supports it.</small></span></label>
       <label><input type="radio" name="chat-access" id="chat-full-access"><span>Full access<small>Remember this for Codex in this project. Allow network and filesystem access without prompts.</small></span></label>
     </div>
-      <button id="chat-setup-selection" class="text-button" type="button" aria-haspopup="dialog" aria-controls="chat-setup-selection-dialog" aria-label="Set up automatic selection" title="Set up automatic selection" hidden>Set up</button>
       <button id="chat-choose-account" type="button" aria-haspopup="dialog" aria-controls="chat-choose-account-dialog" hidden><span aria-hidden="true">+</span> Account</button>
       <span id="chat-cost" class="chat-cost" hidden></span>
       <span id="chat-run-divider" class="chat-run-divider" aria-hidden="true" hidden></span>
@@ -106633,18 +106528,6 @@ var chatHtml = `<section id="chat">
   </div>
 </form>
 ${chatPulseHtml}
-<dialog id="chat-capabilities-popup" class="chat-account-dialog dialog-md" aria-labelledby="chat-capabilities-title">
-  <div class="chat-account-dialog-heading">
-    <h2 id="chat-capabilities-title">Plugins for this chat</h2>
-    <button id="chat-capabilities-close" class="dialog-dismiss" type="button" aria-label="Close">${dialogDismissIcon}</button>
-  </div>
-  <p id="chat-capabilities-note" class="chat-capabilities-note"></p>
-  <div id="chat-capabilities-filters" class="view-filters" role="group" aria-label="Show plugins" hidden></div>
-  <ul id="chat-capabilities-list" class="chat-capabilities-list"></ul>
-  <div class="dialog-actions chat-capabilities-actions">
-    <button id="chat-capabilities-manage" class="text-button" type="button">Manage plugins ${settingsArrow}</button>
-  </div>
-</dialog>
 <dialog id="chat-choose-account-dialog" class="chat-account-dialog dialog-md" aria-labelledby="chat-choose-account-title">
   <form id="chat-choose-account-form">
     <div class="chat-account-dialog-heading">
@@ -106668,18 +106551,6 @@ ${chatPulseHtml}
     <div class="dialog-actions">
       <button id="chat-manage-accounts" class="text-button dialog-actions-start" type="button">Manage accounts in Settings ${settingsArrow}</button>
       <button id="chat-use-account" type="submit" class="primary icon-label">${actionIcon("check")}<span>Use for this chat</span></button>
-    </div>
-  </form>
-</dialog>
-<dialog id="chat-setup-selection-dialog" class="chat-account-dialog dialog-md" aria-labelledby="chat-setup-selection-title">
-  ${dialogCorner("chat-cancel-selection-setup")}
-  <form id="chat-setup-selection-form">
-    <h2 id="chat-setup-selection-title">Set up automatic selection</h2>
-    <p id="chat-setup-selection-help" class="muted">Choose which accounts Chat can use automatically. Enabled accounts may receive your messages and relevant chat context, and provider charges may apply.</p>
-    <fieldset id="chat-selection-options" aria-describedby="chat-setup-selection-help"><legend class="sr-only">Accounts Chat can use automatically</legend><div id="chat-selection-choices"></div></fieldset>
-    <p id="chat-selection-error" role="alert"></p>
-    <div class="dialog-actions">
-      <button id="chat-save-selection" type="submit" class="primary icon-label">${actionIcon("check")}<span>Save</span></button>
     </div>
   </form>
 </dialog>
@@ -106912,11 +106783,35 @@ function rememberChatAutomatic(projectId, automatic) {
   if (automatic) ids.add(projectId); else ids.delete(projectId);
   try { localStorage.setItem(chatAutomaticKey, JSON.stringify([...ids])); } catch { /* Asked again next time. */ }
 }
+/**
+ * The account a new chat starts on (Xavier, Dec 21 2026): the project's pinned one (for example the work account for a work
+ * repository), else the last one used in this project, else the last one used anywhere, else the only one connected. While an
+ * account allows "Let Chat choose", that stays the start. Several accounts and none used yet: undefined, so Chat asks once.
+ */
+function startingChatAccount(project) {
+  const accounts = state?.chatAccounts || [], last = state?.chatLastAccounts || {};
+  const saved = id => id ? accounts.find(account => account.id === id) : undefined;
+  const pinned = saved(project && state?.chatProjectDefaults?.[project.id]);
+  if (pinned || accounts.some(account => account.automaticRouting)) return pinned;
+  return saved(project && last.projects?.[project.id]) || saved(last.latest) || (accounts.length === 1 ? accounts[0] : undefined);
+}
+/**
+ * Fills in the starting account of a chat with no messages, once accounts are known and again when its project changes.
+ * Never over a choice the person made, and never mid-draft just because another chat used a different account.
+ */
+function startChatAccount(thread) {
+  if (thread.turns.length || thread.accountChoiceMade || (chatBusy && chatSendingThread === thread)) return;
+  if (thread.account && !thread.accountStarted) return;
+  const key = thread.project?.id || "none";
+  if (thread.account && thread.accountStarted === key && state?.chatAccounts?.some(account => account.id === thread.account.id)) return;
+  const account = startingChatAccount(thread.project);
+  // A model picked for another provider's account can't run on this one.
+  if (thread.account && thread.account.provider !== account?.provider) thread.requestedModel = undefined;
+  thread.account = account;
+  thread.accountStarted = account ? key : undefined;
+}
 function newChatThread(project, fresh = false) {
-  // A project's default account (for example the work account for a work repository) preselects itself.
-  const defaultId = project && state?.chatProjectDefaults?.[project.id];
-  const account = defaultId ? state?.chatAccounts?.find(candidate => candidate.id === defaultId) : undefined;
-  return { id: crypto.randomUUID(), project, fresh, draft: "", files: [], turns: [], attempt: undefined, ...(account && { account }) };
+  return { id: crypto.randomUUID(), project, fresh, draft: "", files: [], turns: [], attempt: undefined };
 }
 let chatCurrent = newChatThread();
 const chatPrompt = $("chat-prompt");
@@ -107184,20 +107079,16 @@ function renderChatAccountOptions() {
   const account = accounts.find(candidate => candidate.id === selected?.id);
   const eligible = accounts.some(candidate => candidate.automaticRouting);
   const canManage = Boolean(state?.canManageProjects && !state.paused);
-  const setupNeeded = !selected && accounts.length > 0 && !eligible;
+  const undecided = !selected && accounts.length > 0 && !eligible;
   const paused = Boolean(state?.paused);
   $("chat-accounts").hidden = false;
   $("chat-choose-account").hidden = fixed || paused || (!accounts.length && !canManage);
   const pickerAction = selected ? "Change account" : "Choose account";
   $("chat-choose-account").setAttribute("aria-label", pickerAction);
   $("chat-choose-account").title = pickerAction;
-  $("chat-setup-selection").hidden = !setupNeeded || !canManage || chatLocked();
-  if (paused) {
-    $("chat-choose-account-dialog").close();
-    $("chat-setup-selection-dialog").close();
-  }
+  if (paused) $("chat-choose-account-dialog").close();
 
-  const title = selected ? (account ?? selected).name : setupNeeded ? "Choose an account" : "Let Chat choose";
+  const title = selected ? (account ?? selected).name : undecided ? "Choose an account" : "Let Chat choose";
   // A broken pinned account says so before sending, with a fix (Xavier, Dec 16 2026). Updates never show here.
   const health = account && typeof providerHealth === "function" ? providerHealth(account.provider || "openai") : undefined;
   const broken = health?.missing ? "isn’t on this Mac" : chatAccountLogins.get(account?.id)?.status === "signed-out" ? "sign-in expired" : "";
@@ -107206,7 +107097,7 @@ function renderChatAccountOptions() {
   const description = selected
     ? account ? (broken ? (health.title + " " + broken) : "Pinned to this chat") :
       "This account was removed. Choose another account to send."
-    : setupNeeded ? (canManage ? "Pick one here or when you send. Set up lets Chat choose for you." : "Choose an account for this chat.") :
+    : undecided ? "Pick one here or when you send. New chats remember it." :
       accounts.length ? "from accounts you’ve enabled." : "Chat uses an available local agent.";
   const status = $("chat-account-status");
   status.disabled = fixed || paused || (!accounts.length && !canManage);
@@ -107258,7 +107149,6 @@ function chatAccountOption(account, input, description) {
   return label;
 }
 const chatAccountPicker = $("chat-choose-account-dialog");
-const chatSelectionSetup = $("chat-setup-selection-dialog");
 function renderChatAccountChoices(selectedId = chatCurrent.account?.id) {
   const accounts = state?.chatAccounts || [];
   const list = $("chat-account-choices");
@@ -107267,17 +107157,18 @@ function renderChatAccountChoices(selectedId = chatCurrent.account?.id) {
   if (!accounts.length) return;
   const selectedAvailable = accounts.some(account => account.id === selectedId);
   const eligible = accounts.some(account => account.automaticRouting);
-  // Let Chat choose first, then accounts by name; every name starts with its provider ("Claude - Work").
+  // Let Chat choose comes first, only while an account allows it in Settings › AI services (Xavier, Dec 21 2026). Then
+  // accounts by name; every name starts with its provider ("Claude - Work").
   const sorted = accounts.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  for (const account of [undefined, ...sorted]) {
+  for (const account of eligible ? [undefined, ...sorted] : sorted) {
     const radio = el("input");
     radio.type = "radio";
     radio.name = "chat-provider-account";
     radio.value = account?.id ?? "";
     radio.checked = account ? account.id === selectedId : !selectedAvailable;
-    list.append(chatAccountOption(account, radio, account ? undefined :
-      eligible ? "Chat picks an account for each message" :
-        "Set up automatic selection before sending"));
+    // With nothing picked yet, Use for this chat asks for a choice instead of doing nothing.
+    radio.required = true;
+    list.append(chatAccountOption(account, radio, account ? undefined : "Chat picks an account for each message"));
   }
   renderChatAccountFilters(sorted);
 }
@@ -107306,7 +107197,7 @@ function renderChatAccountFilters(accounts) {
     button.onclick = () => { chatAccountFilter = provider; renderChatAccountFilters(accounts); };
     bar.append(button);
   };
-  chip("", "All", accounts.length + 1);
+  chip("", "All", $("chat-account-choices").children.length);
   for (const [provider, count] of [...counts].sort((a, b) => name(a[0]).localeCompare(name(b[0]))))
     chip(provider, name(provider), count);
   for (const row of $("chat-account-choices").children)
@@ -107391,59 +107282,6 @@ $("chat-choose-account-form").onsubmit = event => {
     return submitChat();
   }
 };
-const chatSelectionInputs = new Map();
-$("chat-setup-selection").onclick = () => {
-  const accounts = state?.chatAccounts || [];
-  if (!state?.canManageProjects || state.paused || chatLocked() || !accounts.length) return;
-  const list = $("chat-selection-choices");
-  chatSelectionInputs.clear();
-  list.replaceChildren();
-  $("chat-selection-error").textContent = "";
-  for (const account of accounts) {
-    const input = el("input");
-    input.type = "checkbox";
-    input.className = "preference-switch";
-    input.setAttribute("role", "switch");
-    input.checked = Boolean(account.automaticRouting);
-    chatSelectionInputs.set(account.id, { input, enabled: input.checked });
-    list.append(chatAccountOption(account, input));
-  }
-  chatSelectionSetup.showModal();
-};
-$("chat-cancel-selection-setup").onclick = () => chatSelectionSetup.close();
-chatSelectionSetup.addEventListener("cancel", event => {
-  if ($("chat-save-selection").disabled) event.preventDefault();
-});
-$("chat-setup-selection-form").onsubmit = async event => {
-  event.preventDefault();
-  const save = $("chat-save-selection");
-  if (!chatSelectionSetup.open || save.disabled || !state?.canManageProjects || state.paused || chatLocked()) return;
-  const changes = [...chatSelectionInputs].filter(([, { input, enabled }]) => input.checked !== enabled)
-    .map(([id, { input }]) => ({ id, enabled: input.checked }));
-  if (!changes.length) {
-    chatSelectionSetup.close();
-    return;
-  }
-  const cancel = $("chat-cancel-selection-setup");
-  const fields = $("chat-selection-options");
-  save.disabled = cancel.disabled = fields.disabled = true;
-  $("chat-selection-error").textContent = "";
-  try {
-    const result = await api("chat/accounts", { action: "set-automatic-selection", changes });
-    state.chatAccounts = result.accounts;
-    renderAccountCards();
-    chatSelectionSetup.close();
-    renderChatAccountOptions();
-    if ($("chat-setup-selection").hidden && page === "chat") {
-      const choose = $("chat-choose-account");
-      (choose.hidden ? chatPrompt : choose).focus();
-    }
-  } catch (error) {
-    $("chat-selection-error").textContent = error.message;
-  } finally {
-    save.disabled = cancel.disabled = fields.disabled = false;
-  }
-};
 ${chatComposerScript}${chatRunScript}function renderChatAttachments() {
   const list = $("chat-attachments");
   list.replaceChildren();
@@ -107494,6 +107332,7 @@ async function sendChat(project, queued) {
     if (queued) chatQueue(thread).unshift(queued);
     return;
   }
+  startChatAccount(thread);
   const accountId = thread.account?.id;
   const accounts = state?.chatAccounts || [];
   if (accountId && !accounts.some(account => account.id === accountId)) {
@@ -107602,6 +107441,8 @@ async function sendChat(project, queued) {
       void watchChat(run);
     }
     sent = run;
+    // The next new chat starts here; the server keeps the same (rememberChatAccount).
+    if (accountId && state) state.chatLastAccounts = { latest: accountId, projects: { ...state.chatLastAccounts?.projects, [project.id]: accountId } };
   } catch (error) {
     // Restore the unsent message without discarding anything typed or attached while it was sending.
     thread.pendingTurn = undefined;
@@ -107857,7 +107698,6 @@ function clearChatView() {
   closeChatProjectMenu();
   closeChatInspector();
   chatAccountPicker.close();
-  chatSelectionSetup.close();
   chatStream?.abort();
   chatRunThread = chatRun = chatStream = undefined;
   chatCurrent = newChatThread(chatProject);
@@ -107978,7 +107818,6 @@ function chatNavigation(view) {
     chatHistoryGeneration++;
     chatHistoryDialog.close();
     chatAccountPicker.close();
-    chatSelectionSetup.close();
     $("chat-history-status").textContent = "";
   } else {
     chatPrompt.focus();
@@ -116807,6 +116646,7 @@ async function startDashboard(store, projectId, options = {}) {
               slackConnectConfigured: Boolean(configuredSlackClientId),
               chatAccounts: store.setting("paused") ? [] : publicChatAccounts(store),
               chatProjectDefaults: store.setting("paused") ? {} : chatProjectDefaults(store),
+              chatLastAccounts: store.setting("paused") ? {} : chatLastAccounts(store),
               disconnectedServices: serviceProvider.options.filter((provider4) => serviceDisconnected(store, provider4)),
               canConnectCopilot,
               copilotAccounts: canConnectCopilot && !serviceDisconnected(store, "copilot") && !store.setting("paused") ? copilotAccounts(store) : [],
@@ -117635,10 +117475,6 @@ async function startDashboard(store, projectId, options = {}) {
           external_exports.object({ action: external_exports.literal("check-cursor") }).strict(),
           accountInput.extend({ action: external_exports.literal("connect") }),
           accountInput.extend({ action: external_exports.literal("edit"), id: external_exports.uuid(), automaticRouting: external_exports.boolean().optional() }),
-          external_exports.object({
-            action: external_exports.literal("set-automatic-selection"),
-            changes: external_exports.array(external_exports.object({ id: external_exports.uuid(), enabled: external_exports.boolean() }).strict()).min(1).max(20)
-          }).strict(),
           external_exports.object({ action: external_exports.literal("remove"), id: external_exports.uuid() }).strict()
         ]).parse(body);
         if (request.action === "set-project-default") {
@@ -117895,15 +117731,6 @@ async function startDashboard(store, projectId, options = {}) {
           updateAccounts(store, (accounts) => accounts.filter((account2) => account2.id !== request.id));
           profileUsage.delete(request.id);
           if (managed) rmSync10(removed.home, { recursive: true, force: true });
-        } else if (request.action === "set-automatic-selection") {
-          const changes = new Map(request.changes.map(({ id: id3, enabled }) => [id3, enabled]));
-          if (changes.size !== request.changes.length) throw new Error("Select each account once.");
-          updateAccounts(store, (accounts) => {
-            const available = new Set(accounts.map((account2) => account2.id));
-            if ([...changes.keys()].some((accountId) => !available.has(accountId)))
-              throw new Error("An account was removed. Reopen setup to see your current accounts.");
-            return accounts.map((account2) => changes.has(account2.id) ? { ...account2, automaticRouting: changes.get(account2.id) } : account2);
-          });
         } else if (request.action === "edit") {
           const { id: accountId, name: name2, automaticRouting, label: label4 } = request;
           updateAccounts(store, (accounts) => {
@@ -118810,7 +118637,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes9(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.26", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.27", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");

@@ -20074,7 +20074,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.26", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.27", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -24489,7 +24489,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     store.close();
   }
   const validate2 = (result) => {
-    if (result.version !== "0.6.26" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
+    if (result.version !== "0.6.27" || !validDashboardUrl(result.url)) throw new Error("Stop the previous dashboard before upgrading");
     return result;
   };
   try {
@@ -25471,7 +25471,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.26";
+  integrationVersion = "0.6.27";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25745,7 +25745,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.26 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.27 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25941,7 +25941,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.26", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.27", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
