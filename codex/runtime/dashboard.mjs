@@ -48,6 +48,14 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// <define:__YOTTAMOD_LICENSE_CONFIG__>
+var define_YOTTAMOD_LICENSE_CONFIG_default;
+var init_define_YOTTAMOD_LICENSE_CONFIG = __esm({
+  "<define:__YOTTAMOD_LICENSE_CONFIG__>"() {
+    define_YOTTAMOD_LICENSE_CONFIG_default = { environment: "production", apiBase: "https://api.yottamod.com/api/licensing/v1", product: "yottamod", majorVersion: 1, keys: [{ kty: "OKP", crv: "Ed25519", x: "_yAatps6fO4eOPOuF0ugdyoUl5AH1-yZAF2YLijZ3nk", kid: "yottamod-live-_yAatps6fO4eOPOu", alg: "EdDSA" }], purchaseUrl: "https://yottamod.com/pricing/", recoveryUrl: "https://yottamod.com/manage-license/" };
+  }
+});
+
 // node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
@@ -795,6 +803,7 @@ function constantCatch(value) {
 var Cached, EVALUATING, captureStackTrace, allowsEval, getParsedType, propertyKeyTypes, primitiveTypes, NUMBER_FORMAT_RANGES, BIGINT_FORMAT_RANGES, highSurrogate, Class, installing, broke, breaker, CONSTANT_CATCH;
 var init_util = __esm({
   "node_modules/zod/v4/core/util.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core();
     Cached = class {
       constructor(getter) {
@@ -1013,6 +1022,7 @@ function config(newConfig) {
 var _a, NEVER, _zodDesc, _E, $brand, $ZodAsyncError, $ZodEncodeError, globalConfig;
 var init_core = __esm({
   "node_modules/zod/v4/core/core.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     NEVER = /* @__PURE__ */ Object.freeze({
       status: "aborted"
@@ -1195,6 +1205,7 @@ function prettifyError(error62) {
 var _messageDesc, _issuesDesc, _installedToString, initializer, $ZodError, $ZodRealError;
 var init_errors = __esm({
   "node_modules/zod/v4/core/errors.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core();
     init_util();
     _messageDesc = {
@@ -1276,6 +1287,7 @@ function validateFallback(schema2, value, _ctx) {
 var _parse, parse, _parseAsync, parseAsync, _safeParse, safeParse, _safeParseAsync, safeParseAsync, COMPILE_INVALID, COMPILE_FALLBACK, validate, validateAsync, _encode, encode, _decode, decode, _encodeAsync, encodeAsync, _decodeAsync, decodeAsync, _safeEncode, safeEncode, _safeDecode, safeDecode, _safeEncodeAsync, safeEncodeAsync, _safeDecodeAsync, safeDecodeAsync;
 var init_parse = __esm({
   "node_modules/zod/v4/core/parse.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core();
     init_errors();
     init_util();
@@ -1505,6 +1517,7 @@ function fixedBase64url(length) {
 var cuid, cuid2, ulid, xid, ksuid, nanoid, duration, extendedDuration, guid, uuid, uuid4, uuid6, uuid7, email, html5Email, rfc5322Email, unicodeEmail, idnEmail, browserEmail, _emoji, ipv4, ipv6, mac, cidrv4, cidrv6, base64, base64url, hostname, domain, httpProtocol, e164, creditCard, currencyCode, iban, dateSource, date, anyString, string, bigint, integer, number, boolean, _null, _undefined, lowercase, uppercase, hex, md5_hex, md5_base64, md5_base64url, sha1_hex, sha1_base64, sha1_base64url, sha256_hex, sha256_base64, sha256_base64url, sha384_hex, sha384_base64, sha384_base64url, sha512_hex, sha512_base64, sha512_base64url;
 var init_regexes = __esm({
   "node_modules/zod/v4/core/regexes.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     cuid = /^[cC][0-9a-z]{6,}$/;
     cuid2 = /^[0-9a-z]+$/;
@@ -1590,6 +1603,7 @@ function handleCheckPropertyResult(result2, payload, property) {
 var $ZodCheck, _whenHasSize, _whenHasLength, numericOriginMap, $ZodCheckLessThan, $ZodCheckGreaterThan, $ZodCheckMultipleOf, $ZodCheckNumberFormat, $ZodCheckBigIntFormat, $ZodCheckMaxSize, $ZodCheckMinSize, $ZodCheckSizeEquals, $ZodCheckMaxLength, $ZodCheckMinLength, $ZodCheckLengthEquals, $ZodCheckStringFormat, $ZodCheckRegex, $ZodCheckLowerCase, $ZodCheckUpperCase, $ZodCheckIncludes, $ZodCheckStartsWith, $ZodCheckEndsWith, $ZodCheckProperty, $ZodCheckProperties, $ZodCheckMimeType, $ZodCheckOverwrite;
 var init_checks = __esm({
   "node_modules/zod/v4/core/checks.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core();
     init_regexes();
     init_util();
@@ -2069,6 +2083,7 @@ var init_checks = __esm({
 var Doc;
 var init_doc = __esm({
   "node_modules/zod/v4/core/doc.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Doc = class {
       constructor(args = [], closed = {}) {
         this.content = [];
@@ -2115,6 +2130,7 @@ ${content.join("\n")}
 var version;
 var init_versions = __esm({
   "node_modules/zod/v4/core/versions.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     version = {
       major: 4,
       minor: 6,
@@ -2805,6 +2821,7 @@ function handleRefineResult(result2, payload, input3, inst) {
 var $ZodType, toStandardResult, $ZodString, $ZodStringFormat, $ZodGUID, $ZodUUID, $ZodEmail, URL_BAD_FORMAT, URL_UNPARSEABLE, asciiTabOrNewline, $ZodURL, $ZodEmoji, $ZodNanoID, $ZodCUID, $ZodCUID2, $ZodULID, $ZodXID, $ZodKSUID, $ZodISODateTime, $ZodISODate, $ZodISOTime, $ZodISODuration, $ZodIPv4, ipv6Alphabet, $ZodIPv6, $ZodMAC, $ZodCIDRv4, $ZodCIDRv6, base64Charset, $ZodBase64, base64urlCharset, $ZodBase64URL, $ZodE164, CC_SANITIZE, $ZodCreditCard, $ZodIBAN, $ZodJWT, $ZodCustomStringFormat, $ZodNumber, $ZodNumberFormat, $ZodBoolean, $ZodBigInt, $ZodBigIntFormat, $ZodSymbol, $ZodUndefined, $ZodNull, $ZodAny, $ZodUnknown, $ZodNever, $ZodVoid, $ZodDate, arraySize, mapSize, setSize, $ZodArray, NO_SYMBOL_KEYS, $ZodObject, $ZodObjectJIT, $ZodUnion, $ZodXor, $ZodDiscriminatedUnion, $ZodIntersection, $ZodTuple, $ZodRecord, $ZodMap, $ZodSet, $ZodEnum, $ZodLiteral, $ZodFile, $ZodTransform, $ZodOptional, $ZodExactOptional, $ZodNullable, $ZodDefault, $ZodPrefault, $ZodNonOptional, $ZodSuccess, $ZodCatch, $ZodNaN, $ZodPipe, $ZodCodec, $ZodPreprocess, $ZodReadonly, $ZodTemplateLiteral, $ZodFunction, $ZodPromise, $ZodLazy, $ZodCustom;
 var init_schemas = __esm({
   "node_modules/zod/v4/core/schemas.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_checks();
     init_core();
     init_doc();
@@ -4743,6 +4760,7 @@ function isBackEdge(ctx, value) {
 var $ZodCyclicError, STATE, NO_ISSUES, recursive, NONE, ASSUMED, PROVEN, handoff, open, memo;
 var init_memoizer = __esm({
   "node_modules/zod/v4/core/memoizer.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     $ZodCyclicError = class extends Error {
       constructor() {
@@ -4869,6 +4887,7 @@ function ar_default() {
 var error;
 var init_ar = __esm({
   "node_modules/zod/v4/locales/ar.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error = () => {
       const Sizable = {
@@ -4987,6 +5006,7 @@ function az_default() {
 var error2;
 var init_az = __esm({
   "node_modules/zod/v4/locales/az.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error2 = () => {
       const Sizable = {
@@ -5119,6 +5139,7 @@ function be_default() {
 var error3;
 var init_be = __esm({
   "node_modules/zod/v4/locales/be.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error3 = () => {
       const Sizable = {
@@ -5279,6 +5300,7 @@ function bg_default() {
 var error4;
 var init_bg = __esm({
   "node_modules/zod/v4/locales/bg.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error4 = () => {
       const Sizable = {
@@ -5411,6 +5433,7 @@ function bn_default() {
 var error5;
 var init_bn = __esm({
   "node_modules/zod/v4/locales/bn.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error5 = () => {
       const Sizable = {
@@ -5531,6 +5554,7 @@ function ca_default() {
 var error6;
 var init_ca = __esm({
   "node_modules/zod/v4/locales/ca.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error6 = () => {
       const Sizable = {
@@ -5651,6 +5675,7 @@ function ckb_default() {
 var error7;
 var init_ckb = __esm({
   "node_modules/zod/v4/locales/ckb.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error7 = () => {
       const Sizable = {
@@ -5790,6 +5815,7 @@ function cs_default() {
 var error8;
 var init_cs = __esm({
   "node_modules/zod/v4/locales/cs.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error8 = () => {
       const Sizable = {
@@ -5913,6 +5939,7 @@ function da_default() {
 var error9;
 var init_da = __esm({
   "node_modules/zod/v4/locales/da.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error9 = () => {
       const Sizable = {
@@ -6040,6 +6067,7 @@ function de_default() {
 var error10;
 var init_de = __esm({
   "node_modules/zod/v4/locales/de.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error10 = () => {
       const Sizable = {
@@ -6160,6 +6188,7 @@ function el_default() {
 var error11;
 var init_el = __esm({
   "node_modules/zod/v4/locales/el.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error11 = () => {
       const Sizable = {
@@ -6279,6 +6308,7 @@ function en_default() {
 var error12;
 var init_en = __esm({
   "node_modules/zod/v4/locales/en.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error12 = () => {
       const Sizable = {
@@ -6410,6 +6440,7 @@ function eo_default() {
 var error13;
 var init_eo = __esm({
   "node_modules/zod/v4/locales/eo.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error13 = () => {
       const Sizable = {
@@ -6531,6 +6562,7 @@ function es_default() {
 var error14;
 var init_es = __esm({
   "node_modules/zod/v4/locales/es.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error14 = () => {
       const Sizable = {
@@ -6674,6 +6706,7 @@ function fa_default() {
 var error15;
 var init_fa = __esm({
   "node_modules/zod/v4/locales/fa.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error15 = () => {
       const Sizable = {
@@ -6800,6 +6833,7 @@ function fi_default() {
 var error16;
 var init_fi = __esm({
   "node_modules/zod/v4/locales/fi.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error16 = () => {
       const Sizable = {
@@ -6924,6 +6958,7 @@ function fr_default() {
 var error17;
 var init_fr = __esm({
   "node_modules/zod/v4/locales/fr.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error17 = () => {
       const Sizable = {
@@ -7060,6 +7095,7 @@ function fr_CA_default() {
 var error18;
 var init_fr_CA = __esm({
   "node_modules/zod/v4/locales/fr-CA.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error18 = () => {
       const Sizable = {
@@ -7179,6 +7215,7 @@ function gu_default() {
 var error19;
 var init_gu = __esm({
   "node_modules/zod/v4/locales/gu.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error19 = () => {
       const Sizable = {
@@ -7299,6 +7336,7 @@ function he_default() {
 var error20;
 var init_he = __esm({
   "node_modules/zod/v4/locales/he.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error20 = () => {
       const TypeNames = {
@@ -7507,6 +7545,7 @@ function hi_default() {
 var error21;
 var init_hi = __esm({
   "node_modules/zod/v4/locales/hi.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error21 = () => {
       const Sizable = {
@@ -7625,6 +7664,7 @@ function hr_default() {
 var error22;
 var init_hr = __esm({
   "node_modules/zod/v4/locales/hr.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error22 = () => {
       const Sizable = {
@@ -7758,6 +7798,7 @@ function hu_default() {
 var error23;
 var init_hu = __esm({
   "node_modules/zod/v4/locales/hu.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error23 = () => {
       const Sizable = {
@@ -7888,6 +7929,7 @@ function hy_default() {
 var error24;
 var init_hy = __esm({
   "node_modules/zod/v4/locales/hy.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error24 = () => {
       const Sizable = {
@@ -8043,6 +8085,7 @@ function id_default() {
 var error25;
 var init_id = __esm({
   "node_modules/zod/v4/locales/id.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error25 = () => {
       const Sizable = {
@@ -8161,6 +8204,7 @@ function is_default() {
 var error26;
 var init_is = __esm({
   "node_modules/zod/v4/locales/is.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error26 = () => {
       const Sizable = {
@@ -8282,6 +8326,7 @@ function it_default() {
 var error27;
 var init_it = __esm({
   "node_modules/zod/v4/locales/it.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error27 = () => {
       const Sizable = {
@@ -8402,6 +8447,7 @@ function ja_default() {
 var error28;
 var init_ja = __esm({
   "node_modules/zod/v4/locales/ja.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error28 = () => {
       const Sizable = {
@@ -8521,6 +8567,7 @@ function ka_default() {
 var error29;
 var init_ka = __esm({
   "node_modules/zod/v4/locales/ka.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error29 = () => {
       const Sizable = {
@@ -8645,6 +8692,7 @@ function km_default() {
 var error30;
 var init_km = __esm({
   "node_modules/zod/v4/locales/km.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error30 = () => {
       const Sizable = {
@@ -8764,6 +8812,7 @@ function kh_default() {
 }
 var init_kh = __esm({
   "node_modules/zod/v4/locales/kh.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_km();
   }
 });
@@ -8777,6 +8826,7 @@ function kn_default() {
 var error31;
 var init_kn = __esm({
   "node_modules/zod/v4/locales/kn.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error31 = () => {
       const Sizable = {
@@ -8899,6 +8949,7 @@ function ko_default() {
 var error32;
 var init_ko = __esm({
   "node_modules/zod/v4/locales/ko.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error32 = () => {
       const Sizable = {
@@ -9032,6 +9083,7 @@ function lt_default() {
 var capitalizeFirstCharacter, error33;
 var init_lt = __esm({
   "node_modules/zod/v4/locales/lt.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     capitalizeFirstCharacter = (text9) => {
       return text9.charAt(0).toUpperCase() + text9.slice(1);
@@ -9236,6 +9288,7 @@ function mk_default() {
 var error34;
 var init_mk = __esm({
   "node_modules/zod/v4/locales/mk.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error34 = () => {
       const Sizable = {
@@ -9357,6 +9410,7 @@ function ms_default() {
 var error35;
 var init_ms = __esm({
   "node_modules/zod/v4/locales/ms.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error35 = () => {
       const Sizable = {
@@ -9476,6 +9530,7 @@ function ne_default() {
 var error36;
 var init_ne = __esm({
   "node_modules/zod/v4/locales/ne.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error36 = () => {
       const Sizable = {
@@ -9594,6 +9649,7 @@ function nl_default() {
 var error37;
 var init_nl = __esm({
   "node_modules/zod/v4/locales/nl.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error37 = () => {
       const Sizable = {
@@ -9716,6 +9772,7 @@ function nn_default() {
 var error38;
 var init_nn = __esm({
   "node_modules/zod/v4/locales/nn.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error38 = () => {
       const Sizable = {
@@ -9836,6 +9893,7 @@ function no_default() {
 var error39;
 var init_no = __esm({
   "node_modules/zod/v4/locales/no.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error39 = () => {
       const Sizable = {
@@ -9956,6 +10014,7 @@ function ota_default() {
 var error40;
 var init_ota = __esm({
   "node_modules/zod/v4/locales/ota.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error40 = () => {
       const Sizable = {
@@ -10077,6 +10136,7 @@ function ps_default() {
 var error41;
 var init_ps = __esm({
   "node_modules/zod/v4/locales/ps.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error41 = () => {
       const Sizable = {
@@ -10203,6 +10263,7 @@ function pl_default() {
 var error42;
 var init_pl = __esm({
   "node_modules/zod/v4/locales/pl.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error42 = () => {
       const Sizable = {
@@ -10324,6 +10385,7 @@ function pt_default() {
 var error43;
 var init_pt = __esm({
   "node_modules/zod/v4/locales/pt.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error43 = () => {
       const Sizable = {
@@ -10474,6 +10536,7 @@ function pt_BR_default() {
 var error44;
 var init_pt_BR = __esm({
   "node_modules/zod/v4/locales/pt-BR.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error44 = () => {
       const Sizable = {
@@ -10625,6 +10688,7 @@ function ro_default() {
 var error45;
 var init_ro = __esm({
   "node_modules/zod/v4/locales/ro.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error45 = () => {
       const Sizable = {
@@ -10769,6 +10833,7 @@ function ru_default() {
 var error46;
 var init_ru = __esm({
   "node_modules/zod/v4/locales/ru.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error46 = () => {
       const Sizable = {
@@ -10929,6 +10994,7 @@ function sk_default() {
 var error47;
 var init_sk = __esm({
   "node_modules/zod/v4/locales/sk.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error47 = () => {
       const Sizable = {
@@ -11052,6 +11118,7 @@ function sl_default() {
 var error48;
 var init_sl = __esm({
   "node_modules/zod/v4/locales/sl.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error48 = () => {
       const Sizable = {
@@ -11173,6 +11240,7 @@ function sv_default() {
 var error49;
 var init_sv = __esm({
   "node_modules/zod/v4/locales/sv.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error49 = () => {
       const Sizable = {
@@ -11295,6 +11363,7 @@ function ta_default() {
 var error50;
 var init_ta = __esm({
   "node_modules/zod/v4/locales/ta.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error50 = () => {
       const Sizable = {
@@ -11417,6 +11486,7 @@ function tg_default() {
 var error51;
 var init_tg = __esm({
   "node_modules/zod/v4/locales/tg.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error51 = () => {
       const Sizable = {
@@ -11540,6 +11610,7 @@ function th_default() {
 var error52;
 var init_th = __esm({
   "node_modules/zod/v4/locales/th.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error52 = () => {
       const Sizable = {
@@ -11662,6 +11733,7 @@ function tk_default() {
 var error53;
 var init_tk = __esm({
   "node_modules/zod/v4/locales/tk.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error53 = () => {
       const Sizable = {
@@ -11776,6 +11848,7 @@ function tr_default() {
 var error54;
 var init_tr = __esm({
   "node_modules/zod/v4/locales/tr.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error54 = () => {
       const Sizable = {
@@ -11893,6 +11966,7 @@ function uk_default() {
 var error55;
 var init_uk = __esm({
   "node_modules/zod/v4/locales/uk.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error55 = () => {
       const Sizable = {
@@ -12010,6 +12084,7 @@ function ua_default() {
 }
 var init_ua = __esm({
   "node_modules/zod/v4/locales/ua.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_uk();
   }
 });
@@ -12023,6 +12098,7 @@ function ur_default() {
 var error56;
 var init_ur = __esm({
   "node_modules/zod/v4/locales/ur.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error56 = () => {
       const Sizable = {
@@ -12145,6 +12221,7 @@ function uz_default() {
 var error57;
 var init_uz = __esm({
   "node_modules/zod/v4/locales/uz.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error57 = () => {
       const Sizable = {
@@ -12265,6 +12342,7 @@ function vi_default() {
 var error58;
 var init_vi = __esm({
   "node_modules/zod/v4/locales/vi.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error58 = () => {
       const Sizable = {
@@ -12385,6 +12463,7 @@ function zh_CN_default() {
 var error59;
 var init_zh_CN = __esm({
   "node_modules/zod/v4/locales/zh-CN.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error59 = () => {
       const Sizable = {
@@ -12506,6 +12585,7 @@ function zh_TW_default() {
 var error60;
 var init_zh_TW = __esm({
   "node_modules/zod/v4/locales/zh-TW.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error60 = () => {
       const Sizable = {
@@ -12625,6 +12705,7 @@ function yo_default() {
 var error61;
 var init_yo = __esm({
   "node_modules/zod/v4/locales/yo.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     error61 = () => {
       const Sizable = {
@@ -12804,6 +12885,7 @@ __export(locales_exports, {
 });
 var init_locales = __esm({
   "node_modules/zod/v4/locales/index.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_ar();
     init_az();
     init_be();
@@ -12877,6 +12959,7 @@ function registry() {
 var _a2, $output, $input, $ZodRegistry, globalRegistry;
 var init_registries = __esm({
   "node_modules/zod/v4/core/registries.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     $output = /* @__PURE__ */ Symbol("ZodOutput");
     $input = /* @__PURE__ */ Symbol("ZodInput");
     $ZodRegistry = class {
@@ -14487,6 +14570,7 @@ function generateTransformCheck(doc, ctx, schema2, accessor) {
 var INVALID, FALLBACK_FLAG, ZodCompileAsyncError, ZodCompileUnsupportedError, WHEN_DEFAULTED_CHECKS, PATTERN_IS_COMPLETE;
 var init_compile = __esm({
   "node_modules/zod/v4/core/compile.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core();
     init_doc();
     init_memoizer();
@@ -15599,6 +15683,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
 var TimePrecision;
 var init_api = __esm({
   "node_modules/zod/v4/core/api.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_checks();
     init_registries();
     init_schemas();
@@ -16130,6 +16215,7 @@ function isTransforming(_schema, _ctx) {
 var FOLDABLE_KEYS, UNION_KEYS, createToJSONSchemaMethod, createStandardJSONSchemaMethod;
 var init_to_json_schema = __esm({
   "node_modules/zod/v4/core/to-json-schema.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_registries();
     init_util();
     FOLDABLE_KEYS = /* @__PURE__ */ new Set(["type", "properties", "required", "additionalProperties"]);
@@ -16301,6 +16387,7 @@ function toJSONSchema(input3, params) {
 var narrowMin, narrowMax, narrowBoth, addDivisor, addPattern, intersectMime, setFormat, minContributor, maxContributor, formatContributor, contributors, formatMap, exactPatterns, exactPattern, stringProcessor, numberProcessor, booleanProcessor, bigintProcessor, symbolProcessor, nullProcessor, undefinedProcessor, voidProcessor, neverProcessor, anyProcessor, unknownProcessor, dateProcessor, enumProcessor, literalProcessor, nanProcessor, templateLiteralProcessor, fileProcessor, successProcessor, customProcessor, functionProcessor, transformProcessor, mapProcessor, setProcessor, arrayProcessor, objectProcessor, unionProcessor, intersectionProcessor, tupleProcessor, pendingRecords, recordProcessor, nullableProcessor, nonoptionalProcessor, UNREPRESENTABLE_DEFAULT, defaultProcessor, prefaultProcessor, catchProcessor, pipeProcessor, readonlyProcessor, promiseProcessor, optionalProcessor, lazyProcessor, allProcessors;
 var init_json_schema_processors = __esm({
   "node_modules/zod/v4/core/json-schema-processors.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_regexes();
     init_schemas();
     init_to_json_schema();
@@ -16911,6 +16998,7 @@ var init_json_schema_processors = __esm({
 var JSONSchemaGenerator;
 var init_json_schema_generator = __esm({
   "node_modules/zod/v4/core/json-schema-generator.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_json_schema_processors();
     init_to_json_schema();
     JSONSchemaGenerator = class {
@@ -16996,6 +17084,7 @@ var init_json_schema_generator = __esm({
 var json_schema_exports = {};
 var init_json_schema = __esm({
   "node_modules/zod/v4/core/json-schema.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -17317,6 +17406,7 @@ __export(core_exports2, {
 });
 var init_core2 = __esm({
   "node_modules/zod/v4/core/index.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core();
     init_parse();
     init_errors();
@@ -17375,6 +17465,7 @@ __export(checks_exports2, {
 });
 var init_checks2 = __esm({
   "node_modules/zod/v4/classic/checks.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
   }
 });
@@ -17397,6 +17488,7 @@ function _lazyMethod(proto, key6, make) {
 var _installedErrorProtos, initializer2, ZodError, ZodRealError;
 var init_errors2 = __esm({
   "node_modules/zod/v4/classic/errors.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     init_core2();
     init_util();
@@ -17437,6 +17529,7 @@ var init_errors2 = __esm({
 var parse2, parseAsync2, safeParse2, safeParseAsync2, encode2, decode2, encodeAsync2, decodeAsync2, safeEncode2, safeDecode2, safeEncodeAsync2, safeDecodeAsync2;
 var init_parse2 = __esm({
   "node_modules/zod/v4/classic/parse.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     init_errors2();
     init_core2();
@@ -18130,6 +18223,7 @@ function preprocess(fn, schema2) {
 var ZodType, _ZodString, ZodString, ZodStringFormat, ZodISODateTime, ZodISODate, ZodISOTime, ZodISODuration, ZodEmail, ZodGUID, ZodUUID, ZodURL, ZodEmoji, ZodNanoID, ZodCUID, ZodCUID2, ZodULID, ZodXID, ZodKSUID, ZodIPv4, ZodMAC, ZodIPv6, ZodCIDRv4, ZodCIDRv6, ZodBase64, ZodBase64URL, ZodE164, ZodCreditCard, ZodIBAN, ZodJWT, ZodCustomStringFormat, ZodNumber, ZodNumberFormat, ZodBoolean, ZodBigInt, ZodBigIntFormat, ZodSymbol, ZodUndefined, ZodNull, ZodAny, ZodUnknown, ZodNever, ZodVoid, ZodDate, ZodArray, ZodObject, ZodUnion, ZodXor, ZodDiscriminatedUnion, ZodIntersection, ZodTuple, ZodRecord, ZodMap, ZodSet, ZodEnum, ZodLiteral, ZodFile, ZodTransform, ZodOptional, ZodExactOptional, ZodNullable, ZodDefault, ZodPrefault, ZodNonOptional, ZodSuccess, ZodCatch, ZodNaN, ZodPipe, ZodCodec, ZodPreprocess, ZodReadonly, ZodTemplateLiteral, ZodLazy, ZodPromise, ZodFunction, ZodCustom, describe2, meta2, ZodInstanceOf, stringbool;
 var init_schemas2 = __esm({
   "node_modules/zod/v4/classic/schemas.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     init_core2();
     init_json_schema_processors();
@@ -19124,6 +19218,7 @@ function getErrorMap() {
 var ZodIssueCode, ZodFirstPartyTypeKind;
 var init_compat = __esm({
   "node_modules/zod/v4/classic/compat.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     ZodIssueCode = {
       invalid_type: "invalid_type",
@@ -19169,6 +19264,7 @@ function duration2(params) {
 }
 var init_iso = __esm({
   "node_modules/zod/v4/classic/iso.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     init_schemas2();
     init_schemas2();
@@ -19807,6 +19903,7 @@ function fromJSONSchema(schema2, params) {
 var z, RECOGNIZED_KEYS, SCHEMA_KEYWORDS, SCHEMA_MAP_KEYWORDS, fullTime;
 var init_from_json_schema = __esm({
   "node_modules/zod/v4/classic/from-json-schema.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_registries();
     init_util();
     init_checks2();
@@ -20074,6 +20171,7 @@ function visit(schema2, fnOrHandlers) {
 var RESOLVING;
 var init_visit = __esm({
   "node_modules/zod/v4/core/visit.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_schemas();
     init_util();
     RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
@@ -20093,6 +20191,7 @@ function deepPartial(schema2) {
 }
 var init_deep_partial = __esm({
   "node_modules/zod/v4/classic/deep-partial.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_visit();
     init_schemas2();
   }
@@ -20129,6 +20228,7 @@ function output(schema2) {
 }
 var init_in_out = __esm({
   "node_modules/zod/v4/classic/in-out.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_util();
     init_visit();
     init_schemas2();
@@ -20161,6 +20261,7 @@ function date4(params) {
 }
 var init_coerce = __esm({
   "node_modules/zod/v4/classic/coerce.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     init_schemas2();
   }
@@ -20430,6 +20531,7 @@ __export(external_exports, {
 });
 var init_external = __esm({
   "node_modules/zod/v4/classic/external.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_core2();
     init_schemas2();
     init_checks2();
@@ -20451,6 +20553,7 @@ var init_external = __esm({
 // node_modules/zod/index.js
 var init_zod = __esm({
   "node_modules/zod/index.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_external();
     init_external();
   }
@@ -20627,6 +20730,7 @@ var uuid3, ownerName, temporaryName;
 var init_coordination = __esm({
   "packages/storage/coordination.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     uuid3 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     ownerName = new RegExp(`^authorization(?:-recovery)?\\.lock\\.${uuid3}\\.owner$`);
     temporaryName = new RegExp(`^[A-Za-z0-9_-][A-Za-z0-9._-]*\\.json\\.${uuid3}\\.tmp$`);
@@ -20742,6 +20846,7 @@ function protectSqliteSidecar(path2) {
 var init_paths = __esm({
   "packages/storage/paths.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -20767,6 +20872,7 @@ var diagnosticKeys;
 var init_diagnostics = __esm({
   "packages/storage/diagnostics.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_coordination();
     init_paths();
     diagnosticKeys = ["received", "authorized", "rejected", "queued", "persisted", "duplicates", "overflow", "dropped"];
@@ -20778,6 +20884,7 @@ var categories;
 var init_categories = __esm({
   "packages/editor/categories.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     categories = ["unknown", "editor_interaction", "human_coding", "code_review", "ai_orchestration", "testing", "debugging", "planning"];
   }
 });
@@ -20787,6 +20894,7 @@ var editorIntervalMetadata, editorSampleSchema;
 var init_contract = __esm({
   "packages/editor/contract.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_categories();
     init_categories();
@@ -20857,6 +20965,7 @@ var EVENT_TYPES, identifier, EventSchema, metadataSchemas, toolSchema;
 var init_events = __esm({
   "packages/core/events.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_contract();
     EVENT_TYPES = [
@@ -21030,6 +21139,7 @@ function analyzeSession(events, now = Date.now(), since = 0, until = now) {
 var init_intelligence = __esm({
   "packages/core/intelligence.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -21130,6 +21240,7 @@ var keep, pattern, quote, literal2;
 var init_backups = __esm({
   "packages/storage/backups.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_paths();
     keep = { daily: 7, manual: 5, upgrade: 3, restore: 3 };
     pattern = /^ledger-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2})Z(?:-\d+)?-(daily|manual|upgrade|restore)\.sqlite$/;
@@ -21147,6 +21258,7 @@ var projectDisplayName, memoryInput, outcomeInput, outcomeStatusInput, LedgerSto
 var init_storage = __esm({
   "packages/storage/index.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_diagnostics();
     init_coordination();
     init_coordination();
@@ -21656,6 +21768,7 @@ function runtimeEnvironment(env) {
 var init_windows_contract = __esm({
   "packages/native/windows-contract.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -21714,6 +21827,7 @@ function modelChanges(store, project, accounts) {
 var init_model_observations = __esm({
   "packages/chat/model-observations.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
   }
 });
@@ -21739,6 +21853,7 @@ var aiProviders, providerIds, chatProviderIds, activeProviders, pausedProviderId
 var init_providers = __esm({
   "packages/chat/providers.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     aiProviders = [
       {
         id: "openai",
@@ -21974,6 +22089,7 @@ var init_providers = __esm({
 var require_code = __commonJS({
   "node_modules/ajv/dist/compile/codegen/code.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
     var _CodeOrName = class {
@@ -22128,6 +22244,7 @@ var require_code = __commonJS({
 var require_scope = __commonJS({
   "node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = void 0;
     var code_1 = require_code();
@@ -22273,6 +22390,7 @@ var require_scope = __commonJS({
 var require_codegen = __commonJS({
   "node_modules/ajv/dist/compile/codegen/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.or = exports.and = exports.not = exports.CodeGen = exports.operators = exports.varKinds = exports.ValueScopeName = exports.ValueScope = exports.Scope = exports.Name = exports.regexpCode = exports.stringify = exports.getProperty = exports.nil = exports.strConcat = exports.str = exports._ = void 0;
     var code_1 = require_code();
@@ -22993,6 +23111,7 @@ var require_codegen = __commonJS({
 var require_util = __commonJS({
   "node_modules/ajv/dist/compile/util.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = void 0;
     var codegen_1 = require_codegen();
@@ -23160,6 +23279,7 @@ var require_util = __commonJS({
 var require_names = __commonJS({
   "node_modules/ajv/dist/compile/names.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var names3 = {
@@ -23199,6 +23319,7 @@ var require_names = __commonJS({
 var require_errors = __commonJS({
   "node_modules/ajv/dist/compile/errors.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendErrors = exports.resetErrorsCount = exports.reportExtraError = exports.reportError = exports.keyword$DataError = exports.keywordError = void 0;
     var codegen_1 = require_codegen();
@@ -23321,6 +23442,7 @@ var require_errors = __commonJS({
 var require_boolSchema = __commonJS({
   "node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolOrEmptySchema = exports.topBoolOrEmptySchema = void 0;
     var errors_1 = require_errors();
@@ -23372,6 +23494,7 @@ var require_boolSchema = __commonJS({
 var require_rules = __commonJS({
   "node_modules/ajv/dist/compile/rules.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getRules = exports.isJSONType = void 0;
     var _jsonTypes = ["string", "number", "integer", "boolean", "null", "object", "array"];
@@ -23403,6 +23526,7 @@ var require_rules = __commonJS({
 var require_applicability = __commonJS({
   "node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
     function schemaHasRulesForType({ schema: schema2, self }, type) {
@@ -23426,6 +23550,7 @@ var require_applicability = __commonJS({
 var require_dataType = __commonJS({
   "node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.reportTypeError = exports.checkDataTypes = exports.checkDataType = exports.coerceAndCheckDataType = exports.getJSONTypes = exports.getSchemaTypes = exports.DataType = void 0;
     var rules_1 = require_rules();
@@ -23610,6 +23735,7 @@ var require_dataType = __commonJS({
 var require_defaults = __commonJS({
   "node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assignDefaults = void 0;
     var codegen_1 = require_codegen();
@@ -23647,6 +23773,7 @@ var require_defaults = __commonJS({
 var require_code2 = __commonJS({
   "node_modules/ajv/dist/vocabularies/code.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateUnion = exports.validateArray = exports.usePattern = exports.callValidateCode = exports.schemaProperties = exports.allSchemaProperties = exports.noPropertyInData = exports.propertyInData = exports.isOwnProperty = exports.hasPropFunc = exports.reportMissingProp = exports.checkMissingProp = exports.checkReportMissingProp = void 0;
     var codegen_1 = require_codegen();
@@ -23780,6 +23907,7 @@ var require_code2 = __commonJS({
 var require_keyword = __commonJS({
   "node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateKeywordUsage = exports.validSchemaType = exports.funcKeywordCode = exports.macroKeywordCode = void 0;
     var codegen_1 = require_codegen();
@@ -23898,6 +24026,7 @@ var require_keyword = __commonJS({
 var require_subschema = __commonJS({
   "node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendSubschemaMode = exports.extendSubschemaData = exports.getSubschema = void 0;
     var codegen_1 = require_codegen();
@@ -23981,6 +24110,7 @@ var require_subschema = __commonJS({
 var require_fast_deep_equal = __commonJS({
   "node_modules/fast-deep-equal/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     module.exports = function equal(a, b) {
       if (a === b) return true;
       if (a && b && typeof a == "object" && typeof b == "object") {
@@ -24016,6 +24146,7 @@ var require_fast_deep_equal = __commonJS({
 var require_json_schema_traverse = __commonJS({
   "node_modules/json-schema-traverse/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var traverse = module.exports = function(schema2, opts, cb) {
       if (typeof opts == "function") {
         cb = opts;
@@ -24104,6 +24235,7 @@ var require_json_schema_traverse = __commonJS({
 var require_resolve = __commonJS({
   "node_modules/ajv/dist/compile/resolve.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = void 0;
     var util_1 = require_util();
@@ -24260,6 +24392,7 @@ var require_resolve = __commonJS({
 var require_validate = __commonJS({
   "node_modules/ajv/dist/compile/validate/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getData = exports.KeywordCxt = exports.validateFunctionCode = void 0;
     var boolSchema_1 = require_boolSchema();
@@ -24768,6 +24901,7 @@ var require_validate = __commonJS({
 var require_validation_error = __commonJS({
   "node_modules/ajv/dist/runtime/validation_error.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var ValidationError = class extends Error {
       constructor(errors) {
@@ -24784,6 +24918,7 @@ var require_validation_error = __commonJS({
 var require_ref_error = __commonJS({
   "node_modules/ajv/dist/compile/ref_error.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
     var MissingRefError = class extends Error {
@@ -24801,6 +24936,7 @@ var require_ref_error = __commonJS({
 var require_compile = __commonJS({
   "node_modules/ajv/dist/compile/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.resolveSchema = exports.getCompilingSchema = exports.resolveRef = exports.compileSchema = exports.SchemaEnv = void 0;
     var codegen_1 = require_codegen();
@@ -25044,6 +25180,7 @@ var require_data = __commonJS({
 var require_utils = __commonJS({
   "node_modules/fast-uri/lib/utils.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
     var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
     var isPort = RegExp.prototype.test.bind(/^\d*$/u);
@@ -25578,6 +25715,7 @@ var require_utils = __commonJS({
 var require_schemes = __commonJS({
   "node_modules/fast-uri/lib/schemes.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var { isUUID } = require_utils();
     var URN_REG = /^([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-./:;=@]|%[\da-f]{2})+)$/iu;
     var supportedSchemeNames = (
@@ -25789,6 +25927,7 @@ var require_schemes = __commonJS({
 var require_fast_uri = __commonJS({
   "node_modules/fast-uri/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
     var VALID_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*$/u;
@@ -26219,6 +26358,7 @@ var require_fast_uri = __commonJS({
 var require_uri = __commonJS({
   "node_modules/ajv/dist/runtime/uri.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var uri = require_fast_uri();
     uri.code = 'require("ajv/dist/runtime/uri").default';
@@ -26230,6 +26370,7 @@ var require_uri = __commonJS({
 var require_core = __commonJS({
   "node_modules/ajv/dist/core.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = void 0;
     var validate_1 = require_validate();
@@ -26841,6 +26982,7 @@ var require_core = __commonJS({
 var require_id = __commonJS({
   "node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var def = {
       keyword: "id",
@@ -26856,6 +26998,7 @@ var require_id = __commonJS({
 var require_ref = __commonJS({
   "node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.callRef = exports.getValidate = void 0;
     var ref_error_1 = require_ref_error();
@@ -26978,6 +27121,7 @@ var require_ref = __commonJS({
 var require_core2 = __commonJS({
   "node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var id_1 = require_id();
     var ref_1 = require_ref();
@@ -26999,6 +27143,7 @@ var require_core2 = __commonJS({
 var require_limitNumber = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var ops = codegen_1.operators;
@@ -27031,6 +27176,7 @@ var require_limitNumber = __commonJS({
 var require_multipleOf = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var error62 = {
@@ -27059,6 +27205,7 @@ var require_multipleOf = __commonJS({
 var require_ucs2length = __commonJS({
   "node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     function ucs2length(str) {
       const len = str.length;
@@ -27085,6 +27232,7 @@ var require_ucs2length = __commonJS({
 var require_limitLength = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -27117,6 +27265,7 @@ var require_limitLength = __commonJS({
 var require_pattern = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
     var util_1 = require_util();
@@ -27154,6 +27303,7 @@ var require_pattern = __commonJS({
 var require_limitProperties = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var error62 = {
@@ -27183,6 +27333,7 @@ var require_limitProperties = __commonJS({
 var require_required = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
     var codegen_1 = require_codegen();
@@ -27265,6 +27416,7 @@ var require_required = __commonJS({
 var require_limitItems = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var error62 = {
@@ -27294,6 +27446,7 @@ var require_limitItems = __commonJS({
 var require_equal = __commonJS({
   "node_modules/ajv/dist/runtime/equal.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var equal = require_fast_deep_equal();
     equal.code = 'require("ajv/dist/runtime/equal").default';
@@ -27305,6 +27458,7 @@ var require_equal = __commonJS({
 var require_uniqueItems = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var dataType_1 = require_dataType();
     var codegen_1 = require_codegen();
@@ -27372,6 +27526,7 @@ var require_uniqueItems = __commonJS({
 var require_const = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -27401,6 +27556,7 @@ var require_const = __commonJS({
 var require_enum = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -27450,6 +27606,7 @@ var require_enum = __commonJS({
 var require_validation = __commonJS({
   "node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var limitNumber_1 = require_limitNumber();
     var multipleOf_1 = require_multipleOf();
@@ -27488,6 +27645,7 @@ var require_validation = __commonJS({
 var require_additionalItems = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateAdditionalItems = void 0;
     var codegen_1 = require_codegen();
@@ -27541,6 +27699,7 @@ var require_additionalItems = __commonJS({
 var require_items = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateTuple = void 0;
     var codegen_1 = require_codegen();
@@ -27598,6 +27757,7 @@ var require_items = __commonJS({
 var require_prefixItems = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var items_1 = require_items();
     var def = {
@@ -27615,6 +27775,7 @@ var require_prefixItems = __commonJS({
 var require_items2020 = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -27650,6 +27811,7 @@ var require_items2020 = __commonJS({
 var require_contains = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -27744,6 +27906,7 @@ var require_contains = __commonJS({
 var require_dependencies = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateSchemaDeps = exports.validatePropertyDeps = exports.error = void 0;
     var codegen_1 = require_codegen();
@@ -27838,6 +28001,7 @@ var require_dependencies = __commonJS({
 var require_propertyNames = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -27881,6 +28045,7 @@ var require_propertyNames = __commonJS({
 var require_additionalProperties = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
     var codegen_1 = require_codegen();
@@ -27987,6 +28152,7 @@ var require_additionalProperties = __commonJS({
 var require_properties = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var validate_1 = require_validate();
     var code_1 = require_code2();
@@ -28045,6 +28211,7 @@ var require_properties = __commonJS({
 var require_patternProperties = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
     var codegen_1 = require_codegen();
@@ -28119,6 +28286,7 @@ var require_patternProperties = __commonJS({
 var require_not = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
     var def = {
@@ -28150,6 +28318,7 @@ var require_not = __commonJS({
 var require_anyOf = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
     var def = {
@@ -28167,6 +28336,7 @@ var require_anyOf = __commonJS({
 var require_oneOf = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -28225,6 +28395,7 @@ var require_oneOf = __commonJS({
 var require_allOf = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
     var def = {
@@ -28252,6 +28423,7 @@ var require_allOf = __commonJS({
 var require_if = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var util_1 = require_util();
@@ -28321,6 +28493,7 @@ var require_if = __commonJS({
 var require_thenElse = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
     var def = {
@@ -28339,6 +28512,7 @@ var require_thenElse = __commonJS({
 var require_applicator = __commonJS({
   "node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var additionalItems_1 = require_additionalItems();
     var prefixItems_1 = require_prefixItems();
@@ -28387,6 +28561,7 @@ var require_applicator = __commonJS({
 var require_format = __commonJS({
   "node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var error62 = {
@@ -28477,6 +28652,7 @@ var require_format = __commonJS({
 var require_format2 = __commonJS({
   "node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var format_1 = require_format();
     var format = [format_1.default];
@@ -28488,6 +28664,7 @@ var require_format2 = __commonJS({
 var require_metadata = __commonJS({
   "node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.contentVocabulary = exports.metadataVocabulary = void 0;
     exports.metadataVocabulary = [
@@ -28511,6 +28688,7 @@ var require_metadata = __commonJS({
 var require_draft7 = __commonJS({
   "node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var core_1 = require_core2();
     var validation_1 = require_validation();
@@ -28533,6 +28711,7 @@ var require_draft7 = __commonJS({
 var require_types = __commonJS({
   "node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiscrError = void 0;
     var DiscrError;
@@ -28547,6 +28726,7 @@ var require_types = __commonJS({
 var require_discriminator = __commonJS({
   "node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
     var types_1 = require_types();
@@ -28809,6 +28989,7 @@ var require_json_schema_draft_07 = __commonJS({
 var require_ajv = __commonJS({
   "node_modules/ajv/dist/ajv.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = void 0;
     var core_1 = require_core();
@@ -28879,6 +29060,7 @@ var require_ajv = __commonJS({
 var require_formats = __commonJS({
   "node_modules/ajv-formats/dist/formats.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatNames = exports.fastFormats = exports.fullFormats = void 0;
     function fmtDef(validate2, compare) {
@@ -29082,6 +29264,7 @@ var require_formats = __commonJS({
 var require_limit = __commonJS({
   "node_modules/ajv-formats/dist/limit.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatLimitDefinition = void 0;
     var ajv_1 = require_ajv();
@@ -29154,6 +29337,7 @@ var require_limit = __commonJS({
 var require_dist = __commonJS({
   "node_modules/ajv-formats/dist/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var formats_1 = require_formats();
     var limit_1 = require_limit();
@@ -29196,6 +29380,7 @@ var require_dist = __commonJS({
 var require_content_type = __commonJS({
   "node_modules/content-type/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var PARAM_REGEXP = /; *([!#$%&'*+.^_`|~0-9A-Za-z-]+) *= *("(?:[\u000b\u0020\u0021\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\u000b\u0020-\u00ff])*"|[!#$%&'*+.^_`|~0-9A-Za-z-]+) */g;
     var TEXT_REGEXP = /^[\u000b\u0020-\u007e\u0080-\u00ff]+$/;
     var TOKEN_REGEXP = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
@@ -29300,6 +29485,7 @@ var require_content_type = __commonJS({
 var require_postgres_array = __commonJS({
   "node_modules/postgres-array/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     exports.parse = function(source2, transform2) {
       return new ArrayParser(source2, transform2).parse();
     };
@@ -29393,6 +29579,7 @@ var require_postgres_array = __commonJS({
 // node_modules/pg-types/lib/arrayParser.js
 var require_arrayParser = __commonJS({
   "node_modules/pg-types/lib/arrayParser.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var array2 = require_postgres_array();
     module.exports = {
       create: function(source2, transform2) {
@@ -29410,6 +29597,7 @@ var require_arrayParser = __commonJS({
 var require_postgres_date = __commonJS({
   "node_modules/postgres-date/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var DATE_TIME = /(\d{1,})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(\.\d{1,})?.*?( BC)?$/;
     var DATE = /^(\d{1,})-(\d{2})-(\d{2})( BC)?$/;
     var TIME_ZONE = /([Z+-])(\d{2})?:?(\d{2})?:?(\d{2})?/;
@@ -29496,6 +29684,7 @@ var require_postgres_date = __commonJS({
 // node_modules/xtend/mutable.js
 var require_mutable = __commonJS({
   "node_modules/xtend/mutable.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     module.exports = extend2;
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     function extend2(target) {
@@ -29516,6 +29705,7 @@ var require_mutable = __commonJS({
 var require_postgres_interval = __commonJS({
   "node_modules/postgres-interval/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var extend2 = require_mutable();
     module.exports = PostgresInterval;
     function PostgresInterval(raw) {
@@ -29607,6 +29797,7 @@ var require_postgres_interval = __commonJS({
 var require_postgres_bytea = __commonJS({
   "node_modules/postgres-bytea/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var bufferFrom = Buffer.from || Buffer;
     module.exports = function parseBytea(input3) {
       if (/^\\x/.test(input3)) {
@@ -29642,6 +29833,7 @@ var require_postgres_bytea = __commonJS({
 // node_modules/pg-types/lib/textParsers.js
 var require_textParsers = __commonJS({
   "node_modules/pg-types/lib/textParsers.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var array2 = require_postgres_array();
     var arrayParser = require_arrayParser();
     var parseDate = require_postgres_date();
@@ -29843,6 +30035,7 @@ var require_textParsers = __commonJS({
 var require_pg_int8 = __commonJS({
   "node_modules/pg-int8/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var BASE = 1e6;
     function readInt8(buffer) {
       var high = buffer.readInt32BE(0);
@@ -29922,6 +30115,7 @@ var require_pg_int8 = __commonJS({
 // node_modules/pg-types/lib/binaryParsers.js
 var require_binaryParsers = __commonJS({
   "node_modules/pg-types/lib/binaryParsers.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var parseInt64 = require_pg_int8();
     var parseBits = function(data, bits2, offset, invert, callback) {
       offset = offset || 0;
@@ -30122,6 +30316,7 @@ var require_binaryParsers = __commonJS({
 // node_modules/pg-types/lib/builtins.js
 var require_builtins = __commonJS({
   "node_modules/pg-types/lib/builtins.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     module.exports = {
       BOOL: 16,
       BYTEA: 17,
@@ -30190,6 +30385,7 @@ var require_builtins = __commonJS({
 // node_modules/pg-types/index.js
 var require_pg_types = __commonJS({
   "node_modules/pg-types/index.js"(exports) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var textParsers = require_textParsers();
     var binaryParsers = require_binaryParsers();
     var arrayParser = require_arrayParser();
@@ -30232,6 +30428,7 @@ var require_pg_types = __commonJS({
 var require_defaults2 = __commonJS({
   "node_modules/pg/lib/defaults.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var user;
     try {
       user = process.platform === "win32" ? process.env.USERNAME : process.env.USER;
@@ -30301,6 +30498,7 @@ var require_defaults2 = __commonJS({
 var require_utils2 = __commonJS({
   "node_modules/pg/lib/utils.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var defaults3 = require_defaults2();
     var nodeUtils = __require("util");
     var { isDate } = __require("util/types");
@@ -30464,6 +30662,7 @@ var require_utils2 = __commonJS({
 // node_modules/pg/lib/crypto/utils.js
 var require_utils3 = __commonJS({
   "node_modules/pg/lib/crypto/utils.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
@@ -30515,6 +30714,7 @@ var require_utils3 = __commonJS({
 // node_modules/pg/lib/crypto/cert-signatures.js
 var require_cert_signatures = __commonJS({
   "node_modules/pg/lib/crypto/cert-signatures.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function x509Error(msg, cert) {
       return new Error("SASL channel binding: " + msg + " when parsing public certificate " + cert.toString("base64"));
     }
@@ -30629,6 +30829,7 @@ var require_cert_signatures = __commonJS({
 var require_sasl = __commonJS({
   "node_modules/pg/lib/crypto/sasl.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var crypto3 = require_utils3();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
     function saslprep(password) {
@@ -30814,6 +31015,7 @@ var require_sasl = __commonJS({
 var require_type_overrides = __commonJS({
   "node_modules/pg/lib/type-overrides.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var types2 = require_pg_types();
     function TypeOverrides2(userTypes) {
       this._types = userTypes || types2;
@@ -30849,6 +31051,7 @@ var require_type_overrides = __commonJS({
 var require_pg_connection_string = __commonJS({
   "node_modules/pg-connection-string/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function parse3(str, options = {}) {
       if (str.charAt(0) === "/") {
         const config4 = str.split(" ");
@@ -31037,6 +31240,7 @@ See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode de
 var require_connection_parameters = __commonJS({
   "node_modules/pg/lib/connection-parameters.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var dns = __require("dns");
     var defaults3 = require_defaults2();
     var parse3 = require_pg_connection_string().parse;
@@ -31188,6 +31392,7 @@ var require_connection_parameters = __commonJS({
 var require_result = __commonJS({
   "node_modules/pg/lib/result.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var types2 = require_pg_types();
     var matchRegexp = /^([A-Za-z]+)(?: (\d+))?(?: (\d+))?/;
     var Result2 = class {
@@ -31279,6 +31484,7 @@ var require_result = __commonJS({
 var require_query = __commonJS({
   "node_modules/pg/lib/query.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var { EventEmitter } = __require("events");
     var Result2 = require_result();
     var utils = require_utils2();
@@ -31481,6 +31687,7 @@ var require_query = __commonJS({
 var require_messages = __commonJS({
   "node_modules/pg-protocol/dist/messages.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoticeMessage = exports.DataRowMessage = exports.CommandCompleteMessage = exports.ReadyForQueryMessage = exports.NotificationResponseMessage = exports.BackendKeyDataMessage = exports.AuthenticationMD5Password = exports.ParameterStatusMessage = exports.ParameterDescriptionMessage = exports.RowDescriptionMessage = exports.Field = exports.CopyResponse = exports.CopyDataMessage = exports.DatabaseError = exports.copyDone = exports.emptyQuery = exports.replicationStart = exports.portalSuspended = exports.noData = exports.closeComplete = exports.bindComplete = exports.parseComplete = void 0;
     exports.parseComplete = {
@@ -31646,6 +31853,7 @@ var require_messages = __commonJS({
 var require_buffer_writer = __commonJS({
   "node_modules/pg-protocol/dist/buffer-writer.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Writer = void 0;
     var Writer2 = class {
@@ -31759,6 +31967,7 @@ var require_buffer_writer = __commonJS({
 var require_serializer = __commonJS({
   "node_modules/pg-protocol/dist/serializer.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.serialize = void 0;
     var buffer_writer_1 = require_buffer_writer();
@@ -31973,6 +32182,7 @@ var require_serializer = __commonJS({
 var require_buffer_reader = __commonJS({
   "node_modules/pg-protocol/dist/buffer-reader.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BufferReader = void 0;
     var BufferReader = class {
@@ -32032,6 +32242,7 @@ var require_buffer_reader = __commonJS({
 var require_parser = __commonJS({
   "node_modules/pg-protocol/dist/parser.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Parser = void 0;
     var messages_1 = require_messages();
@@ -32339,6 +32550,7 @@ var require_parser = __commonJS({
 var require_dist2 = __commonJS({
   "node_modules/pg-protocol/dist/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DatabaseError = exports.serialize = void 0;
     exports.parse = parse3;
@@ -32363,6 +32575,7 @@ var require_dist2 = __commonJS({
 var require_empty = __commonJS({
   "node_modules/pg-cloudflare/dist/empty.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = {};
   }
@@ -32371,6 +32584,7 @@ var require_empty = __commonJS({
 // node_modules/pg/lib/stream.js
 var require_stream = __commonJS({
   "node_modules/pg/lib/stream.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var { getStream, getSecureStream } = getStreamFuncs();
     module.exports = {
       /**
@@ -32438,6 +32652,7 @@ var require_stream = __commonJS({
 var require_connection = __commonJS({
   "node_modules/pg/lib/connection.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var EventEmitter = __require("events").EventEmitter;
     var { parse: parse3, serialize } = require_dist2();
     var stream = require_stream();
@@ -32640,6 +32855,7 @@ var require_connection = __commonJS({
 var require_split2 = __commonJS({
   "node_modules/split2/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var { Transform } = __require("stream");
     var { StringDecoder } = __require("string_decoder");
     var kLast = /* @__PURE__ */ Symbol("last");
@@ -32741,6 +32957,7 @@ var require_split2 = __commonJS({
 var require_helper = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var path2 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
@@ -32912,6 +33129,7 @@ var require_helper = __commonJS({
 var require_lib = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var path2 = __require("path");
     var fs = __require("fs");
     var helper = require_helper();
@@ -32932,6 +33150,7 @@ var require_lib = __commonJS({
 // node_modules/pg/lib/client.js
 var require_client = __commonJS({
   "node_modules/pg/lib/client.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var EventEmitter = __require("events").EventEmitter;
     var utils = require_utils2();
     var nodeUtils = __require("util");
@@ -33630,6 +33849,7 @@ var require_client = __commonJS({
 var require_pg_pool = __commonJS({
   "node_modules/pg-pool/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var EventEmitter = __require("events").EventEmitter;
     var NOOP = function() {
     };
@@ -34056,6 +34276,7 @@ var require_pg_pool = __commonJS({
 var require_query2 = __commonJS({
   "node_modules/pg/lib/native/query.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var EventEmitter = __require("events").EventEmitter;
     var util2 = __require("util");
     var utils = require_utils2();
@@ -34198,6 +34419,7 @@ var require_query2 = __commonJS({
 // node_modules/pg/lib/native/client.js
 var require_client2 = __commonJS({
   "node_modules/pg/lib/native/client.js"(exports, module) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var nodeUtils = __require("util");
     var Native;
     try {
@@ -34537,6 +34759,7 @@ var require_client2 = __commonJS({
 var require_native = __commonJS({
   "node_modules/pg/lib/native/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     module.exports = require_client2();
   }
 });
@@ -34545,6 +34768,7 @@ var require_native = __commonJS({
 var require_lib2 = __commonJS({
   "node_modules/pg/lib/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var Client3 = require_client();
     var defaults3 = require_defaults2();
     var Connection2 = require_connection();
@@ -34612,6 +34836,7 @@ var LicenseStorageError, storageReason;
 var init_storage_error = __esm({
   "packages/licensing/storage-error.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     LicenseStorageError = class extends Error {
       constructor(reason, message3) {
         super(message3);
@@ -34634,6 +34859,7 @@ var dpapi, powershell, WindowsLicenseStore;
 var init_windows_store = __esm({
   "packages/licensing/windows-store.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_storage_error();
     dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
     powershell = (mode, data) => {
@@ -34745,6 +34971,7 @@ function windowsSpendKey(accountId, cipher = powershell, root2 = join12(process.
 var init_windows_spend = __esm({
   "packages/chat/windows-spend.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_windows_store();
   }
@@ -34790,6 +35017,7 @@ var allowanceHistoryKey;
 var init_allowance_history = __esm({
   "packages/core/allowance-history.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     allowanceHistoryKey = (id2) => "allowance_history_" + id2;
   }
 });
@@ -35082,6 +35310,7 @@ var label, accountInput, accountHomeInput, accountRecord, key4, apiSpendKeychain
 var init_accounts = __esm({
   "packages/chat/accounts.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_model_observations();
     init_windows_spend();
     init_allowance_history();
@@ -35152,6 +35381,7 @@ var reviewedAt, openai, claude, gemini, catalogModelSchema, base, bundledCatalog
 var init_catalog_data = __esm({
   "packages/core/catalog-data.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     reviewedAt = "2026-12-01T16:25:24.000Z";
     openai = "https://developers.openai.com/api/docs/models";
@@ -35420,6 +35650,7 @@ var identifier2, rate, priceBandSchema, sourceIds, bundledSourceIds, entrySource
 var init_contracts = __esm({
   "packages/catalog/contracts.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     identifier2 = external_exports.string().regex(/^[~A-Za-z0-9][A-Za-z0-9_.:/@+~-]{0,199}$/).refine((v) => !v.includes("://"));
     rate = external_exports.number().finite().min(0).max(1e4).nullable();
@@ -35536,6 +35767,7 @@ var bedrockCatalogProvider, bedrockVendors, bedrockId, reviewedAt2, ergoCard, be
 var init_bedrock_pricing = __esm({
   "packages/core/bedrock-pricing.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_contracts();
     bedrockCatalogProvider = "bedrock_converse";
     bedrockVendors = "amazon|anthropic|openai|meta|mistral|deepseek|qwen|cohere|ai21|google|minimax|moonshotai|zai|writer|nvidia";
@@ -35557,6 +35789,7 @@ var retainedSource, syncOptionsSchema, stateSchema, day, initialPricingSnapshot,
 var init_pricing_catalog = __esm({
   "packages/core/pricing-catalog.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_coordination();
     init_catalog_data();
@@ -36101,6 +36334,7 @@ var singleWriteTtl, estimatorCache;
 var init_pricing_estimate = __esm({
   "packages/core/pricing-estimate.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_pricing_catalog();
     init_bedrock_pricing();
     singleWriteTtl = {
@@ -36116,6 +36350,7 @@ var billingProvider;
 var init_billing = __esm({
   "packages/core/billing.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     billingProvider = (provider4) => ({ codex: "openai", claude_code: "anthropic", gemini_cli: "google" })[provider4] ?? provider4;
   }
 });
@@ -36133,6 +36368,7 @@ var pricingSchema, expenseSchema;
 var init_usage = __esm({
   "packages/core/usage.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
     init_zod();
     init_coordination();
@@ -36173,6 +36409,7 @@ var identifier3, provider, money, activityCategories, complexitySchema, category
 var init_spending = __esm({
   "packages/core/spending.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_pricing_catalog();
     init_pricing_estimate();
     init_billing();
@@ -36788,6 +37025,7 @@ var TASK_LABEL_VERSION, HIGH_CONSEQUENCE, advisorInputSchema, tiers, ModelAdviso
 var init_advisor = __esm({
   "packages/core/advisor.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_pricing_catalog();
     init_pricing_estimate();
     init_billing();
@@ -37201,6 +37439,7 @@ var SignedOutError;
 var init_agent = __esm({
   "packages/chat/agent.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     SignedOutError = class extends Error {
     };
   }
@@ -37353,6 +37592,7 @@ function unzipSync(data, opts) {
 var u8, u16, i32, fleb, fdeb, clim, freb, _a3, fl, revfl, _b, fd, revfd, rev, x, i, hMap, flt, i, i, i, i, fdt, i, flm, flrm, fdm, fdrm, max, bits, bits16, shft, slc, ec, err, inflt, wbits, wbits16, hTree, ln, lc, clen, wfblk, wblk, deo, et, dflt, crct, crc, dopt, mrg, b2, b4, b8, wbytes, wbytes8, fltn, te, td, tds, dutf8, slzh, dzs, rzd, zh, z64hs, exfl, z64es, wzh, zfl, wzf;
 var init_browser = __esm({
   "node_modules/fflate/esm/browser.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     u8 = Uint8Array;
     u16 = Uint16Array;
     i32 = Int32Array;
@@ -38227,6 +38467,7 @@ var init_browser = __esm({
 // node_modules/sax/lib/sax.js
 var require_sax = __commonJS({
   "node_modules/sax/lib/sax.js"(exports) {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     (function(sax2) {
       sax2.parser = function(strict, opt) {
         return new SAXParser(strict, opt);
@@ -39877,6 +40118,7 @@ var import_sax, word, strictWord;
 var init_documents = __esm({
   "packages/chat/documents.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_browser();
     import_sax = __toESM(require_sax(), 1);
     word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -39929,6 +40171,7 @@ var maxAttachmentBytes, maxAttachments, chatSendBodyLimit, maxEncoded, attachmen
 var init_attachments = __esm({
   "packages/chat/attachments.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_documents();
     init_zod();
     maxAttachmentBytes = 5 * 1024 * 1024;
@@ -40073,7 +40316,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.29" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.30" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -40146,6 +40389,7 @@ var acpMedia;
 var init_acp = __esm({
   "packages/chat/acp.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_agent();
     init_attachments();
     acpMedia = /* @__PURE__ */ new Map();
@@ -40181,6 +40425,7 @@ var execute3, TerminalChatAgent;
 var init_terminal_agent = __esm({
   "packages/chat/terminal-agent.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_acp();
     execute3 = promisify5(execFile4);
     TerminalChatAgent = class {
@@ -40248,6 +40493,7 @@ var managedCopilotDirectory, copilotExecutable, CopilotChatAgent;
 var init_copilot = __esm({
   "packages/chat/copilot.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_terminal_agent();
     managedCopilotDirectory = () => join15(homedir9(), ".local/share/yottamod/copilot-cli");
     copilotExecutable = () => findExecutable("copilot", [join15(managedCopilotDirectory(), "copilot")]);
@@ -40324,6 +40570,7 @@ var execute4, managedGrokDirectory, grokExecutable, GrokChatAgent;
 var init_grok = __esm({
   "packages/chat/grok.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_terminal_agent();
     execute4 = promisify6(execFile5);
     managedGrokDirectory = () => join16(homedir10(), ".local/share/yottamod/grok-cli");
@@ -40363,6 +40610,7 @@ var managedGooseDirectory, gooseExecutable, configFile, GooseChatAgent;
 var init_goose = __esm({
   "packages/chat/goose.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_terminal_agent();
     managedGooseDirectory = () => join17(homedir11(), ".local/share/yottamod/goose-cli");
     gooseExecutable = () => findExecutable("goose", [join17(managedGooseDirectory(), "goose")]);
@@ -40398,6 +40646,7 @@ var managedQwenDirectory, qwenExecutable, QwenChatAgent;
 var init_qwen = __esm({
   "packages/chat/qwen.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_terminal_agent();
     managedQwenDirectory = () => join18(homedir12(), ".local/share/yottamod/qwen-cli");
@@ -40433,6 +40682,7 @@ var identity;
 var init_identity = __esm({
   "packages/identity/index.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     identity = Object.freeze({ name: "YottaMod", version: "0.5.0", package: "yottamod", marketplace: "yottamod-local", plugin: "yottamod@yottamod-local", extension: "yottamod.yottamod", namespace: "yottamod", legacyPlugin: "devledger@devledger-local", legacyExtension: "xavluiz.devledger" });
   }
 });
@@ -40443,6 +40693,7 @@ var obj, opaqueId, modelId, CursorAdapter;
 var init_cursor = __esm({
   "packages/collector/cursor.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
     obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
     opaqueId = (value, kind) => {
@@ -40505,6 +40756,7 @@ var VSCodeAdapter;
 var init_vscode = __esm({
   "packages/collector/vscode.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
     init_contract();
     VSCodeAdapter = class {
@@ -40532,6 +40784,7 @@ var CodexAdapter;
 var init_codex = __esm({
   "packages/collector/codex.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
     CodexAdapter = class {
       provider = "codex";
@@ -40617,6 +40870,7 @@ var object3, ClaudeCodeAdapter;
 var init_claude = __esm({
   "packages/collector/claude.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
     object3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ? v : {};
     ClaudeCodeAdapter = class {
@@ -40666,6 +40920,7 @@ var obj2, opaqueId2, modelId2, GeminiCliAdapter;
 var init_gemini = __esm({
   "packages/collector/gemini.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
     obj2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
     opaqueId2 = (value, kind) => {
@@ -40679,7 +40934,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.29";
+      integrationVersion = "0.6.30";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -40773,6 +41028,7 @@ var AdapterRegistry, adapters;
 var init_registry = __esm({
   "packages/collector/registry.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_cursor();
     init_vscode();
     init_codex();
@@ -40886,6 +41142,7 @@ var MAX_QUEUE, queueName;
 var init_collector = __esm({
   "packages/collector/index.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_identity();
     init_storage();
     init_paths();
@@ -40930,6 +41187,7 @@ var envelope;
 var init_telemetry = __esm({
   "packages/collector/telemetry.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_events();
     init_collector();
@@ -41131,6 +41389,7 @@ var otlpPort, maxBody, chatRunMarker, keyValues, text5, sessionId, requestId, cl
 var init_otlp = __esm({
   "packages/collector/otlp.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_telemetry();
     otlpPort = 47318;
@@ -41219,6 +41478,7 @@ var firstParty, money2, budgetFields, keyInfo, userInfo, iso;
 var init_litellm = __esm({
   "packages/chat/litellm.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     firstParty = /(^|\.)(anthropic\.com|claude\.ai|claude\.com)$/i;
     money2 = external_exports.number().finite().min(0).max(1e8);
@@ -41296,6 +41556,7 @@ var label2, limitRow, money3, extraUsage, legacyWindow, usageReply, durations, u
 var init_claude_usage = __esm({
   "packages/chat/claude-usage.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     label2 = external_exports.string().trim().min(1).max(60);
     limitRow = external_exports.object({
@@ -41358,6 +41619,7 @@ var keys, total;
 var init_claude_run_usage = __esm({
   "packages/chat/claude-run-usage.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_agent();
     keys = ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"];
     total = (models, key6) => Object.values(models).every((row) => row[key6] !== void 0) ? Object.values(models).reduce((n2, row) => n2 + row[key6], 0) : void 0;
@@ -41384,6 +41646,7 @@ async function replaceDirectory(next, destination2) {
 var init_replace_directory = __esm({
   "packages/chat/replace-directory.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -41415,6 +41678,7 @@ var progress, current, installProgress;
 var init_install_progress = __esm({
   "packages/chat/install-progress.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     progress = /* @__PURE__ */ new Map();
     current = new AsyncLocalStorage();
     installProgress = (id2) => progress.get(id2);
@@ -41587,6 +41851,7 @@ var execute6, version2, claudeReleaseFeeds, managedClaudeDirectory, managedClaud
 var init_cli_install = __esm({
   "packages/chat/cli-install.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_copilot();
     init_grok();
@@ -41621,6 +41886,7 @@ function killTree(pid, signal, platform = process.platform, run6 = execFile8) {
 var init_process_tree = __esm({
   "packages/chat/process-tree.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -41729,6 +41995,7 @@ async function openClaudeTrust({ executable, cwd, configDirectory, platform = pr
 var init_claude_trust = __esm({
   "packages/chat/claude-trust.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
   }
 });
 
@@ -41781,6 +42048,7 @@ var claudeKeySchema;
 var init_claude_keychain = __esm({
   "packages/chat/claude-keychain.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     claudeKeySchema = external_exports.string().trim().regex(/^sk-ant-[A-Za-z0-9_-]{16,512}$/);
   }
@@ -41912,6 +42180,7 @@ var claudeCloudIds, claudeClouds, foundryKey, claudeCloudInput, cloudToolDirecto
 var init_claude_cloud = __esm({
   "packages/chat/claude-cloud.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_accounts();
     claudeCloudIds = ["vertex", "foundry"];
@@ -42179,6 +42448,7 @@ var execute7, claudeEfforts, ClaudeConnection, claudeUuid, claudePlanTools, clau
 var init_claude2 = __esm({
   "packages/chat/claude.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_otlp();
     init_litellm();
     init_attachments();
@@ -43006,6 +43276,7 @@ var execute8, registry2, triples, binary, managedDirectory, managedCodex, tarToo
 var init_codex_install = __esm({
   "packages/chat/codex-install.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_replace_directory();
     init_install_progress();
@@ -43068,6 +43339,7 @@ var plan, window2, snapshot, response;
 var init_codex_usage = __esm({
   "packages/chat/codex-usage.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     plan = external_exports.enum([
       "free",
@@ -43136,6 +43408,7 @@ var effortOrder;
 var init_routing = __esm({
   "packages/chat/routing.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_advisor();
     effortOrder = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"];
   }
@@ -43202,6 +43475,7 @@ var codexBedrock, codexBedrockInput, codexCloudRuns2;
 var init_codex_cloud = __esm({
   "packages/chat/codex-cloud.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     codexBedrock = {
       /** Codex's provider id for Bedrock Runtime (cross-Region inference), which its docs recommend for new setups. */
@@ -43330,6 +43604,7 @@ var RpcRejection, codexProblems, codexProblem, codexBlocks, codexBlocked, blocke
 var init_codex2 = __esm({
   "packages/chat/codex.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_codex_install();
     init_process_tree();
     init_windows_contract();
@@ -43455,7 +43730,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.29" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.30" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -44432,6 +44707,7 @@ function __classPrivateFieldSet(receiver, privateMap, value) {
 var extendStatics, __assign;
 var init_tslib_es6 = __esm({
   "node_modules/pdf-lib/node_modules/tslib/tslib.es6.js"() {
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     extendStatics = function(d, b) {
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b3) {
         d2.__proto__ = b3;
@@ -44457,6 +44733,7 @@ var init_tslib_es6 = __esm({
 var require_base64 = __commonJS({
   "node_modules/pdf-lib/cjs/utils/base64.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.decodeFromBase64DataUri = exports.decodeFromBase64 = exports.encodeToBase64 = void 0;
     var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -44526,6 +44803,7 @@ var require_base64 = __commonJS({
 var require_strings = __commonJS({
   "node_modules/pdf-lib/cjs/utils/strings.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.findLastMatch = exports.parseDate = exports.breakTextIntoLines = exports.charSplit = exports.charAtIndex = exports.mergeLines = exports.lineSplit = exports.isNewlineChar = exports.newlineChars = exports.escapedNewlineChars = exports.cleanText = exports.escapeRegExp = exports.addRandomSuffix = exports.copyStringIntoBuffer = exports.padStart = exports.charFromHexCode = exports.charFromCode = exports.toHexString = exports.toHexStringOfMinLength = exports.toCodePoint = exports.toCharCode = void 0;
     exports.toCharCode = function(character) {
@@ -44678,6 +44956,7 @@ var require_strings = __commonJS({
 var require_arrays = __commonJS({
   "node_modules/pdf-lib/cjs/utils/arrays.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.toUint8Array = exports.canBeConvertedToUint8Array = exports.pluckIndices = exports.range = exports.sum = exports.reverseArray = exports.sortedUniq = exports.byAscendingId = exports.arrayAsString = exports.mergeUint8Arrays = exports.mergeIntoTypedArray = exports.typedArrayFor = exports.last = void 0;
     var base64_1 = require_base64();
@@ -44808,6 +45087,7 @@ var require_arrays = __commonJS({
 var require_async = __commonJS({
   "node_modules/pdf-lib/cjs/utils/async.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.waitForTick = void 0;
     exports.waitForTick = function() {
@@ -44824,6 +45104,7 @@ var require_async = __commonJS({
 var require_unicode = __commonJS({
   "node_modules/pdf-lib/cjs/utils/unicode.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.hasUtf16BOM = exports.utf16Decode = exports.lowSurrogate = exports.highSurrogate = exports.hasSurrogates = exports.isWithinBMP = exports.utf16Encode = exports.utf8Encode = void 0;
     var strings_1 = require_strings();
@@ -44966,6 +45247,7 @@ var require_unicode = __commonJS({
 var require_numbers = __commonJS({
   "node_modules/pdf-lib/cjs/utils/numbers.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.bytesFor = exports.sizeInBytes = exports.numberToString = void 0;
     exports.numberToString = function(num) {
@@ -45008,6 +45290,7 @@ var require_numbers = __commonJS({
 var require_errors2 = __commonJS({
   "node_modules/pdf-lib/cjs/utils/errors.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.error = void 0;
     exports.error = function(msg) {
@@ -45020,6 +45303,7 @@ var require_errors2 = __commonJS({
 var require_common = __commonJS({
   "node_modules/pako/lib/utils/common.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var TYPED_OK = typeof Uint8Array !== "undefined" && typeof Uint16Array !== "undefined" && typeof Int32Array !== "undefined";
     function _has(obj3, key6) {
       return Object.prototype.hasOwnProperty.call(obj3, key6);
@@ -45111,6 +45395,7 @@ var require_common = __commonJS({
 var require_trees = __commonJS({
   "node_modules/pako/lib/zlib/trees.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var utils = require_common();
     var Z_FIXED = 4;
     var Z_BINARY = 0;
@@ -45753,6 +46038,7 @@ var require_trees = __commonJS({
 var require_adler32 = __commonJS({
   "node_modules/pako/lib/zlib/adler32.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function adler32(adler, buf, len, pos) {
       var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n2 = 0;
       while (len !== 0) {
@@ -45775,6 +46061,7 @@ var require_adler32 = __commonJS({
 var require_crc32 = __commonJS({
   "node_modules/pako/lib/zlib/crc32.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function makeTable() {
       var c, table = [];
       for (var n2 = 0; n2 < 256; n2++) {
@@ -45803,6 +46090,7 @@ var require_crc32 = __commonJS({
 var require_messages2 = __commonJS({
   "node_modules/pako/lib/zlib/messages.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     module.exports = {
       2: "need dictionary",
       /* Z_NEED_DICT       2  */
@@ -45830,6 +46118,7 @@ var require_messages2 = __commonJS({
 var require_deflate = __commonJS({
   "node_modules/pako/lib/zlib/deflate.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var utils = require_common();
     var trees = require_trees();
     var adler32 = require_adler32();
@@ -46879,6 +47168,7 @@ var require_deflate = __commonJS({
 var require_strings2 = __commonJS({
   "node_modules/pako/lib/utils/strings.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var utils = require_common();
     var STR_APPLY_OK = true;
     var STR_APPLY_UIA_OK = true;
@@ -47021,6 +47311,7 @@ var require_strings2 = __commonJS({
 var require_zstream = __commonJS({
   "node_modules/pako/lib/zlib/zstream.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function ZStream() {
       this.input = null;
       this.next_in = 0;
@@ -47043,6 +47334,7 @@ var require_zstream = __commonJS({
 var require_deflate2 = __commonJS({
   "node_modules/pako/lib/deflate.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var zlib_deflate = require_deflate();
     var utils = require_common();
     var strings = require_strings2();
@@ -47204,6 +47496,7 @@ var require_deflate2 = __commonJS({
 var require_inffast = __commonJS({
   "node_modules/pako/lib/zlib/inffast.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var BAD = 30;
     var TYPE = 12;
     module.exports = function inflate_fast(strm, start) {
@@ -47433,6 +47726,7 @@ var require_inffast = __commonJS({
 var require_inftrees = __commonJS({
   "node_modules/pako/lib/zlib/inftrees.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var utils = require_common();
     var MAXBITS = 15;
     var ENOUGH_LENS = 852;
@@ -47749,6 +48043,7 @@ var require_inftrees = __commonJS({
 var require_inflate = __commonJS({
   "node_modules/pako/lib/zlib/inflate.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var utils = require_common();
     var adler32 = require_adler32();
     var crc32 = require_crc32();
@@ -48988,6 +49283,7 @@ var require_inflate = __commonJS({
 var require_constants = __commonJS({
   "node_modules/pako/lib/zlib/constants.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     module.exports = {
       /* Allowed flush values; see deflate() and inflate() below for details */
       Z_NO_FLUSH: 0,
@@ -49035,6 +49331,7 @@ var require_constants = __commonJS({
 var require_gzheader = __commonJS({
   "node_modules/pako/lib/zlib/gzheader.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function GZheader() {
       this.text = 0;
       this.time = 0;
@@ -49055,6 +49352,7 @@ var require_gzheader = __commonJS({
 var require_inflate2 = __commonJS({
   "node_modules/pako/lib/inflate.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var zlib_inflate = require_inflate();
     var utils = require_common();
     var strings = require_strings2();
@@ -49229,6 +49527,7 @@ var require_inflate2 = __commonJS({
 var require_pako = __commonJS({
   "node_modules/pako/index.js"(exports, module) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var assign = require_common().assign;
     var deflate = require_deflate2();
     var inflate = require_inflate2();
@@ -49243,6 +49542,7 @@ var require_pako = __commonJS({
 var require_utils4 = __commonJS({
   "node_modules/@pdf-lib/standard-fonts/lib/utils.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var __importDefault2 = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
     };
@@ -49403,6 +49703,7 @@ var require_ZapfDingbats_compressed = __commonJS({
 var require_Font = __commonJS({
   "node_modules/@pdf-lib/standard-fonts/lib/Font.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var __importDefault2 = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
     };
@@ -49506,6 +49807,7 @@ var require_all_encodings_compressed = __commonJS({
 var require_Encoding = __commonJS({
   "node_modules/@pdf-lib/standard-fonts/lib/Encoding.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     var __importDefault2 = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
     };
@@ -49553,6 +49855,7 @@ var require_Encoding = __commonJS({
 var require_lib3 = __commonJS({
   "node_modules/@pdf-lib/standard-fonts/lib/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     function __export2(m) {
       for (var p2 in m) if (!exports.hasOwnProperty(p2)) exports[p2] = m[p2];
     }
@@ -49566,6 +49869,7 @@ var require_lib3 = __commonJS({
 var require_objects = __commonJS({
   "node_modules/pdf-lib/cjs/utils/objects.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.rectanglesAreEqual = exports.isStandardFont = exports.StandardFontValues = exports.values = void 0;
     var standard_fonts_1 = require_lib3();
@@ -49588,6 +49892,7 @@ var require_objects = __commonJS({
 var require_validators = __commonJS({
   "node_modules/pdf-lib/cjs/utils/validators.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assertPositive = exports.assertInteger = exports.assertMultiple = exports.assertRangeOrUndefined = exports.assertRange = exports.assertEachIs = exports.assertOrUndefined = exports.assertIs = exports.createTypeErrorMsg = exports.isType = exports.getType = exports.assertIsSubset = exports.assertIsOneOfOrUndefined = exports.assertIsOneOf = exports.createValueErrorMsg = exports.singleQuote = exports.backtick = void 0;
     var objects_1 = require_objects();
@@ -49773,6 +50078,7 @@ var require_validators = __commonJS({
 var require_pdfDocEncoding = __commonJS({
   "node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.pdfDocEncodingDecode = void 0;
     var strings_1 = require_strings();
@@ -49839,6 +50145,7 @@ var require_pdfDocEncoding = __commonJS({
 var require_Cache = __commonJS({
   "node_modules/pdf-lib/cjs/utils/Cache.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var Cache = (
       /** @class */
@@ -49872,6 +50179,7 @@ var require_Cache = __commonJS({
 var require_utils5 = __commonJS({
   "node_modules/pdf-lib/cjs/utils/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_arrays(), exports);
@@ -49895,6 +50203,7 @@ var require_utils5 = __commonJS({
 var require_errors3 = __commonJS({
   "node_modules/pdf-lib/cjs/core/errors.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MissingKeywordError = exports.MissingPDFHeaderError = exports.StalledParserError = exports.UnbalancedParenthesisError = exports.PDFStreamParsingError = exports.PDFInvalidObjectParsingError = exports.PDFObjectParsingError = exports.NextByteAssertionError = exports.PDFParsingError = exports.NumberParsingError = exports.MissingTfOperatorError = exports.MissingDAEntryError = exports.MultiSelectValueError = exports.InvalidAcroFieldValueError = exports.IndexOutOfBoundsError = exports.CorruptPageTreeError = exports.InvalidTargetIndexError = exports.InvalidPDFDateStringError = exports.PDFArrayIsNotRectangleError = exports.PageEmbeddingMismatchedContextError = exports.UnrecognizedStreamTypeError = exports.MissingPageContentsEmbeddingError = exports.MissingCatalogError = exports.ReparseError = exports.UnsupportedEncodingError = exports.UnexpectedObjectTypeError = exports.PrivateConstructorError = exports.MethodNotImplementedError = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -50305,6 +50614,7 @@ var require_errors3 = __commonJS({
 var require_CharCodes = __commonJS({
   "node_modules/pdf-lib/cjs/core/syntax/CharCodes.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var CharCodes;
     (function(CharCodes2) {
@@ -50375,6 +50685,7 @@ var require_CharCodes = __commonJS({
 var require_PDFHeader = __commonJS({
   "node_modules/pdf-lib/cjs/core/document/PDFHeader.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -50425,6 +50736,7 @@ var require_PDFHeader = __commonJS({
 var require_PDFObject = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFObject.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var errors_1 = require_errors3();
     var PDFObject = (
@@ -50455,6 +50767,7 @@ var require_PDFObject = __commonJS({
 var require_PDFNumber = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFNumber.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var index_1 = require_utils5();
@@ -50502,6 +50815,7 @@ var require_PDFNumber = __commonJS({
 var require_PDFArray = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFArray.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
@@ -50629,6 +50943,7 @@ var require_PDFArray = __commonJS({
 var require_PDFBool = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFBool.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -50688,6 +51003,7 @@ var require_PDFBool = __commonJS({
 var require_Delimiters = __commonJS({
   "node_modules/pdf-lib/cjs/core/syntax/Delimiters.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IsDelimiter = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -50710,6 +51026,7 @@ var require_Delimiters = __commonJS({
 var require_Whitespace = __commonJS({
   "node_modules/pdf-lib/cjs/core/syntax/Whitespace.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IsWhitespace = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -50728,6 +51045,7 @@ var require_Whitespace = __commonJS({
 var require_Irregular = __commonJS({
   "node_modules/pdf-lib/cjs/core/syntax/Irregular.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IsIrregular = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -50748,6 +51066,7 @@ var require_Irregular = __commonJS({
 var require_PDFName = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFName.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -50883,6 +51202,7 @@ var require_PDFName = __commonJS({
 var require_PDFNull = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFNull.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
@@ -50924,6 +51244,7 @@ var require_PDFNull = __commonJS({
 var require_PDFDict = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFDict.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -51068,6 +51389,7 @@ var require_PDFDict = __commonJS({
 var require_PDFStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -51151,6 +51473,7 @@ var require_PDFStream = __commonJS({
 var require_PDFRawStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFStream_1 = tslib_1.__importDefault(require_PDFStream());
@@ -51193,6 +51516,7 @@ var require_PDFRawStream = __commonJS({
 var require_PDFRef = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFRef.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -51250,6 +51574,7 @@ var require_PDFRef = __commonJS({
 var require_PDFOperator = __commonJS({
   "node_modules/pdf-lib/cjs/core/operators/PDFOperator.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
@@ -51315,6 +51640,7 @@ var require_PDFOperator = __commonJS({
 var require_PDFOperatorNames = __commonJS({
   "node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var PDFOperatorNames;
     (function(PDFOperatorNames2) {
@@ -51400,6 +51726,7 @@ var require_PDFOperatorNames = __commonJS({
 var require_PDFFlateStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var pako_1 = tslib_1.__importDefault(require_pako());
@@ -51443,6 +51770,7 @@ var require_PDFFlateStream = __commonJS({
 var require_PDFContentStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFFlateStream_1 = tslib_1.__importDefault(require_PDFFlateStream());
@@ -51515,6 +51843,7 @@ var require_PDFContentStream = __commonJS({
 var require_rng = __commonJS({
   "node_modules/pdf-lib/cjs/utils/rng.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SimpleRNG = void 0;
     var SimpleRNG = (
@@ -51541,6 +51870,7 @@ var require_rng = __commonJS({
 var require_PDFContext = __commonJS({
   "node_modules/pdf-lib/cjs/core/PDFContext.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var pako_1 = tslib_1.__importDefault(require_pako());
@@ -51740,6 +52070,7 @@ var require_PDFContext = __commonJS({
 var require_PDFPageLeaf = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
@@ -51954,6 +52285,7 @@ var require_PDFPageLeaf = __commonJS({
 var require_PDFObjectCopier = __commonJS({
   "node_modules/pdf-lib/cjs/core/PDFObjectCopier.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
@@ -52051,6 +52383,7 @@ var require_PDFObjectCopier = __commonJS({
 var require_PDFCrossRefSection = __commonJS({
   "node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFRef_1 = tslib_1.__importDefault(require_PDFRef());
@@ -52180,6 +52513,7 @@ var require_PDFCrossRefSection = __commonJS({
 var require_PDFTrailer = __commonJS({
   "node_modules/pdf-lib/cjs/core/document/PDFTrailer.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -52231,6 +52565,7 @@ var require_PDFTrailer = __commonJS({
 var require_PDFTrailerDict = __commonJS({
   "node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var CharCodes_1 = tslib_1.__importDefault(require_CharCodes());
@@ -52273,6 +52608,7 @@ var require_PDFTrailerDict = __commonJS({
 var require_PDFObjectStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -52359,6 +52695,7 @@ var require_PDFObjectStream = __commonJS({
 var require_PDFWriter = __commonJS({
   "node_modules/pdf-lib/cjs/core/writers/PDFWriter.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFCrossRefSection_1 = tslib_1.__importDefault(require_PDFCrossRefSection());
@@ -52512,6 +52849,7 @@ var require_PDFWriter = __commonJS({
 var require_PDFInvalidObject = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
@@ -52554,6 +52892,7 @@ var require_PDFInvalidObject = __commonJS({
 var require_PDFCrossRefStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.EntryType = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -52746,6 +53085,7 @@ var require_PDFCrossRefStream = __commonJS({
 var require_PDFStreamWriter = __commonJS({
   "node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFHeader_1 = tslib_1.__importDefault(require_PDFHeader());
@@ -52869,6 +53209,7 @@ var require_PDFStreamWriter = __commonJS({
 var require_PDFHexString = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFHexString.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
@@ -52951,6 +53292,7 @@ var require_PDFHexString = __commonJS({
 var require_StandardFontEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var standard_fonts_1 = require_lib3();
@@ -53044,6 +53386,7 @@ var require_StandardFontEmbedder = __commonJS({
 var require_CMap = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/CMap.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createCmap = void 0;
     var utils_1 = require_utils5();
@@ -53093,6 +53436,7 @@ var require_CMap = __commonJS({
 var require_FontFlags = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/FontFlags.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.deriveFontFlags = void 0;
     var makeFontFlags = function(options) {
@@ -53138,6 +53482,7 @@ var require_FontFlags = __commonJS({
 var require_PDFString = __commonJS({
   "node_modules/pdf-lib/cjs/core/objects/PDFString.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFObject_1 = tslib_1.__importDefault(require_PDFObject());
@@ -53259,6 +53604,7 @@ var require_PDFString = __commonJS({
 var require_CustomFontEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var CMap_1 = require_CMap();
@@ -53502,6 +53848,7 @@ var require_CustomFontEmbedder = __commonJS({
 var require_CustomFontSubsetEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var CustomFontEmbedder_1 = tslib_1.__importDefault(require_CustomFontEmbedder());
@@ -53578,6 +53925,7 @@ var require_CustomFontSubsetEmbedder = __commonJS({
 var require_FileEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AFRelationship = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -53658,6 +54006,7 @@ var require_FileEmbedder = __commonJS({
 var require_JpegEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var MARKERS = [
@@ -53777,6 +54126,7 @@ var require_JpegEmbedder = __commonJS({
 var require_UPNG = __commonJS({
   "node_modules/@pdf-lib/upng/cjs/UPNG.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", {
       value: true
     });
@@ -55247,6 +55597,7 @@ var require_UPNG = __commonJS({
 var require_png = __commonJS({
   "node_modules/pdf-lib/cjs/utils/png.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PNG = exports.PngType = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -55322,6 +55673,7 @@ var require_png = __commonJS({
 var require_PngEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var png_1 = require_png();
@@ -55396,6 +55748,7 @@ var require_PngEmbedder = __commonJS({
 var require_Stream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/Stream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var Stream = (
       /** @class */
@@ -55503,6 +55856,7 @@ var require_Stream = __commonJS({
 var require_DecodeStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/DecodeStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -55650,6 +56004,7 @@ var require_DecodeStream = __commonJS({
 var require_Ascii85Stream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
@@ -55733,6 +56088,7 @@ var require_Ascii85Stream = __commonJS({
 var require_AsciiHexStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
@@ -55798,6 +56154,7 @@ var require_AsciiHexStream = __commonJS({
 var require_FlateStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/FlateStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
@@ -56685,6 +57042,7 @@ var require_FlateStream = __commonJS({
 var require_LZWStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/LZWStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
@@ -56816,6 +57174,7 @@ var require_LZWStream = __commonJS({
 var require_RunLengthStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var DecodeStream_1 = tslib_1.__importDefault(require_DecodeStream());
@@ -56866,6 +57225,7 @@ var require_RunLengthStream = __commonJS({
 var require_decode = __commonJS({
   "node_modules/pdf-lib/cjs/core/streams/decode.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.decodePDFRawStream = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -56928,6 +57288,7 @@ var require_decode = __commonJS({
 var require_PDFPageEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -57023,6 +57384,7 @@ var require_PDFPageEmbedder = __commonJS({
 var require_ViewerPreferences = __commonJS({
   "node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Duplex = exports.PrintScaling = exports.ReadingDirection = exports.NonFullScreenPageMode = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -57270,6 +57632,7 @@ var require_ViewerPreferences = __commonJS({
 var require_PDFAcroField = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -57417,6 +57780,7 @@ var require_PDFAcroField = __commonJS({
 var require_BorderStyle = __commonJS({
   "node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -57455,6 +57819,7 @@ var require_BorderStyle = __commonJS({
 var require_PDFAnnotation = __commonJS({
   "node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -57584,6 +57949,7 @@ var require_PDFAnnotation = __commonJS({
 var require_AppearanceCharacteristics = __commonJS({
   "node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -57713,6 +58079,7 @@ var require_AppearanceCharacteristics = __commonJS({
 var require_PDFWidgetAnnotation = __commonJS({
   "node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -57831,6 +58198,7 @@ var require_PDFWidgetAnnotation = __commonJS({
 var require_PDFAcroTerminal = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -57899,6 +58267,7 @@ var require_PDFAcroTerminal = __commonJS({
 var require_PDFAcroButton = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFString_1 = tslib_1.__importDefault(require_PDFString());
@@ -57997,6 +58366,7 @@ var require_PDFAcroButton = __commonJS({
 var require_PDFAcroCheckBox = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -58055,6 +58425,7 @@ var require_PDFAcroCheckBox = __commonJS({
 var require_flags = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/flags.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AcroChoiceFlags = exports.AcroTextFlags = exports.AcroButtonFlags = exports.AcroFieldFlags = void 0;
     var flag = function(bitIndex) {
@@ -58099,6 +58470,7 @@ var require_flags = __commonJS({
 var require_PDFAcroChoice = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAcroTerminal_1 = tslib_1.__importDefault(require_PDFAcroTerminal());
@@ -58230,6 +58602,7 @@ var require_PDFAcroChoice = __commonJS({
 var require_PDFAcroComboBox = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAcroChoice_1 = tslib_1.__importDefault(require_PDFAcroChoice());
@@ -58264,6 +58637,7 @@ var require_PDFAcroComboBox = __commonJS({
 var require_PDFAcroNonTerminal = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -58306,6 +58680,7 @@ var require_PDFAcroNonTerminal = __commonJS({
 var require_PDFAcroSignature = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAcroTerminal_1 = tslib_1.__importDefault(require_PDFAcroTerminal());
@@ -58330,6 +58705,7 @@ var require_PDFAcroSignature = __commonJS({
 var require_PDFAcroText = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFNumber_1 = tslib_1.__importDefault(require_PDFNumber());
@@ -58407,6 +58783,7 @@ var require_PDFAcroText = __commonJS({
 var require_PDFAcroPushButton = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAcroButton_1 = tslib_1.__importDefault(require_PDFAcroButton());
@@ -58441,6 +58818,7 @@ var require_PDFAcroPushButton = __commonJS({
 var require_PDFAcroRadioButton = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFName_1 = tslib_1.__importDefault(require_PDFName());
@@ -58506,6 +58884,7 @@ var require_PDFAcroRadioButton = __commonJS({
 var require_PDFAcroListBox = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAcroChoice_1 = tslib_1.__importDefault(require_PDFAcroChoice());
@@ -58538,6 +58917,7 @@ var require_PDFAcroListBox = __commonJS({
 var require_utils6 = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/utils.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createPDFAcroField = exports.createPDFAcroFields = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -58648,6 +59028,7 @@ var require_utils6 = __commonJS({
 var require_PDFAcroForm = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -58736,6 +59117,7 @@ var require_PDFAcroForm = __commonJS({
 var require_acroform = __commonJS({
   "node_modules/pdf-lib/cjs/core/acroform/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAcroButton_1 = require_PDFAcroButton();
@@ -58799,6 +59181,7 @@ var require_acroform = __commonJS({
 var require_PDFCatalog = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDict_1 = tslib_1.__importDefault(require_PDFDict());
@@ -58879,6 +59262,7 @@ var require_PDFCatalog = __commonJS({
 var require_PDFPageTree = __commonJS({
   "node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFArray_1 = tslib_1.__importDefault(require_PDFArray());
@@ -59034,6 +59418,7 @@ var require_PDFPageTree = __commonJS({
 var require_Numeric = __commonJS({
   "node_modules/pdf-lib/cjs/core/syntax/Numeric.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IsNumeric = exports.IsNumericPrefix = exports.IsDigit = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -59066,6 +59451,7 @@ var require_Numeric = __commonJS({
 var require_BaseParser = __commonJS({
   "node_modules/pdf-lib/cjs/core/parser/BaseParser.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -59181,6 +59567,7 @@ var require_BaseParser = __commonJS({
 var require_ByteStream = __commonJS({
   "node_modules/pdf-lib/cjs/core/parser/ByteStream.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -59253,6 +59640,7 @@ var require_ByteStream = __commonJS({
 var require_Keywords = __commonJS({
   "node_modules/pdf-lib/cjs/core/syntax/Keywords.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Keywords = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -59344,6 +59732,7 @@ var require_Keywords = __commonJS({
 var require_PDFObjectParser = __commonJS({
   "node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -59564,6 +59953,7 @@ var require_PDFObjectParser = __commonJS({
 var require_PDFObjectStreamParser = __commonJS({
   "node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -59650,6 +60040,7 @@ var require_PDFObjectStreamParser = __commonJS({
 var require_PDFXRefStreamParser = __commonJS({
   "node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors3();
@@ -59744,6 +60135,7 @@ var require_PDFXRefStreamParser = __commonJS({
 var require_PDFParser = __commonJS({
   "node_modules/pdf-lib/cjs/core/parser/PDFParser.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFCrossRefSection_1 = tslib_1.__importDefault(require_PDFCrossRefSection());
@@ -60085,6 +60477,7 @@ var require_PDFParser = __commonJS({
 var require_flags2 = __commonJS({
   "node_modules/pdf-lib/cjs/core/annotation/flags.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AnnotationFlags = void 0;
     var flag = function(bitIndex) {
@@ -60110,6 +60503,7 @@ var require_flags2 = __commonJS({
 var require_annotation = __commonJS({
   "node_modules/pdf-lib/cjs/core/annotation/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFAnnotation_1 = require_PDFAnnotation();
@@ -60132,6 +60526,7 @@ var require_annotation = __commonJS({
 var require_core3 = __commonJS({
   "node_modules/pdf-lib/cjs/core/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_errors3(), exports);
@@ -60335,6 +60730,7 @@ var require_core3 = __commonJS({
 var require_objects2 = __commonJS({
   "node_modules/pdf-lib/cjs/api/objects.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.asNumber = exports.asPDFNumber = exports.asPDFName = void 0;
     var core_1 = require_core3();
@@ -60354,6 +60750,7 @@ var require_objects2 = __commonJS({
 var require_rotations = __commonJS({
   "node_modules/pdf-lib/cjs/api/rotations.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.rotateRectangle = exports.adjustDimsForRotation = exports.reduceRotation = exports.toDegrees = exports.toRadians = exports.radiansToDegrees = exports.degreesToRadians = exports.degrees = exports.radians = exports.RotationTypes = void 0;
     var utils_1 = require_utils5();
@@ -60434,6 +60831,7 @@ var require_rotations = __commonJS({
 var require_operators = __commonJS({
   "node_modules/pdf-lib/cjs/api/operators.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.endMarkedContent = exports.beginMarkedContent = exports.setStrokingCmykColor = exports.setFillingCmykColor = exports.setStrokingRgbColor = exports.setFillingRgbColor = exports.setStrokingGrayscaleColor = exports.setFillingGrayscaleColor = exports.drawObject = exports.rotateAndSkewTextDegreesAndTranslate = exports.rotateAndSkewTextRadiansAndTranslate = exports.setTextMatrix = exports.setTextRenderingMode = exports.TextRenderingMode = exports.setTextRise = exports.setLineHeight = exports.setCharacterSqueeze = exports.setWordSpacing = exports.setCharacterSpacing = exports.setFontAndSize = exports.endText = exports.beginText = exports.showText = exports.moveText = exports.nextLine = exports.endPath = exports.fillAndStroke = exports.fill = exports.stroke = exports.square = exports.rectangle = exports.lineTo = exports.moveTo = exports.closePath = exports.appendQuadraticCurve = exports.appendBezierCurve = exports.setLineWidth = exports.popGraphicsState = exports.pushGraphicsState = exports.setGraphicsState = exports.setLineJoin = exports.LineJoinStyle = exports.setLineCap = exports.LineCapStyle = exports.restoreDashPattern = exports.setDashPattern = exports.skewDegrees = exports.skewRadians = exports.rotateDegrees = exports.rotateRadians = exports.scale = exports.translate = exports.concatTransformationMatrix = exports.clipEvenOdd = exports.clip = void 0;
     var objects_1 = require_objects2();
@@ -60680,6 +61078,7 @@ var require_operators = __commonJS({
 var require_colors = __commonJS({
   "node_modules/pdf-lib/cjs/api/colors.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.colorToComponents = exports.componentsToColor = exports.setStrokingColor = exports.setFillingColor = exports.cmyk = exports.rgb = exports.grayscale = exports.ColorTypes = void 0;
     var operators_1 = require_operators();
@@ -60732,6 +61131,7 @@ var require_colors = __commonJS({
 var require_svgPath = __commonJS({
   "node_modules/pdf-lib/cjs/api/svgPath.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.svgPathToOperators = void 0;
     var operators_1 = require_operators();
@@ -61094,6 +61494,7 @@ var require_svgPath = __commonJS({
 var require_operations = __commonJS({
   "node_modules/pdf-lib/cjs/api/operations.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.drawOptionList = exports.drawTextField = exports.drawTextLines = exports.drawButton = exports.drawRadioButton = exports.drawCheckBox = exports.rotateInPlace = exports.drawCheckMark = exports.drawSvgPath = exports.drawEllipse = exports.drawEllipsePath = exports.drawRectangle = exports.drawLine = exports.drawPage = exports.drawImage = exports.drawLinesOfText = exports.drawText = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -61546,6 +61947,7 @@ var require_operations = __commonJS({
 var require_errors4 = __commonJS({
   "node_modules/pdf-lib/cjs/api/errors.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.InvalidMaxLengthError = exports.ExceededMaxLengthError = exports.CombedTextLayoutError = exports.RichTextFieldReadError = exports.FieldExistsAsNonTerminalError = exports.InvalidFieldNamePartError = exports.FieldAlreadyExistsError = exports.MissingOnValueCheckError = exports.UnexpectedFieldTypeError = exports.NoSuchFieldError = exports.RemovePageFromEmptyDocumentError = exports.ForeignPageError = exports.FontkitNotRegisteredError = exports.EncryptedPDFError = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -61755,6 +62157,7 @@ var require_errors4 = __commonJS({
 var require_alignment = __commonJS({
   "node_modules/pdf-lib/cjs/api/text/alignment.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TextAlignment = void 0;
     var TextAlignment;
@@ -61770,6 +62173,7 @@ var require_alignment = __commonJS({
 var require_layout = __commonJS({
   "node_modules/pdf-lib/cjs/api/text/layout.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.layoutSinglelineText = exports.layoutCombedText = exports.layoutMultilineText = void 0;
     var errors_1 = require_errors4();
@@ -61973,6 +62377,7 @@ var require_layout = __commonJS({
 var require_appearances = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/appearances.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.defaultOptionListAppearanceProvider = exports.defaultDropdownAppearanceProvider = exports.defaultTextFieldAppearanceProvider = exports.defaultButtonAppearanceProvider = exports.defaultRadioGroupAppearanceProvider = exports.defaultCheckBoxAppearanceProvider = exports.normalizeAppearance = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -62373,6 +62778,7 @@ var require_appearances = __commonJS({
 var require_PDFEmbeddedPage = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
@@ -62433,6 +62839,7 @@ var require_PDFEmbeddedPage = __commonJS({
 var require_PDFFont = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFFont.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
@@ -62517,6 +62924,7 @@ var require_PDFFont = __commonJS({
 var require_PDFImage = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFImage.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
@@ -62594,6 +63002,7 @@ var require_PDFImage = __commonJS({
 var require_alignment2 = __commonJS({
   "node_modules/pdf-lib/cjs/api/image/alignment.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ImageAlignment = void 0;
     var ImageAlignment;
@@ -62609,6 +63018,7 @@ var require_alignment2 = __commonJS({
 var require_image = __commonJS({
   "node_modules/pdf-lib/cjs/api/image/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_alignment2(), exports);
@@ -62619,6 +63029,7 @@ var require_image = __commonJS({
 var require_PDFField = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFField.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assertFieldAppearanceOptions = void 0;
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -62847,6 +63258,7 @@ var require_PDFField = __commonJS({
 var require_PDFCheckBox = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
@@ -62964,6 +63376,7 @@ var require_PDFCheckBox = __commonJS({
 var require_PDFDropdown = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFDropdown.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
@@ -63182,6 +63595,7 @@ var require_PDFDropdown = __commonJS({
 var require_PDFOptionList = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFOptionList.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
@@ -63378,6 +63792,7 @@ var require_PDFOptionList = __commonJS({
 var require_PDFRadioGroup = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
@@ -63543,6 +63958,7 @@ var require_PDFRadioGroup = __commonJS({
 var require_PDFSignature = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFSignature.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFField_1 = tslib_1.__importDefault(require_PDFField());
@@ -63577,6 +63993,7 @@ var require_PDFSignature = __commonJS({
 var require_PDFTextField = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFTextField.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
@@ -63819,6 +64236,7 @@ var require_PDFTextField = __commonJS({
 var require_StandardFonts = __commonJS({
   "node_modules/pdf-lib/cjs/api/StandardFonts.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.StandardFonts = void 0;
     var StandardFonts3;
@@ -63845,6 +64263,7 @@ var require_StandardFonts = __commonJS({
 var require_PDFForm = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFForm.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFDocument_1 = tslib_1.__importDefault(require_PDFDocument());
@@ -64224,6 +64643,7 @@ var require_PDFForm = __commonJS({
 var require_sizes = __commonJS({
   "node_modules/pdf-lib/cjs/api/sizes.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PageSizes = void 0;
     exports.PageSizes = {
@@ -64285,6 +64705,7 @@ var require_sizes = __commonJS({
 var require_PDFDocumentOptions = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ParseSpeeds = void 0;
     var ParseSpeeds;
@@ -64301,6 +64722,7 @@ var require_PDFDocumentOptions = __commonJS({
 var require_PDFEmbeddedFile = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var core_1 = require_core3();
@@ -64367,6 +64789,7 @@ var require_PDFEmbeddedFile = __commonJS({
 var require_PDFJavaScript = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFJavaScript.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var core_1 = require_core3();
@@ -64429,6 +64852,7 @@ var require_PDFJavaScript = __commonJS({
 var require_JavaScriptEmbedder = __commonJS({
   "node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFHexString_1 = tslib_1.__importDefault(require_PDFHexString());
@@ -64475,6 +64899,7 @@ var require_JavaScriptEmbedder = __commonJS({
 var require_PDFDocument = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFDocument.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var errors_1 = require_errors4();
@@ -65182,6 +65607,7 @@ var require_PDFDocument = __commonJS({
 var require_PDFPageOptions = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFPageOptions.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BlendMode = void 0;
     var BlendMode;
@@ -65206,6 +65632,7 @@ var require_PDFPageOptions = __commonJS({
 var require_PDFPage = __commonJS({
   "node_modules/pdf-lib/cjs/api/PDFPage.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var colors_1 = require_colors();
@@ -65877,6 +66304,7 @@ var require_PDFPage = __commonJS({
 var require_PDFButton = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/PDFButton.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     var PDFPage_1 = tslib_1.__importDefault(require_PDFPage());
@@ -65987,6 +66415,7 @@ var require_PDFButton = __commonJS({
 var require_form = __commonJS({
   "node_modules/pdf-lib/cjs/api/form/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_appearances(), exports);
@@ -66033,6 +66462,7 @@ var require_form = __commonJS({
 var require_text = __commonJS({
   "node_modules/pdf-lib/cjs/api/text/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_alignment(), exports);
@@ -66044,6 +66474,7 @@ var require_text = __commonJS({
 var require_api = __commonJS({
   "node_modules/pdf-lib/cjs/api/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_form(), exports);
@@ -66090,6 +66521,7 @@ var require_api = __commonJS({
 var require_types2 = __commonJS({
   "node_modules/pdf-lib/cjs/types/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
   }
 });
@@ -66098,6 +66530,7 @@ var require_types2 = __commonJS({
 var require_cjs = __commonJS({
   "node_modules/pdf-lib/cjs/index.js"(exports) {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
     tslib_1.__exportStar(require_api(), exports);
@@ -66157,6 +66590,7 @@ var execute20, agentNames, providers, executables, cliDraftRunner, macResumeRead
 var init_daily_draft = __esm({
   "packages/dashboard/daily-draft.ts"() {
     "use strict";
+    init_define_YOTTAMOD_LICENSE_CONFIG();
     init_zod();
     init_claude2();
     init_codex2();
@@ -66258,7 +66692,11 @@ var init_daily_draft = __esm({
   }
 });
 
+// packages/dashboard/managed.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/native/windows-hide.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 import { promisify } from "node:util";
@@ -66297,6 +66735,7 @@ function hideWindowsConsoles(platform = process.platform) {
 hideWindowsConsoles();
 
 // packages/catalog/app-update.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { readFile, rename, rm } from "node:fs/promises";
@@ -66304,6 +66743,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 // packages/licensing/signed.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { createPublicKey, verify } from "node:crypto";
 var signedEnvelopeSchema = external_exports.object({ format: external_exports.literal("yottamod-signed-preview-1"), kid: external_exports.string().regex(/^[a-zA-Z0-9_-]{1,80}$/), payload: external_exports.string().regex(/^[A-Za-z0-9_-]+$/).max(16384), signature: external_exports.string().regex(/^[A-Za-z0-9_-]{86}$/) }).strict();
@@ -66323,6 +66763,7 @@ var revocationSchema = external_exports.object({ type: external_exports.literal(
 var productionVerificationKeys = Object.freeze([]);
 
 // packages/licensing/updates.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 var releaseSchema = external_exports.object({ type: external_exports.literal("release"), version: external_exports.literal(1), issuer: external_exports.string(), product: external_exports.literal("yottamod"), release: external_exports.string().regex(/^\d+\.\d+\.\d+$/), architecture: external_exports.enum(["arm64", "x64"]), minimumMacOS: external_exports.string().regex(/^\d+\.\d+$/), channel: external_exports.enum(["stable", "beta"]), sha256: external_exports.string().regex(/^[a-f0-9]{64}$/), size: external_exports.number().int().positive().max(2 ** 31), url: external_exports.url().refine((raw) => {
   const u = new URL(raw);
@@ -66330,6 +66771,7 @@ var releaseSchema = external_exports.object({ type: external_exports.literal("re
 }), issuedAt: external_exports.iso.datetime() }).strict();
 
 // packages/catalog/release-keys.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var releaseVerificationKeys = Object.freeze([
   // Made Dec 17 2026; the private half is in Xavier's Bitwarden and ~/Secure, never in this repository.
   {
@@ -66341,7 +66783,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.29";
+var appVersion = "0.6.30";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -66464,9 +66906,11 @@ import { chmodSync as chmodSync5, existsSync as existsSync24, lstatSync as lstat
 import { join as join52 } from "node:path";
 
 // packages/dashboard/launch.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_windows_contract();
 
 // packages/native/launch.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_paths();
 
 // packages/dashboard/launch.ts
@@ -66558,10 +67002,33 @@ function dashboardBuild(file3) {
 import { fileURLToPath as fileURLToPath7 } from "node:url";
 
 // packages/dashboard/server.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_model_observations();
 init_providers();
 
+// packages/chat/figma.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/zod/v3/errors.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/zod/v3/locales/en.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/zod/v3/ZodError.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod/v3/helpers/util.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var util;
 (function(util2) {
   util2.assertEqual = (_) => {
@@ -66934,6 +67401,7 @@ function getErrorMap2() {
 }
 
 // node_modules/zod/v3/helpers/parseUtil.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var makeIssue = (params) => {
   const { data, path: path2, errorMaps, issueData } = params;
   const fullPath = [...path2, ...issueData.path || []];
@@ -67042,7 +67510,11 @@ var isDirty = (x2) => x2.status === "dirty";
 var isValid = (x2) => x2.status === "valid";
 var isAsync = (x2) => typeof Promise !== "undefined" && x2 instanceof Promise;
 
+// node_modules/zod/v3/types.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod/v3/helpers/errorUtil.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var errorUtil;
 (function(errorUtil2) {
   errorUtil2.errToObj = (message3) => typeof message3 === "string" ? { message: message3 } : message3 || {};
@@ -70457,12 +70929,15 @@ var preprocessType = ZodEffects.createWithPreprocess;
 var pipelineType = ZodPipeline.create;
 
 // node_modules/zod/v4/mini/external.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_core2();
 
 // node_modules/zod/v4/mini/parse.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_core2();
 
 // node_modules/zod/v4/mini/schemas.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_core2();
 init_util();
 var ZodMiniType = /* @__PURE__ */ $constructor("ZodMiniType", (inst, def) => {
@@ -70695,6 +71170,7 @@ function getLiteralValue(schema2) {
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-03-26";
 var SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
@@ -72229,11 +72705,19 @@ var UrlElicitationRequiredError = class extends McpError {
 };
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function isTerminal(status) {
   return status === "completed" || status === "failed" || status === "cancelled";
 }
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/zod-to-json-schema/dist/esm/index.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod-to-json-schema/dist/esm/Options.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var ignoreOverride = /* @__PURE__ */ Symbol("Let zodToJsonSchema decide on which parser to use");
 var defaultOptions = {
   name: void 0,
@@ -72268,6 +72752,7 @@ var getDefaultOptions = (options) => typeof options === "string" ? {
 };
 
 // node_modules/zod-to-json-schema/dist/esm/Refs.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var getRefs = (options) => {
   const _options = getDefaultOptions(options);
   const currentPath = _options.name !== void 0 ? [..._options.basePath, _options.definitionPath, _options.name] : _options.basePath;
@@ -72289,6 +72774,7 @@ var getRefs = (options) => {
 };
 
 // node_modules/zod-to-json-schema/dist/esm/errorMessages.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function addErrorMessage(res, key6, errorMessage, refs) {
   if (!refs?.errorMessages)
     return;
@@ -72305,6 +72791,7 @@ function setResponseValueAndErrors(res, key6, value, errorMessage, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/getRelativePath.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var getRelativePath = (pathA, pathB) => {
   let i2 = 0;
   for (; i2 < pathA.length && i2 < pathB.length; i2++) {
@@ -72314,7 +72801,14 @@ var getRelativePath = (pathA, pathB) => {
   return [(pathA.length - i2).toString(), ...pathB.slice(i2)].join("/");
 };
 
+// node_modules/zod-to-json-schema/dist/esm/parseDef.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/zod-to-json-schema/dist/esm/selectParser.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod-to-json-schema/dist/esm/parsers/any.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseAnyDef(refs) {
   if (refs.target !== "openAi") {
     return {};
@@ -72331,6 +72825,7 @@ function parseAnyDef(refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/array.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseArrayDef(def, refs) {
   const res = {
     type: "array"
@@ -72355,6 +72850,7 @@ function parseArrayDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/bigint.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseBigintDef(def, refs) {
   const res = {
     type: "integer",
@@ -72401,6 +72897,7 @@ function parseBigintDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/boolean.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseBooleanDef() {
   return {
     type: "boolean"
@@ -72408,16 +72905,19 @@ function parseBooleanDef() {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/branded.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseBrandedDef(_def, refs) {
   return parseDef(_def.type._def, refs);
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/catch.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var parseCatchDef = (def, refs) => {
   return parseDef(def.innerType._def, refs);
 };
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/date.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseDateDef(def, refs, overrideDateStrategy) {
   const strategy = overrideDateStrategy ?? refs.dateStrategy;
   if (Array.isArray(strategy)) {
@@ -72477,6 +72977,7 @@ var integerDateParser = (def, refs) => {
 };
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/default.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseDefaultDef(_def, refs) {
   return {
     ...parseDef(_def.innerType._def, refs),
@@ -72485,11 +72986,13 @@ function parseDefaultDef(_def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/effects.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseEffectsDef(_def, refs) {
   return refs.effectStrategy === "input" ? parseDef(_def.schema._def, refs) : parseAnyDef(refs);
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/enum.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseEnumDef(def) {
   return {
     type: "string",
@@ -72498,6 +73001,7 @@ function parseEnumDef(def) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/intersection.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var isJsonSchema7AllOfType = (type) => {
   if ("type" in type && type.type === "string")
     return false;
@@ -72540,6 +73044,7 @@ function parseIntersectionDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/literal.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseLiteralDef(def, refs) {
   const parsedType2 = typeof def.value;
   if (parsedType2 !== "bigint" && parsedType2 !== "number" && parsedType2 !== "boolean" && parsedType2 !== "string") {
@@ -72559,7 +73064,14 @@ function parseLiteralDef(def, refs) {
   };
 }
 
+// node_modules/zod-to-json-schema/dist/esm/parsers/map.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/zod-to-json-schema/dist/esm/parsers/record.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod-to-json-schema/dist/esm/parsers/string.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var emojiRegex2 = void 0;
 var zodPatterns = {
   /**
@@ -72962,6 +73474,7 @@ function parseMapDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/nativeEnum.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseNativeEnumDef(def) {
   const object4 = def.values;
   const actualKeys = Object.keys(def.values).filter((key6) => {
@@ -72976,6 +73489,7 @@ function parseNativeEnumDef(def) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/never.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseNeverDef(refs) {
   return refs.target === "openAi" ? void 0 : {
     not: parseAnyDef({
@@ -72986,6 +73500,7 @@ function parseNeverDef(refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/null.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseNullDef(refs) {
   return refs.target === "openApi3" ? {
     enum: ["null"],
@@ -72995,7 +73510,11 @@ function parseNullDef(refs) {
   };
 }
 
+// node_modules/zod-to-json-schema/dist/esm/parsers/nullable.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod-to-json-schema/dist/esm/parsers/union.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var primitiveMappings = {
   ZodString: "string",
   ZodNumber: "number",
@@ -73096,6 +73615,7 @@ function parseNullableDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/number.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseNumberDef(def, refs) {
   const res = {
     type: "number"
@@ -73145,6 +73665,7 @@ function parseNumberDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/object.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseObjectDef(def, refs) {
   const forceOptionalIntoNullable = refs.target === "openAi";
   const result2 = {
@@ -73215,6 +73736,7 @@ function safeIsOptional(schema2) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/optional.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var parseOptionalDef = (def, refs) => {
   if (refs.currentPath.toString() === refs.propertyPath?.toString()) {
     return parseDef(def.innerType._def, refs);
@@ -73234,6 +73756,7 @@ var parseOptionalDef = (def, refs) => {
 };
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/pipeline.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var parsePipelineDef = (def, refs) => {
   if (refs.pipeStrategy === "input") {
     return parseDef(def.in._def, refs);
@@ -73254,11 +73777,13 @@ var parsePipelineDef = (def, refs) => {
 };
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/promise.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parsePromiseDef(def, refs) {
   return parseDef(def.type._def, refs);
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/set.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseSetDef(def, refs) {
   const items = parseDef(def.valueType._def, {
     ...refs,
@@ -73279,6 +73804,7 @@ function parseSetDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/tuple.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseTupleDef(def, refs) {
   if (def.rest) {
     return {
@@ -73307,6 +73833,7 @@ function parseTupleDef(def, refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/undefined.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseUndefinedDef(refs) {
   return {
     not: parseAnyDef(refs)
@@ -73314,11 +73841,13 @@ function parseUndefinedDef(refs) {
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/unknown.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function parseUnknownDef(refs) {
   return parseAnyDef(refs);
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/readonly.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var parseReadonlyDef = (def, refs) => {
   return parseDef(def.innerType._def, refs);
 };
@@ -73455,7 +73984,11 @@ var addMeta = (def, refs, jsonSchema) => {
   return jsonSchema;
 };
 
+// node_modules/zod-to-json-schema/dist/esm/parseTypes.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/zod-to-json-schema/dist/esm/zodToJsonSchema.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var zodToJsonSchema = (schema2, options) => {
   const refs = getRefs(options);
   let definitions = typeof options === "object" && options.definitions ? Object.entries(options.definitions).reduce((acc, [name3, schema3]) => ({
@@ -74537,6 +75070,7 @@ function mergeCapabilities(base2, additional) {
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var import_ajv = __toESM(require_ajv(), 1);
 var import_ajv_formats = __toESM(require_dist(), 1);
 function createDefaultAjvInstance() {
@@ -74605,6 +75139,7 @@ var AjvJsonSchemaValidator = class {
 };
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/client.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var ExperimentalClientTasks = class {
   constructor(_client) {
     this._client = _client;
@@ -74759,6 +75294,7 @@ var ExperimentalClientTasks = class {
 };
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function assertToolsCallTaskCapability(requests, method, entityName) {
   if (!requests) {
     throw new Error(`${entityName} does not support task creation (required for ${method})`);
@@ -75304,7 +75840,11 @@ var Client = class extends Protocol {
   }
 };
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/@modelcontextprotocol/sdk/dist/esm/shared/mediaType.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var import_content_type = __toESM(require_content_type(), 1);
 function mediaTypeEssence(header3) {
   if (!header3) {
@@ -75328,6 +75868,7 @@ function isJsonContentType(header3) {
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/shared/transport.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function normalizeHeaders(headers) {
   if (!headers)
     return {};
@@ -75416,7 +75957,11 @@ function unfollowedRedirect(response2, requestUrl) {
   return `Redirect to ${target.href} not followed`;
 }
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/client/auth.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/pkce-challenge/dist/index.node.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var crypto2;
 crypto2 = globalThis.crypto?.webcrypto ?? // Node.js [18-16] REPL
 globalThis.crypto ?? // Node.js >18
@@ -75460,6 +76005,7 @@ async function pkceChallenge(length) {
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var SafeUrlSchema = url().superRefine((val, ctx) => {
   if (!URL.canParse(val)) {
     ctx.addIssue({
@@ -75614,6 +76160,7 @@ var OAuthTokenRevocationRequestSchema = object({
 }).strip();
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth-utils.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function resourceUrlFromServerUrl(url2) {
   const resourceURL = typeof url2 === "string" ? new URL(url2) : new URL(url2.href);
   resourceURL.hash = "";
@@ -75634,6 +76181,7 @@ function checkResourceAllowed({ requestedResource, configuredResource }) {
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/auth/errors.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var OAuthError = class extends Error {
   constructor(message3, errorUri) {
     super(message3);
@@ -76320,7 +76868,11 @@ async function registerClient(authorizationServerUrl, { metadata, clientMetadata
   return RegistrationResponseSchema.parse(await response2.json());
 }
 
+// node_modules/eventsource-parser/dist/stream.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/eventsource-parser/dist/index.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var ParseError = class extends Error {
   constructor(message3, options) {
     super(message3), this.name = "ParseError", this.type = options.type, this.field = options.field, this.value = options.value, this.line = options.line;
@@ -76963,11 +77515,13 @@ async function figmaReachable(url2 = figmaDesktopUrl) {
 }
 
 // packages/chat/teleprompter.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { readdir, stat } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
 import { join as join8 } from "node:path";
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var InMemoryTransport = class _InMemoryTransport {
   constructor() {
     this._messageQueue = [];
@@ -77010,7 +77564,11 @@ var InMemoryTransport = class _InMemoryTransport {
   }
 };
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var ExperimentalServerTasks = class {
   constructor(_server) {
     this._server = _server;
@@ -77690,6 +78248,7 @@ Saved ${found.modified.toISOString()}, ${(found.bytes / 1e6).toFixed(1)} MB.`) :
 }
 
 // packages/chat/chat-projects.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { randomUUID as randomUUID4 } from "node:crypto";
 import { existsSync as existsSync7, lstatSync as lstatSync6, mkdirSync as mkdirSync3, readdirSync as readdirSync4, realpathSync as realpathSync4, rmSync as rmSync3, statSync, writeFileSync as writeFileSync3 } from "node:fs";
@@ -77831,6 +78390,7 @@ function removeContextFile(store, projectId, name2) {
 }
 
 // packages/chat/local-git.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile } from "node:child_process";
 import { realpath, stat as stat2 } from "node:fs/promises";
 import { basename as basename3, isAbsolute as isAbsolute2 } from "node:path";
@@ -77981,6 +78541,7 @@ async function localGitClient(repositories) {
 }
 
 // packages/chat/local-files.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { spawn } from "node:child_process";
 import { lstat, readdir as readdir2, readFile as readFile2, realpath as realpath2, stat as stat3, writeFile } from "node:fs/promises";
 import { dirname as dirname3, isAbsolute as isAbsolute3, join as join10, relative as relative2, sep as sep3 } from "node:path";
@@ -78163,6 +78724,7 @@ async function localFilesClient(folders) {
 }
 
 // packages/chat/local-databases.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile as execFile3, spawn as spawn4 } from "node:child_process";
 import { randomUUID as randomUUID6 } from "node:crypto";
 import { open as open2, opendir, realpath as realpath3, stat as stat4 } from "node:fs/promises";
@@ -78172,6 +78734,7 @@ import { basename as basename4, extname, isAbsolute as isAbsolute6, join as join
 import { promisify as promisify4 } from "node:util";
 
 // node_modules/pg/esm/index.mjs
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var import_lib = __toESM(require_lib2(), 1);
 var Client2 = import_lib.default.Client;
 var Pool = import_lib.default.Pool;
@@ -78191,6 +78754,7 @@ init_zod();
 init_accounts();
 
 // packages/chat/database-connection.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { spawn as spawn3 } from "node:child_process";
 import { readFile as readFile3 } from "node:fs/promises";
@@ -78865,11 +79429,13 @@ async function localDatabasesClient(databases, secrets = keychainSecrets, limits
 }
 
 // packages/chat/history.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_advisor();
 init_zod();
 init_events();
 
 // packages/chat/usage-event.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function chatUsageMetadata(agent, usage) {
   const { inputTokens, outputTokens, cachedInputTokens: cached4, cacheWriteTokens: written, estimatedCostUsd } = usage;
   const input3 = inputTokens === void 0 ? void 0 : agent === "claude_code" ? inputTokens + (cached4 ?? 0) + (written ?? 0) : inputTokens;
@@ -78885,6 +79451,7 @@ function chatUsageMetadata(agent, usage) {
 }
 
 // packages/chat/context.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_catalog_data();
 var contextAnswerCharacters = 12e3;
 var contextTurnLimit = 200;
@@ -79490,7 +80057,11 @@ var ChatHistory = class {
   }
 };
 
+// packages/dashboard/tool-connection-result.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/brand/assets.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var brandMonogram = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 183 518 358" role="img" aria-label="YottaMod"><defs><linearGradient id="ym-base" x1="200" y1="340" x2="680" y2="370" gradientUnits="userSpaceOnUse"><stop stop-color="#a500f9"/><stop offset=".42" stop-color="#3626ef"/><stop offset=".67" stop-color="#008be8"/><stop offset="1" stop-color="#00d8bf"/></linearGradient><linearGradient id="ym-ribbon" x1="269" y1="480" x2="493" y2="211" gradientUnits="userSpaceOnUse"><stop stop-color="#9421fc"/><stop offset=".48" stop-color="#4842f9"/><stop offset="1" stop-color="#00b9e8"/></linearGradient><linearGradient id="ym-bars" x1="532" y1="406" x2="532" y2="528" gradientUnits="userSpaceOnUse"><stop stop-color="#00c3df"/><stop offset="1" stop-color="#087de9"/></linearGradient><clipPath id="ym-outline"><path fill-rule="evenodd" d="M230 290C219.3 279.3,203.8 267.6,194 253C191.3 248.9,186.3 242.5,186 238C183.9 204.3,209.5 183.8,243 195C253.7 198.6,258.6 206.6,264 212C277.1 225.1,289.4 237.4,302 250C309.7 257.7,319.6 263.3,323 270C325.5 274.9,342.2 295,350 295C352 295,354.7 290.3,356 289C361.7 283.3,373.7 274.7,378 266C380.7 260.7,389.7 255.3,394 251C406.8 238.2,423.6 220.4,436 208C442.7 201.3,447.7 194.4,455 192C462.8 189.4,473.8 188.9,483 192C500.5 197.8,507.6 219.3,502 236C499.1 244.8,493 249,488 254C477.5 264.5,467.5 275.5,457 286C451.6 291.4,437 301.3,437 306C437 313.2,457.9 330.9,464 334C469 336.5,473.4 346.2,479 349C481.7 350.3,491.7 350.1,493 350C502.2 349.2,514.6 332.4,520 327C534.1 312.9,552.1 294.9,567 280C574 273,582.7 263.4,590 261C631.8 247.1,682.3 275,689 315C695.4 353.5,691 398.1,691 437C691 464.3,701.4 508,678 528C665 539.1,632.5 535.5,626 516C610.4 469.3,623.2 380.4,623 344C623 338.1,613.9 326.6,607 326C593.4 324.8,590.5 330.3,581 335C574.1 338.4,568.9 348.1,561 356C549.2 367.8,531.1 382.9,519 395C509.3 404.7,499.3 417.9,484 419C455.5 421,449.9 406.7,431 391C422.2 383.7,415 376,407 368C400.6 361.6,392 350,385 357C363.4 378.6,338.7 400.8,335 430C332.1 453,334.4 476.2,334 503C333.7 524.2,305.3 536.9,285 534C281.6 533.5,275.4 529.7,272 528C262.6 523.3,258.1 508.4,256 497C250.5 466.6,252.9 416.2,265 392C270.5 381.1,277.2 371.1,285 362C290 356.2,292.5 359.4,291 352C290.3 348.7,278.8 340.8,276 338C260 322,246.6 306.6,230 290Z M546 476C546 457.7,545.7 439.3,546 421C546.4 400.7,579.9 398.9,588 415C588.8 416.5,588.4 418.4,589 420C592.3 428.1,591.1 499.5,591 505C590.6 522.9,562.9 533.1,550 517C543.7 509.1,546 487.8,546 476Z M446 486C466.1 512.8,422.5 542.1,409 515C403.7 504.3,403.5 497,409 486C415.3 473.4,438.9 476.5,446 486Z M494 525C482.6 524.3,478.4 515.7,476 506C469 478.1,471.2 452.9,492 446C505.2 441.6,513.8 449.4,518 460C527.5 483.8,526 527,494 525Z"/></clipPath></defs><g clip-path="url(#ym-outline)"><path fill-rule="evenodd" fill="url(#ym-base)" d="M230 290C219.3 279.3,203.8 267.6,194 253C191.3 248.9,186.3 242.5,186 238C183.9 204.3,209.5 183.8,243 195C253.7 198.6,258.6 206.6,264 212C277.1 225.1,289.4 237.4,302 250C309.7 257.7,319.6 263.3,323 270C325.5 274.9,342.2 295,350 295C352 295,354.7 290.3,356 289C361.7 283.3,373.7 274.7,378 266C380.7 260.7,389.7 255.3,394 251C406.8 238.2,423.6 220.4,436 208C442.7 201.3,447.7 194.4,455 192C462.8 189.4,473.8 188.9,483 192C500.5 197.8,507.6 219.3,502 236C499.1 244.8,493 249,488 254C477.5 264.5,467.5 275.5,457 286C451.6 291.4,437 301.3,437 306C437 313.2,457.9 330.9,464 334C469 336.5,473.4 346.2,479 349C481.7 350.3,491.7 350.1,493 350C502.2 349.2,514.6 332.4,520 327C534.1 312.9,552.1 294.9,567 280C574 273,582.7 263.4,590 261C631.8 247.1,682.3 275,689 315C695.4 353.5,691 398.1,691 437C691 464.3,701.4 508,678 528C665 539.1,632.5 535.5,626 516C610.4 469.3,623.2 380.4,623 344C623 338.1,613.9 326.6,607 326C593.4 324.8,590.5 330.3,581 335C574.1 338.4,568.9 348.1,561 356C549.2 367.8,531.1 382.9,519 395C509.3 404.7,499.3 417.9,484 419C455.5 421,449.9 406.7,431 391C422.2 383.7,415 376,407 368C400.6 361.6,392 350,385 357C363.4 378.6,338.7 400.8,335 430C332.1 453,334.4 476.2,334 503C333.7 524.2,305.3 536.9,285 534C281.6 533.5,275.4 529.7,272 528C262.6 523.3,258.1 508.4,256 497C250.5 466.6,252.9 416.2,265 392C270.5 381.1,277.2 371.1,285 362C290 356.2,292.5 359.4,291 352C290.3 348.7,278.8 340.8,276 338C260 322,246.6 306.6,230 290Z M546 476C546 457.7,545.7 439.3,546 421C546.4 400.7,579.9 398.9,588 415C588.8 416.5,588.4 418.4,589 420C592.3 428.1,591.1 499.5,591 505C590.6 522.9,562.9 533.1,550 517C543.7 509.1,546 487.8,546 476Z M446 486C466.1 512.8,422.5 542.1,409 515C403.7 504.3,403.5 497,409 486C415.3 473.4,438.9 476.5,446 486Z M494 525C482.6 524.3,478.4 515.7,476 506C469 478.1,471.2 452.9,492 446C505.2 441.6,513.8 449.4,518 460C527.5 483.8,526 527,494 525Z"/><path fill="url(#ym-ribbon)" d="M250 507V435Q250 398 278 371L445 197Q467 176 491 193Q518 214 503 246L354 395Q339 410 339 446V503Q338 541 295 541Q255 541 250 507Z"/><path fill="url(#ym-bars)" d="M470 442H524V531H470Z M541 401H595V531H541Z"/></g></svg>';
 var brandOutline = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="170 173 538 378" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="round" d="M230 290C219.3 279.3,203.8 267.6,194 253C191.3 248.9,186.3 242.5,186 238C183.9 204.3,209.5 183.8,243 195C253.7 198.6,258.6 206.6,264 212C277.1 225.1,289.4 237.4,302 250C309.7 257.7,319.6 263.3,323 270C325.5 274.9,342.2 295,350 295C352 295,354.7 290.3,356 289C361.7 283.3,373.7 274.7,378 266C380.7 260.7,389.7 255.3,394 251C406.8 238.2,423.6 220.4,436 208C442.7 201.3,447.7 194.4,455 192C462.8 189.4,473.8 188.9,483 192C500.5 197.8,507.6 219.3,502 236C499.1 244.8,493 249,488 254C477.5 264.5,467.5 275.5,457 286C451.6 291.4,437 301.3,437 306C437 313.2,457.9 330.9,464 334C469 336.5,473.4 346.2,479 349C481.7 350.3,491.7 350.1,493 350C502.2 349.2,514.6 332.4,520 327C534.1 312.9,552.1 294.9,567 280C574 273,582.7 263.4,590 261C631.8 247.1,682.3 275,689 315C695.4 353.5,691 398.1,691 437C691 464.3,701.4 508,678 528C665 539.1,632.5 535.5,626 516C610.4 469.3,623.2 380.4,623 344C623 338.1,613.9 326.6,607 326C593.4 324.8,590.5 330.3,581 335C574.1 338.4,568.9 348.1,561 356C549.2 367.8,531.1 382.9,519 395C509.3 404.7,499.3 417.9,484 419C455.5 421,449.9 406.7,431 391C422.2 383.7,415 376,407 368C400.6 361.6,392 350,385 357C363.4 378.6,338.7 400.8,335 430C332.1 453,334.4 476.2,334 503C333.7 524.2,305.3 536.9,285 534C281.6 533.5,275.4 529.7,272 528C262.6 523.3,258.1 508.4,256 497C250.5 466.6,252.9 416.2,265 392C270.5 381.1,277.2 371.1,285 362C290 356.2,292.5 359.4,291 352C290.3 348.7,278.8 340.8,276 338C260 322,246.6 306.6,230 290Z M546 476C546 457.7,545.7 439.3,546 421C546.4 400.7,579.9 398.9,588 415C588.8 416.5,588.4 418.4,589 420C592.3 428.1,591.1 499.5,591 505C590.6 522.9,562.9 533.1,550 517C543.7 509.1,546 487.8,546 476Z M446 486C466.1 512.8,422.5 542.1,409 515C403.7 504.3,403.5 497,409 486C415.3 473.4,438.9 476.5,446 486Z M494 525C482.6 524.3,478.4 515.7,476 506C469 478.1,471.2 452.9,492 446C505.2 441.6,513.8 449.4,518 460C527.5 483.8,526 527,494 525Z"/></svg>';
 var brandFavicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="174 103 530 530" width="64" height="64" role="img" aria-label="YottaMod"><defs><linearGradient id="ym-base" x1="200" y1="340" x2="680" y2="370" gradientUnits="userSpaceOnUse"><stop stop-color="#a500f9"/><stop offset=".42" stop-color="#3626ef"/><stop offset=".67" stop-color="#008be8"/><stop offset="1" stop-color="#00d8bf"/></linearGradient><linearGradient id="ym-ribbon" x1="269" y1="480" x2="493" y2="211" gradientUnits="userSpaceOnUse"><stop stop-color="#9421fc"/><stop offset=".48" stop-color="#4842f9"/><stop offset="1" stop-color="#00b9e8"/></linearGradient><linearGradient id="ym-bars" x1="532" y1="406" x2="532" y2="528" gradientUnits="userSpaceOnUse"><stop stop-color="#00c3df"/><stop offset="1" stop-color="#087de9"/></linearGradient><clipPath id="ym-outline"><path fill-rule="evenodd" d="M230 290C219.3 279.3,203.8 267.6,194 253C191.3 248.9,186.3 242.5,186 238C183.9 204.3,209.5 183.8,243 195C253.7 198.6,258.6 206.6,264 212C277.1 225.1,289.4 237.4,302 250C309.7 257.7,319.6 263.3,323 270C325.5 274.9,342.2 295,350 295C352 295,354.7 290.3,356 289C361.7 283.3,373.7 274.7,378 266C380.7 260.7,389.7 255.3,394 251C406.8 238.2,423.6 220.4,436 208C442.7 201.3,447.7 194.4,455 192C462.8 189.4,473.8 188.9,483 192C500.5 197.8,507.6 219.3,502 236C499.1 244.8,493 249,488 254C477.5 264.5,467.5 275.5,457 286C451.6 291.4,437 301.3,437 306C437 313.2,457.9 330.9,464 334C469 336.5,473.4 346.2,479 349C481.7 350.3,491.7 350.1,493 350C502.2 349.2,514.6 332.4,520 327C534.1 312.9,552.1 294.9,567 280C574 273,582.7 263.4,590 261C631.8 247.1,682.3 275,689 315C695.4 353.5,691 398.1,691 437C691 464.3,701.4 508,678 528C665 539.1,632.5 535.5,626 516C610.4 469.3,623.2 380.4,623 344C623 338.1,613.9 326.6,607 326C593.4 324.8,590.5 330.3,581 335C574.1 338.4,568.9 348.1,561 356C549.2 367.8,531.1 382.9,519 395C509.3 404.7,499.3 417.9,484 419C455.5 421,449.9 406.7,431 391C422.2 383.7,415 376,407 368C400.6 361.6,392 350,385 357C363.4 378.6,338.7 400.8,335 430C332.1 453,334.4 476.2,334 503C333.7 524.2,305.3 536.9,285 534C281.6 533.5,275.4 529.7,272 528C262.6 523.3,258.1 508.4,256 497C250.5 466.6,252.9 416.2,265 392C270.5 381.1,277.2 371.1,285 362C290 356.2,292.5 359.4,291 352C290.3 348.7,278.8 340.8,276 338C260 322,246.6 306.6,230 290Z M546 476C546 457.7,545.7 439.3,546 421C546.4 400.7,579.9 398.9,588 415C588.8 416.5,588.4 418.4,589 420C592.3 428.1,591.1 499.5,591 505C590.6 522.9,562.9 533.1,550 517C543.7 509.1,546 487.8,546 476Z M446 486C466.1 512.8,422.5 542.1,409 515C403.7 504.3,403.5 497,409 486C415.3 473.4,438.9 476.5,446 486Z M494 525C482.6 524.3,478.4 515.7,476 506C469 478.1,471.2 452.9,492 446C505.2 441.6,513.8 449.4,518 460C527.5 483.8,526 527,494 525Z"/></clipPath></defs><g clip-path="url(#ym-outline)"><path fill-rule="evenodd" fill="url(#ym-base)" d="M230 290C219.3 279.3,203.8 267.6,194 253C191.3 248.9,186.3 242.5,186 238C183.9 204.3,209.5 183.8,243 195C253.7 198.6,258.6 206.6,264 212C277.1 225.1,289.4 237.4,302 250C309.7 257.7,319.6 263.3,323 270C325.5 274.9,342.2 295,350 295C352 295,354.7 290.3,356 289C361.7 283.3,373.7 274.7,378 266C380.7 260.7,389.7 255.3,394 251C406.8 238.2,423.6 220.4,436 208C442.7 201.3,447.7 194.4,455 192C462.8 189.4,473.8 188.9,483 192C500.5 197.8,507.6 219.3,502 236C499.1 244.8,493 249,488 254C477.5 264.5,467.5 275.5,457 286C451.6 291.4,437 301.3,437 306C437 313.2,457.9 330.9,464 334C469 336.5,473.4 346.2,479 349C481.7 350.3,491.7 350.1,493 350C502.2 349.2,514.6 332.4,520 327C534.1 312.9,552.1 294.9,567 280C574 273,582.7 263.4,590 261C631.8 247.1,682.3 275,689 315C695.4 353.5,691 398.1,691 437C691 464.3,701.4 508,678 528C665 539.1,632.5 535.5,626 516C610.4 469.3,623.2 380.4,623 344C623 338.1,613.9 326.6,607 326C593.4 324.8,590.5 330.3,581 335C574.1 338.4,568.9 348.1,561 356C549.2 367.8,531.1 382.9,519 395C509.3 404.7,499.3 417.9,484 419C455.5 421,449.9 406.7,431 391C422.2 383.7,415 376,407 368C400.6 361.6,392 350,385 357C363.4 378.6,338.7 400.8,335 430C332.1 453,334.4 476.2,334 503C333.7 524.2,305.3 536.9,285 534C281.6 533.5,275.4 529.7,272 528C262.6 523.3,258.1 508.4,256 497C250.5 466.6,252.9 416.2,265 392C270.5 381.1,277.2 371.1,285 362C290 356.2,292.5 359.4,291 352C290.3 348.7,278.8 340.8,276 338C260 322,246.6 306.6,230 290Z M546 476C546 457.7,545.7 439.3,546 421C546.4 400.7,579.9 398.9,588 415C588.8 416.5,588.4 418.4,589 420C592.3 428.1,591.1 499.5,591 505C590.6 522.9,562.9 533.1,550 517C543.7 509.1,546 487.8,546 476Z M446 486C466.1 512.8,422.5 542.1,409 515C403.7 504.3,403.5 497,409 486C415.3 473.4,438.9 476.5,446 486Z M494 525C482.6 524.3,478.4 515.7,476 506C469 478.1,471.2 452.9,492 446C505.2 441.6,513.8 449.4,518 460C527.5 483.8,526 527,494 525Z"/><path fill="url(#ym-ribbon)" d="M250 507V435Q250 398 278 371L445 197Q467 176 491 193Q518 214 503 246L354 395Q339 410 339 446V503Q338 541 295 541Q255 541 250 507Z"/><path fill="url(#ym-bars)" d="M470 442H524V531H470Z M541 401H595V531H541Z"/></g></svg>';
@@ -79518,6 +80089,7 @@ function connectionResultHtml(result2, nonce, name2 = "Notion") {
 }
 
 // packages/chat/hosted-plugins.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var clientBranding = {
   client_name: "YottaMod",
   logo_uri: "https://yottamod.com/assets/app-icon.png",
@@ -79740,12 +80312,14 @@ function slackManifest() {
 init_allowance_history();
 
 // packages/chat/agent-registry.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_copilot();
 init_grok();
 init_goose();
 init_qwen();
 
 // packages/chat/antigravity.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_agent();
 init_attachments();
@@ -79944,6 +80518,7 @@ init_claude2();
 init_codex2();
 
 // packages/chat/cursor.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_replace_directory();
 init_accounts();
 init_attachments();
@@ -80131,6 +80706,7 @@ var CursorChatAgent = class {
 };
 
 // packages/chat/muse.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_replace_directory();
 init_zod();
 init_agent();
@@ -80330,6 +80906,7 @@ var MuseChatAgent = class _MuseChatAgent {
 };
 
 // packages/chat/opencode.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_routing();
 init_attachments();
@@ -80582,6 +81159,7 @@ var chatAgentClasses = {
 };
 
 // packages/catalog/provider-versions.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_providers();
 import { execFile as execFile15 } from "node:child_process";
 import { readFileSync as readFileSync14, realpathSync as realpathSync8 } from "node:fs";
@@ -80590,6 +81168,7 @@ import { homedir as homedir23, tmpdir as tmpdir10 } from "node:os";
 import { promisify as promisify15 } from "node:util";
 
 // packages/catalog/provider-releases.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_providers();
 function latestRelease(release3, body) {
   try {
@@ -80734,6 +81313,7 @@ async function updateProvider(id2, executable) {
 init_claude_trust();
 
 // packages/chat/claude-chrome.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { existsSync as existsSync14, readdirSync as readdirSync7 } from "node:fs";
 import { homedir as homedir24 } from "node:os";
 import { join as join34 } from "node:path";
@@ -80770,6 +81350,7 @@ init_qwen();
 init_cli_install();
 
 // packages/chat/account-usage.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var AccountUsageCache = class {
   constructor(agents2, now = Date.now) {
     this.agents = agents2;
@@ -80826,6 +81407,7 @@ init_codex2();
 init_accounts();
 
 // packages/dashboard/account-spend.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 var costsPage = external_exports.object({
   data: external_exports.array(external_exports.object({
@@ -80932,6 +81514,7 @@ async function anthropicAccountSpend(credential4, request = fetch, now = /* @__P
 }
 
 // packages/dashboard/copilot-billing.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { spawn as spawn12 } from "node:child_process";
 import { existsSync as existsSync15 } from "node:fs";
@@ -81045,7 +81628,14 @@ async function copilotMonthlyUsage(login, token2, request = fetch, now = /* @__P
   };
 }
 
+// packages/dashboard/spend-summary.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// packages/core/efficiency.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/core/spend-pattern.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var sources = ["reported", "agent", "list"];
 var empty = () => ({ reported: null, agent: null, list: null });
 var median = (values) => {
@@ -81100,10 +81690,12 @@ function spendPattern(timeZone) {
 }
 
 // packages/core/dashboard.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_events();
 
 // packages/core/calendar.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function calendarWindows(now, timeZone, count2 = 7) {
   const formatter = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
   const key6 = (time3) => {
@@ -81138,6 +81730,7 @@ init_intelligence();
 init_spending();
 
 // packages/core/cache-drop.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var day2 = 864e5;
 function cacheDrop(store, projectIds, now = Date.now()) {
   const totals = /* @__PURE__ */ new Map();
@@ -81163,6 +81756,7 @@ function cacheDrop(store, projectIds, now = Date.now()) {
 }
 
 // packages/core/time.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_intelligence();
 function timeBreakdown(editor, agents2, projectNames) {
   const editorIntervals = editor.map((e) => e.interval), agentIntervals = agents2.flatMap((a) => a.intervals);
@@ -81199,6 +81793,7 @@ function timeBreakdown(editor, agents2, projectNames) {
 }
 
 // packages/core/tasks.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_events();
 import { randomUUID as randomUUID16 } from "node:crypto";
@@ -81304,6 +81899,7 @@ var TaskLedger = class {
 };
 
 // packages/core/expenses.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_coordination();
 init_events();
@@ -81569,6 +82165,7 @@ var DashboardQueries = class {
 init_spending();
 
 // packages/core/model-fit.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_billing();
 init_pricing_catalog();
 init_pricing_estimate();
@@ -81859,6 +82456,7 @@ function summarizeAgentSpend(dashboard, recordedSince) {
 }
 
 // packages/core/resumed-costs.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_coordination();
 init_pricing_catalog();
 init_pricing_estimate();
@@ -81910,6 +82508,7 @@ function repairResumedCosts(store) {
 }
 
 // packages/core/authorship.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_paths();
 init_providers();
 import { execFile as execFile16 } from "node:child_process";
@@ -82239,6 +82838,7 @@ async function codeAuthorship(store, projectIds, options) {
 }
 
 // packages/core/impact-profile.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { randomUUID as randomUUID18 } from "node:crypto";
 var key5 = "impact_report";
@@ -82297,10 +82897,12 @@ function privacyFlags(text9) {
 }
 
 // packages/core/report.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_providers();
 
 // packages/ui/usage-attribution.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var tokenSourceLabels = {
   codex: "Codex \xB7 OpenAI",
   claude_code: "Claude Code \xB7 Anthropic",
@@ -82321,6 +82923,7 @@ function tokenSourceLabel(provider4) {
 }
 
 // packages/ui/languages.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var languageNames = {
   typescript: "TypeScript",
   typescriptreact: "TypeScript React",
@@ -82771,9 +83374,11 @@ function reportFileName(r, extension) {
 }
 
 // packages/dashboard/report-pdf.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var import_pdf_lib = __toESM(require_cjs(), 1);
 
 // packages/brand/report-mark.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var reportMarkPng = Buffer.from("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", "base64");
 
 // packages/dashboard/report-pdf.ts
@@ -83261,9 +83866,11 @@ async function reportPdf(r) {
 init_attachments();
 
 // packages/chat/service.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_model_observations();
 
 // packages/chat/workload.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function routingWorkload(store, project, accounts, now = Date.now(), category) {
   const bindings = store.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='chat_account_bindings'").get();
   if (accounts.length && !bindings) return;
@@ -83302,11 +83909,16 @@ function outcomeCaution(samples) {
 }
 
 // packages/chat/github-review.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile as execFile17 } from "node:child_process";
 import { randomUUID as randomUUID19 } from "node:crypto";
 import { promisify as promisify16 } from "node:util";
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/mcp.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/completable.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema2) {
   return !!schema2 && typeof schema2 === "object" && COMPLETABLE_SYMBOL in schema2;
@@ -83320,7 +83932,11 @@ var McpZodTypeKind;
   McpZodTypeKind2["Completable"] = "McpCompletable";
 })(McpZodTypeKind || (McpZodTypeKind = {}));
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/uriTemplate.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/@modelcontextprotocol/sdk/dist/esm/shared/toolNameValidation.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var TOOL_NAME_REGEX = /^[A-Za-z0-9._-]{1,128}$/;
 function validateToolName(name2) {
   const warnings = [];
@@ -83379,6 +83995,7 @@ function validateAndWarnToolName(name2) {
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/mcp-server.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var ExperimentalMcpServerTasks = class {
   constructor(_mcpServer) {
     this._mcpServer = _mcpServer;
@@ -84235,7 +84852,14 @@ var EMPTY_COMPLETION_RESULT = {
   }
 };
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/streamableHttp.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
+// node_modules/@hono/node-server/dist/index.mjs
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/@hono/node-server/dist/constants-BLSFu_RU.mjs
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var X_ALREADY_SENT = "x-hono-already-sent";
 
 // node_modules/@hono/node-server/dist/index.mjs
@@ -84244,6 +84868,7 @@ import { Http2ServerRequest, constants as constants9 } from "node:http2";
 import { Readable as Readable3 } from "node:stream";
 
 // node_modules/hono/dist/helper/websocket/index.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var defineWebSocketHelper = (handler) => {
   return ((...args) => {
     if (typeof args[0] === "function") {
@@ -85468,7 +86093,11 @@ var upgradeWebSocket = defineWebSocketHelper(async (c, events, options) => {
   return new Response();
 });
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/webStandardStreamableHttp.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/requestBody.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 var MAX_BATCH_SIZE = 100;
 function requestBodyTooLargeMessage(maxBytes) {
@@ -85513,6 +86142,7 @@ async function readRequestBody(request, maxBytes = DEFAULT_MAX_REQUEST_BODY_SIZE
 }
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/sseKeepAlive.js
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
 var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 function armSseKeepAlive(intervalMs, onTick) {
@@ -86662,12 +87292,14 @@ var GitHubReviewTools = class {
 init_providers();
 
 // packages/chat/notion.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile as execFile19 } from "node:child_process";
 import { randomUUID as randomUUID21 } from "node:crypto";
 import { promisify as promisify18 } from "node:util";
 init_accounts();
 
 // packages/chat/hosted-mcp.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { execFile as execFile18 } from "node:child_process";
 import { randomUUID as randomUUID20 } from "node:crypto";
@@ -87445,6 +88077,7 @@ var NotionConnection = class {
 };
 
 // packages/chat/notion-tools.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { randomUUID as randomUUID22 } from "node:crypto";
 init_zod();
 var readNames = ["notion-search", "notion-fetch"];
@@ -87527,12 +88160,14 @@ var NotionTools = class _NotionTools {
 };
 
 // packages/chat/admin.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile as execFile20 } from "node:child_process";
 import { createHash as createHash12, randomBytes as randomBytes3 } from "node:crypto";
 import { promisify as promisify19 } from "node:util";
 init_zod();
 
 // packages/remote/protocol.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var remoteVersion = 1;
 var remoteSite = "https://yottamod.com";
 var remoteApi = "https://api.yottamod.com";
@@ -87948,6 +88583,7 @@ async function adminClient(admin) {
 }
 
 // packages/chat/plugin-commands.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function commandLabel(tool3, plugin) {
   const bare = tool3.replace(new RegExp("^" + plugin + "[_-]", "i"), "");
   const words2 = bare.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim().toLowerCase();
@@ -88000,6 +88636,7 @@ function commandGuidance(prompt, attached) {
 var steeredPrompt = (prompt) => /^\/[a-z][a-z0-9-]*:/.test(prompt) ? "Use this connected plugin command: " + prompt : prompt;
 
 // packages/chat/discord.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile as execFile21 } from "node:child_process";
 import { promisify as promisify20 } from "node:util";
 init_accounts();
@@ -88220,6 +88857,7 @@ async function discordClient(token2, fetcher = fetch) {
 }
 
 // packages/chat/hosted-accounts.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { randomUUID as randomUUID23 } from "node:crypto";
 var accountsKey = "hosted_plugin_accounts_v1";
@@ -88294,6 +88932,7 @@ function accountName(label4, fallback2) {
 }
 
 // packages/chat/hosted-run.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 async function openHostedPlugin(primary, extras) {
   const connections = [primary, ...extras];
   const accounts = (await Promise.all(connections.map(async (connection, index) => {
@@ -88330,6 +88969,7 @@ async function openHostedPlugin(primary, extras) {
 }
 
 // packages/chat/browser-tools.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { randomUUID as randomUUID24 } from "node:crypto";
 init_zod();
 var address = external_exports.string().max(2048).url().refine((url2) => /^https?:\/\//i.test(url2));
@@ -88394,12 +89034,14 @@ import { basename as basename7 } from "node:path";
 import { createHash as createHash13, randomUUID as randomUUID25 } from "node:crypto";
 
 // packages/chat/response-files.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_attachments();
 init_documents();
 import { constants as constants10, closeSync as closeSync4, fstatSync, openSync as openSync4, readSync, realpathSync as realpathSync9, statSync as statSync7 } from "node:fs";
 import { basename as basename5, extname as extname2, isAbsolute as isAbsolute11, relative as relative3, resolve as resolve3, sep as sep4 } from "node:path";
 
 // packages/chat/text-pdf.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var import_pdf_lib2 = __toESM(require_cjs(), 1);
 async function pdfDocument(text9) {
   if (text9.length > 12e4) throw Error("This PDF draft exceeds the document limit.");
@@ -88562,6 +89204,7 @@ async function responseFileBytes(file3) {
 }
 
 // packages/chat/native-commands.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { readdir as readdir4, readFile as readFile6, stat as stat5 } from "node:fs/promises";
 import { homedir as homedir25 } from "node:os";
 import { basename as basename6, dirname as dirname9, join as join36 } from "node:path";
@@ -90516,9 +91159,11 @@ init_agent();
 init_pricing_catalog();
 
 // packages/catalog/sync.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_pricing_catalog();
 
 // packages/catalog/sources.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_contracts();
 var sourceUrls = Object.freeze({
@@ -91073,10 +91718,12 @@ async function synchronizeCatalog(store, {
 }
 
 // packages/licensing/service.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { createHash as createHash15, randomUUID as randomUUID26 } from "node:crypto";
 
 // packages/licensing/store.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_windows_store();
 init_storage_error();
 init_storage_error();
@@ -91138,6 +91785,7 @@ function platformLicenseStore() {
 }
 
 // packages/licensing/provider.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var UnconfiguredLicensingProvider = class {
   configured = false;
   unavailable() {
@@ -91155,6 +91803,7 @@ var UnconfiguredLicensingProvider = class {
 };
 
 // packages/licensing/protocol.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import {
   createHash as createHash14,
@@ -91312,7 +91961,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.29", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.30", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys3;
@@ -91459,11 +92108,16 @@ var licensing = new LicenseService(
   previewTrialUntil(typeof __YOTTAMOD_PREVIEW_TRIAL_UNTIL__ === "undefined" ? null : __YOTTAMOD_PREVIEW_TRIAL_UNTIL__)
 );
 
+// packages/licensing/runtime.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/licensing/client.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { createHash as createHash17, randomBytes as randomBytes4 } from "node:crypto";
 
 // packages/licensing/legacy-preview.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { createHash as createHash16, createPublicKey as createPublicKey3, verify as verify3 } from "node:crypto";
 var previousStateSchema = external_exports.object({
@@ -91965,9 +92619,10 @@ var YottaModLicenseService = class {
 };
 
 // packages/licensing/runtime.ts
-var config2 = typeof __YOTTAMOD_LICENSE_CONFIG__ === "undefined" ? null : __YOTTAMOD_LICENSE_CONFIG__;
+var config2 = typeof define_YOTTAMOD_LICENSE_CONFIG_default === "undefined" ? null : define_YOTTAMOD_LICENSE_CONFIG_default;
 var fallback = typeof __YOTTAMOD_LICENSE_FALLBACK__ === "undefined" ? null : __YOTTAMOD_LICENSE_FALLBACK__;
-var customerApp = config2?.environment === "production";
+var browserBuild = true;
+var customerApp = config2?.environment === "production" && !browserBuild;
 function licensedConfig(built, saved3, store) {
   if (built || !saved3) return built;
   try {
@@ -91980,10 +92635,182 @@ function licensedConfig(built, saved3, store) {
 var chosen = licensedConfig(config2, fallback, platformLicenseStore());
 var licensing2 = chosen ? new YottaModLicenseService(platformLicenseStore(), chosen) : licensing;
 
+// packages/licensing/diagnosis.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+function diagnoseLicense(status, actionCode) {
+  const online = !!status.recoveryUrl;
+  const attention = (problem, title, detail2, fix) => ({ problem, tone: "attention", title, detail: detail2, ...fix ? { fix } : {} });
+  switch (actionCode) {
+    case void 0:
+      break;
+    case "device_limit_reached":
+      return attention(
+        actionCode,
+        "All three computers are in use",
+        "Your license covers three computers. Release one you no longer use from your account, then activate this one.",
+        { kind: "account", label: "Free up a computer" }
+      );
+    case "link_expired":
+    case "link_used":
+    case "link_invalid":
+      return attention(
+        actionCode,
+        "That activation link can\u2019t be used",
+        "Links work once and expire after 15 minutes. Sign in to your account to get a fresh one.",
+        { kind: "account", label: "Get a new link" }
+      );
+    case "activation_required":
+      return attention(
+        actionCode,
+        "This Mac isn\u2019t activated anymore",
+        "It was released from your account. Sign in to your account and choose Activate this computer.",
+        { kind: "account", label: "Activate this Mac" }
+      );
+    case "license_revoked":
+      return attention(
+        actionCode,
+        "This license was refunded or disputed",
+        "A refund or bank dispute ends the license on every computer. If that\u2019s a mistake, contact support and we\u2019ll sort it out.",
+        { kind: "support", label: "Contact support" }
+      );
+    case "subscription_expired":
+      return attention(
+        actionCode,
+        "Your paid year ended",
+        "Update your card in Billing on your account, then choose Re-check. If you canceled, subscribe again from the same page.",
+        { kind: "renew", label: "Renew" }
+      );
+    case "rate_limit_exceeded":
+      return attention(
+        actionCode,
+        "Too many checks in a row",
+        "Wait a minute, then try again. Nothing about your license changed."
+      );
+    case "email_link_required":
+    case "activation_link_unavailable":
+      return attention(
+        actionCode,
+        "Activation uses your email link",
+        "Open the activation link from your receipt on this Mac, or sign in to your account for a new one.",
+        { kind: "account", label: "Get an activation link" }
+      );
+    case "legacy_preview_offline":
+      break;
+    default:
+      if (status.status === "licensed" || status.status === "trial")
+        return attention(
+          "service_unavailable",
+          "Couldn\u2019t reach the license server",
+          "You can keep working: a verified license works offline through its paid date. Check your connection and try again.",
+          online ? { kind: "recheck", label: "Try again" } : void 0
+        );
+      if (online && !["unavailable", "clock_issue"].includes(status.status))
+        return attention(
+          "service_unavailable",
+          "Couldn\u2019t reach the license server",
+          status.status === "expired" && status.trialDaysRemaining !== 0 ? "Nothing changed. Check your connection and try again." : "Nothing changed. Check your connection, then open your activation link again. If it no longer works, your account has a new one.",
+          status.status === "expired" && status.trialDaysRemaining !== 0 ? { kind: "recheck", label: "Try again" } : { kind: "account", label: "Open your account" }
+        );
+  }
+  switch (status.status) {
+    case "licensed":
+      return {
+        problem: "none",
+        tone: "ok",
+        title: "Your license is working",
+        detail: status.message,
+        ...online ? { fix: { kind: "recheck", label: "Re-check" } } : {}
+      };
+    case "trial":
+      return {
+        problem: "none",
+        tone: "ok",
+        title: "Your trial is active",
+        detail: status.message,
+        ...status.purchaseUrl ? { fix: { kind: "buy", label: "Subscribe" } } : {}
+      };
+    case "not_started":
+      return {
+        problem: "not_started",
+        tone: "ok",
+        title: "Start your free trial",
+        detail: "14 days, no account or card. Already bought YottaMod? Open the activation link from your receipt.",
+        fix: { kind: "start-trial", label: "Start 14-day trial" }
+      };
+    case "unavailable":
+      if (status.storage === "updating")
+        return attention(
+          "license_helper",
+          "YottaMod is finishing an update",
+          "The license helper didn\u2019t answer, usually because the app was being replaced. Your license and data are unchanged.",
+          { kind: "retry", label: "Try again" }
+        );
+      if (status.storage === "windows")
+        return attention(
+          "unavailable_windows",
+          "YottaMod can\u2019t read its license",
+          "Windows couldn\u2019t open the encrypted license file for this account. Your data is unchanged.",
+          { kind: "retry", label: "Try again" }
+        );
+      if (status.storage === "refused")
+        return attention(
+          "unavailable",
+          "YottaMod can\u2019t read its license",
+          "macOS is blocking access to the Keychain item that holds it. Allow access and choose Always Allow if asked. Your data is unchanged.",
+          { kind: "keychain", label: "Allow Keychain access" }
+        );
+      return attention(
+        "unavailable_unknown",
+        "YottaMod can\u2019t read its license",
+        "The saved license couldn\u2019t be read. Your data is unchanged; contact support and we\u2019ll sort it out.",
+        { kind: "support", label: "Contact support" }
+      );
+    case "clock_issue":
+      return attention(
+        "clock_issue",
+        "Your Mac\u2019s clock looks wrong",
+        "Turn on \u201CSet time and date automatically\u201D, then come back and choose Re-check.",
+        { kind: "clock", label: "Open Date & Time" }
+      );
+    case "expired":
+      return status.trialDaysRemaining === 0 ? attention(
+        "expired",
+        "Your trial ended",
+        online ? "Subscribe to keep using the dashboard. Already paid? Sign in to your account for an activation link." : "Subscriptions aren\u2019t on sale yet. Export and privacy controls stay available.",
+        status.purchaseUrl || online ? { kind: "buy", label: "Subscribe" } : void 0
+      ) : attention(
+        "subscription_expired",
+        "Your paid year ended",
+        "Update your card in Billing on your account, then choose Re-check. If you canceled, subscribe again from the same page.",
+        { kind: "renew", label: "Renew" }
+      );
+    case "refunded":
+      return diagnoseLicense(status, "license_revoked");
+    case "released":
+      return diagnoseLicense(status, "activation_required");
+    case "upgrade_required":
+      return attention(
+        "upgrade_required",
+        "This version needs a newer license",
+        "Your license covers an earlier major version. You can keep using that version, or contact support about upgrading.",
+        { kind: "support", label: "Contact support" }
+      );
+    default:
+      return attention(
+        status.status,
+        "This license couldn\u2019t be verified",
+        "Your projects and history are safe. Contact support and include what this page says.",
+        { kind: "support", label: "Contact support" }
+      );
+  }
+}
+
 // packages/dashboard/crash-sender.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 
 // packages/native/crash-reports.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { mkdirSync as mkdirSync8, readFileSync as readFileSync16, readdirSync as readdirSync9, statSync as statSync9, unlinkSync as unlinkSync6, writeFileSync as writeFileSync7 } from "node:fs";
 import { homedir as homedir27, release as release2 } from "node:os";
@@ -92142,11 +92969,13 @@ async function sendCrashes(store, access3, options = {}, now = Date.now()) {
 }
 
 // packages/core/catalog-monitor.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_spending();
 import { createHash as createHash18 } from "node:crypto";
 
 // packages/core/catalog.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_spending();
 init_catalog_data();
@@ -92336,7 +93165,11 @@ async function checkPublicCatalog(store, projectId, request = fetch) {
   }));
 }
 
+// packages/native/status.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/core/alerts.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_pricing_catalog();
 init_billing();
 init_zod();
@@ -93222,9 +94055,11 @@ function nativeStatus(store, projectId, alerts = new AlertEngine(store)) {
 }
 
 // packages/dashboard/spend-pulse-server.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 
 // packages/core/spend-pulse.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_spending();
 init_providers();
 var parts2 = (time3, timeZone) => Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
@@ -93446,6 +94281,7 @@ function pulseSource(store, projectIds, accounts, ttlMs = 6e4) {
 }
 
 // packages/editor/installed.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { existsSync as existsSync18, readFileSync as readFileSync17, statSync as statSync10 } from "node:fs";
 import { homedir as homedir28 } from "node:os";
 import { join as join39 } from "node:path";
@@ -93472,6 +94308,7 @@ function editorExtensions(home = homedir28()) {
 }
 
 // packages/core/notifications.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { execFile as execFile22 } from "node:child_process";
 var run4 = (file3, args) => new Promise((resolve4, reject) => execFile22(file3, args, { timeout: 2e3, maxBuffer: 4096, windowsHide: true }, (error62) => error62 ? reject(new Error("Local notification unavailable")) : resolve4()));
 async function notifyMac(engine, projectId, platform = process.platform, runner = run4) {
@@ -93490,6 +94327,7 @@ async function notifyMac(engine, projectId, platform = process.platform, runner 
 }
 
 // packages/brand/model-art.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var openAIModelArtwork = Buffer.from("/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAABAKADAAQAAAABAAABAAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgBAAEAAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICAwICAwQDAwMEBgQEBAQGBwYGBgYGBwkHBwcHBwcJCQkJCQkJCQoKCgoKCgwMDAwMDg4ODg4ODg4ODv/bAEMBAgICAwMDBgMDBg4KCAoODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODv/dAAQAEP/aAAwDAQACEQMRAD8A/BKFI5GKyyeWArMpwTlsZA46ZPGe1LEvIYqWVTlsccemecVGqgj5uCDx9KuKpwBjjqa+tg7rYyUAC8ZXOG6VOqsqbCvIPBPb1xUkEAduOM9q6F7W7ub0i4LyzTclicklueT3rup0HKNzanSu7IwbayZ22qMsSK6ttEnjRmEbbIgC7EdM8c/U8CvXtE+EutjWG0+5hFtJBZvdyx3LLFlIo/MJXzSoyw+6ucnjHJrgNV1K8tFuLK1uHWG4AWaNWIV1U7lVgODggH619B/Y0sLQ9piI2vdfcdEqDpyaqKxwt0uVXZ0A6e46ms7yj949T0FbPkyS/LnC+9W4NJlunWKJck4Ge31rzY4WU3dI4KtRXsjnfKMmEjyR79c1MmmS55yCOvFepWXgxjJDajCu+N0jfdAPfIzx7+ldL4h8MWWkXU+nQTRXUdm+1pYCGWUjALI/BKnqOOnNe1h+G6s6Tr1NEvzOSrXUZKHU8RbTGjTzTwpBx74qs8YHCjHua729to765eGyR0TomcEg9txHH5Cs5tFuLd3iMSykjiTkgN1JB4H5iuGpgLv90tO5opNL3jj47CedZJVGVjXcx4GBkL/MjpUbQIirjr/EDzzW/Npk0e4qy4U9c4HPpnmqf2Zo2O9Q24cd8Z7/AFrjnhHFfCLnT2MUwEgHI+bPHfj1qArkbdvzZ4Oe3pWxNatCxWRSGJPTpip7k6Z/ZkMcEMi3qyOZpCwKMhC7AqYyCDuySxzkcDHPJPDvW5tBJ31OUAJNTKpNOSM54q0kXPNeOomE6liNIzV1YGIBWp47cthhW3Y2u8hWFZVKqirkQpub1MhLMsuQKPsrA13EOlNG/wAw+Vu9XJdCcJv2+4rheYQTtc7o5fJq9jiBYuYsgdKYtmSwxmvR7LSfNgkTHOOKz4tKcy7cVEcfHVdjSWXuyfc5a2015ZduOF5J+lTf2W8kjDoEGSa9FsdHbc6BeScH8OT/ACqza+Hp7qYWkKZknbt6dq5J5pBN3Z1QyuTSSR5dFppO6XHyiqMlmzZkwdoPFe63XhJghjA2W0B2NJ/efvj17157rdsFcxQJtjThR/U+5q8Lmka0rQMsTlkqUbzPOJoSKoumK6K4tz0xWc8B5PavdpzujxZRcXoZGw9ajIxWg8fbpVRlwa1sOE7n/9D8I5rKSK2t5meN1mBKhXVmUK2CHUHK5PIBxkcimpFnGM8+tNQFG5wRWjDEGTivtoU1KXuotpG3o1kZrhCBkAjIHJr6m0L4VofCKeJNShuUmnnWa2uUx5bLhh5aN/e3A784wAMA5rwrwpBFMsoQKsxKtExJyBnlfTHQkn0r6q1f4yaw/wAPo/h4t9KNHs41uo7eWNSxuZkXzHXjIXnA+btnjNfpPDOCwcaTqYtqzTt+O3np+O57uVuhTUqlVX009TxvxvK3kadJ9qZpbiE+a7tlj+8b5mOSTkjOWrxr7LPfSkJ8wGSWPHQZ6/hWxezS3lw00m5lPA9z2r0HQPB8t81tbWiieeVQ7KnOM8gfXA6VhWpyzPE/uo6aafh+J4WLxF25yZy1joE13YwiK2VFjJWSYbsyFiWAOSRkDgbQPfmu2Xw3NYSW1pY25e4aP5wBuIJXkkegBz7etfVei/DXQ5dL0KyQGS+aQpNEOVSSRvlJxyflGSB6da+hNA+FvgbQE8TalrwuY7iC2zaAxBi7EKduCSF+XJYNjqB3r7Kpw7SwkF7SaT0TfVei/D8WeZgqdXEvmhF/07HxV4P+F3jDxTYS2vhuwlezt90lxPs3sx+VWxjBI6cZ4GT6mrTfAXx1q01za2OnTX09s4gEkCsYtpB+beoKZ4xtyTmvsbSfi7p/hL4aT+HbG1Ok3F3eRy3N7CWEr26Pu2Eq23MhXJO0YGBWXr/7VGp6Xqtn4q8PT4+xyGdLaU7VWZgCGjQ5XAIBGB27CuSpDC1KPJeyXd7q3RJO2vldb6n1WDy3CUlKeJbb6Jfqz5eX4Nz6PLJo13p91Z3blbciWNQTLhWwCWGSFPpS6/8ABXT9BlhtopYr3UruJHW3gO4I5BJVup3g4yuCPer3jb9onWPF2strk8lw5hkNzHIcf8fLYGSBgDH4/wBK8nHxS8SWeqXHifTpHg1G7LPK56HeTvZD/AW5Bx2JxiiWc5Xh4qnGmppdV0720/4fex4+IyyNWpzc7iuxzXi34batpl3JbTQnzo1+dMfdPUKR9DXnl34Q1C3Rmu1MBZC64Bxx2PpXslh4yvr28sNSmjina3m8yaEtIPOIORkknB7HaBXX3/8Awl3j62lvLzTBezzXUcc11EApiMgIjUqowQwHBAHI9TXHDC5djG50+ZN7K1187HJPL8TflpJSXlufHNzatFl5v3mRgMOnA4//AFVgzrHnhdvHTOee/wCdfRfi/wCH76ZbgPct8gZlypEbfMfuEdc9Rxz7V4Zd6XKnmuYmwg+Y46ZOBn2zXzGd5PXwk/Zzj/X4mcIu2pykUeelakNmZMcYNU4oyDkV1eluu4JKm4e9fmdebiroyoQU5WZHb2UkRG5eK6zT9LEoDxdRzivQ/Dfhm21W2Mu5WjTG5SRkfTvXoGm/DjT7mULY36RT54imVlP4HGDXxOY8SUKblGbs15H2WA4frTSlFXTOV8PeF4tatfskzCCfpE78KT2BPv0roNO8IX8Mkul6jbMrxHByOVH976V7R4U+HeprI0F/BvhZcpPD+8Un/gPf2OCfrX3B8I/g7aeM7OS01eEpf6dCZrO6UZLRYwyEn7y+gPIPHevyLiTxBpZfzTUuaPZbrzX6rp+B+j5bwqqlJVKy5bbt9vP/ADPzMh+GmoWV0jrF5kEp/dunKk+mf6VWm+Hd1a6sIWiIG8ckdjyDX66P8O/h98OrGTUvH9/pmhaVKxYDVpkhZyv8UAzvbvwqGvm/xt8Y/wBjiwuylt4vnv3UbS1np9w6/wDfTrGDjOMivGyvxKx+NqP6vhpzjbdRbR2YvhnLKC5Z1kn+Hpc+NNK+H17I0aQoWM0pAbHYdT+tez+Avg3PNDfatPGUtYVIa4IxtXOGK5/ibote/wDhH4sfsi67ZW+kaV40j0y5ZSjSanaT2+dxJI8zayLkkZJYcCvtm98JeGrX4axXvgiSx12x2GaKbT5I7iJmjQlCzRlgWLdj0zXhcTcfZtSg4Sw84XaV5JrS+93prod2WZRlMKkLVFJva21/6+8/GL4maLBoSi1mTySo3LbD/lmG6bv9ojBPpXyfrHzTNgdTX3B8YPC+oLqt1PqJZ5pj5zuepZuWP55FfK914ZubiY7YztJ496/a+CswpvBxqVJ3bR8HxZgan1lwhGyPG5rRiC5X3rInt8DJGBXq+qaWlkNsmC5HQdFFefaghJIA4r9NwWLVVXWx+d4zC+y0Zx84AOBWe6mtue3OemKovCw7V7UGrHivRn//0fwqEJC+3UVt2TzJavDGMxSOu47R1XOBuIyOp6HmrllYvLLGxU7T97HoOTj8Kq2qGKQw5BTdnB9u46V+k0MPOnJPa+hrONo3PSfCtvI6P5CbGhAcOOox1xk9T/PpVTV53a+kWNmWKRvNABJzuwCSSc8Y4zXc+GPtOlR22u2B23VvG8qDYrBZBnaSrZBHAzn8q43U2N1N9odcPI2VxwuCTuH519LicPyUYQ67/IunUTp3NnS9NXVbuGEqI2JREP8ACABglv0r7F+FXg6/bUbbQbGxb7WozcyHkNE5+Tb6EAnIyQc+1eC+AdEfULqGC2CC7ikjkh38Kyg4xk9Tg5xX7Cfs5ad4Xji1DxV44LRhDFDMioBKDMgWERBdoCrzx0wM19VgqkcFReKafN5bvy9b2+Q8Dl31qbjJaI5f4QaT4U8E39zrOqaY12NEQSlJeI2dxtJds9VUEhR83PvXjfxl+KFvr2o38vhS3a3hvn3eVyAyR/MWI6nbjuT0969E+KviGfV9Z1NdAciylWOyRkRVkaO1XazMifKCxGCR1A96888OfCRNRvV1LWTJIbmTZbwYJOAMlmRcn1OPp0ryquNq1JOtJ2v9yX9eVz7iphadNLD4aPq/68z5LudP8QeKrmS6CyRqqb1UD75GOozxknP0qxefCTxOqx6vew/aLy7zLHAF3KFPQnHA5429q/VfTvh58PPD/hKVVtZRqxnVgLjbGjR4yPnUkjJySCcgY4NY9ho/he6vp7XxHqdrZ2sKkQQW3J3MMpvYncdx4yCAP0qcPiME9azbf69/Py/I4auS1ZK60PyE1DwDf2OPt0HkgnhOAFPo3rWDL4chkmja1UkDh/MAEZOOg254z3zX66698KfhPrXgSS5e8jtb9JD9ogkUl2fH30bLEoMYyWHpgV8RfEv4b6No1jE+m3lxcmHPlTwKfJiQkkq6n5hgnP4816EKFGrTc6aul30enqjwcTl06M/+AfN8fgiWHSbvXdMvIVXTSjTFpFjbL5wERiGbGOSBx36iuIl8WahZGG3nuJhAJlMrRsQHCng9cEgE4z61q6rFeafLLbRzq4B3fIc7vrnHHrXAa9/aTQrdXUn2iNzs8tm5QqAB8ucj5QMcY/KuLF4nkpqWGi4tb9Ucnt6SaT0Z9RfEb4v6f4+u7bTT9htrewsoYbeQRrbh44ogAH2ZDSNgHdklm69a+aPEF8HeWOaAI8fypwB9dwxyD15rzxryaOWIlyfLIK7hnGDwP8mtae/a/RmuneSdlyG64AHr19qxxvFVXHJqat2S29P8jOqlP3pu77nL20G5uOa7HTLEMwyB+P8AjXG2Turgjsa9R0G8gkAiuU5PRx1/Ed6/FMxnOEG4q5y5bCEpWZ3nhrTo96+U+1h1Rjwfoa+yPhZoPhm88r/hJ1t5IH5dCxWQL0wrr0Ppn8a+dPCnh/7YVlsx5gTBdO+PUeor7W8A+B9W1Cxs10G3EUUZUTPj5izZzvY9uwFfz14hZtCNFxdTl872t8/yP3Dg3Lpcym4X8u59i+EP2co7Oaz1/wAHXs80MirLHFLh/l64Ldx9RivCf2nv22fDXwbefwr8Dktm8TCMwanq21XhgfA3x2qfcZgRgyEFf7oPWvSP2lvj9cfAH4IW/gfS5TB4m8TWm1mBw1tZBfLJUjkGQghT1259RX86nifXLnUr+a4mkLs5JJJr4Dw34Kec1IZnmM3O21156a9dNb+dujN+Js9nhqcqcrWu1FLZrvJbPXZbaX6o2fH3xP8AFvj3WrnXvFGq3WpX1y5eWe5kaRzk+rE8eg6CvMZLuR2zuNQyuzH6moDkV/VeCy2jh6ap04pJH41jMwq1puc5XZoRX00bZViD617F8M/jt8SfhVq6ax4H1680ufpIsTkxyr3SWJspIp9GUivDMmnqxox2U4bFU3TrwTT6NXFhsxr0ZXpysftt8I/if4O/avt08N6nDb6H49EZIt48i21AKNzNBuJKSDkmIk56qcZAxfiV8LH8JSSWTxkSMpG1Rz14Ax29a/Jbwl4o1Xwxq9prGj3Ulnd2kyTQzwsVdHQ7lZWHIIIyDX72eFfifpXx++CcPxCjggHiXTgLHXjgDbMFyk6jssy/NgDhgwHSv594ryrFcM4unWwbbw0nbl/lb21/lf4dD9i4czelnFJ0cUl7S2/V/wBfn+H5feIvDVyk7RvGTIckIBz+NeY3ugbJGWQgv6DnH4Dj86+nfHc/2a4mtbRGCMf3kjfeY+/t6CvCNSvJ0QxwRBAepA5P1NfsHD+PxFWlFnwWe4KhTqNHmF7pUUGcAs3vXL3cGAdx2j0FdrqUzqD5rc/3Vrhb2QtnrX6Hg+aSu2fn+M5U7JH/0vxw8HzJc3scDT/ZzI2zczBUG75eSenXk+laOqaFb2Wr3NlbyJcLAzRrLG25GKnGVccEHsehFecW4kix5ZIz2B64rsbPXLpniE586VGVVVuQyjgKMDPc59c1+xYXG0pUY0q0dU9zq9pGdPke59GfD6G8t9IvrpLVp4oYWS4jeMOdgG5ihIIR9udrdM4rz++0YERumfKaTCkjpuOT09Pavb/gt8QPC0Vr4g03xdZCWS+s3i08Rvs8mXjbvB5dQBt2k9PzHW3Pw6t7mxurXS7hL1LaQF/s6HZGjKCJFYFhsycE9iMe9fo2MyylisJSnhZXVn2Wv33ODB875oyWz/Ar/BiGz1BIdIkRf7Sa5Q2tySoUF8Kd5K5xwu3nA54r9Gtdhu/CvhYJEJbTUZ4I5LyI8oxV8xSoMn/VkMCT/f471+Z/gz7R4b1qKF4yBHLhpVyCPTdkEYP9K/Tu/wDF+meM/BGhWF7eefcxwzWzTbCJIIx80au+TvBbIwRnB614uIrTeDULfC9fudmfaZNTjGa8ypongt7rTNPPyG8vLgu8gwTtdgTx6nr+B45r638E/DMxwDZbvbyo8iyzsPnbLEAADgcfpXnXwvjtZYra2neJGtYkKGTP7xVbgo3TK5PHXFfePhmO0t7JQ+Ax+bn37+/1r844jzidOfLT6Hs43EvB4fmUbtng+sfDbQILKQPZZZusj8tt7kE/xE+9fI/xG+H3haE3Wy3uEmG0mR0Ykhs8qwJyMjB54r9A/iJqGnw6c82RtV0QkHrvOK+M9a18LrGpeHfITUIh80MJbDEqwkCqxBz7fWscjxtar701deaubYGpKvh1Od0/+GPhf7bp3hXW7TUFkN1bQyM253ZiC2VG5TgdD1/xr1rSbe1+J19caXDLaWVnfJmKziQIwIG12klcMzheCclcAkjpXlfx+0CPQ7+6mtITaXATzXt3DKNr8tGP9rvggGvI/hP4vCX4uLe6k/tFVKQxoTvWXO0cfxDYT+Nfe4WU6FVRoK19d9DhnXhKXs8SrxOA+PvwVu/h5rN3YQzQXcUbDE8Mgk2E/NtLR5BBBBB6EdK+QpZl8qS2ux5quCVKHDK44545Ht+tfefxeu/EN7v8TSQSvbXNkbZkgUBBJDhWkYgDKSA7xgcfd4r4l1m3L3gvLCINFcoZGiAKhTkhgPoa6MZyRlGdJNNrVNfilrp83Y+VzfL1GbjHXszyfVVkdljkfiJCITjGRnOM/mRnvWVbSNGFJI+Y45PT6+1dNrkDowBycjgjqD3BFcfg5YBenJx6V8XjounW0PKp3taRftF56122lQOSpTmuPs1YkYr0XQ4ZGkXAP4V8DmM+WDMsuheSPcvh9qF7p95DJArHBGU69euOhH4V+237LX9ga5p8Ut9bqzXrJBIDxkpyd69nGRhhwRzX5B/DbRLi7kjaeH/R1OSzEL+RPev1y/Zx8PzWVlNLpc7SSLbyStGOUjKRsVJY9WPbFfyN4uVaNerSpJXlzR03ur7P/gn77w5QqQyqs3Ky5d9rPyPyJ/b7+JMPjr40a5d2Eu6ytJfsdqoOQsUH7tQPbAzX5x3cxkck969l+K97dXHibUBeEmUzuWLdScnNeIyn5ua/d+BcujhsspRXa/36n5txfilPGzhHRR0XotF+BXfmo6cTTa+9jsfGN6iUopKcBQ9gRPCxD8V+m/8AwTo16a6+Jd98N7hy1l4t02W3KHkefbqZ4Wx6/K6j/er8zIk3MMV96/sFy3tl+0Z4JuLJCzjUVBA/ulGDf+O5r888R8PTr5JiIVP5W/u1T9T67hKrUp46M6b1Psn44/DD/hF7+4iewuFj5Bm2e+QQOa+F/Flh9ljzAhVWyN/XOPX0+lftz8RviRoV9c3Hh/xbbRXltIWjSZ1DeTJ1APGQPxwfrX5hfFDS/D9pf3cUcJtfmJREJCEHoRkNkHtzX494X8WYmrGNDFQd90+jR+n8WZJzUfbu0X1Xb+v6ufCWpRSAsWORXF3ScnNe0eI7WwJby8o+TkZBFeWX9uiE7WBr+q8txKqU07H8/Zlh3CbR/9P8OrGUMu1yBg5GR19s119vpyT26TRnEin584G05+XBz/8AqrhYANq4OGDAjjt35/LiuvsJTaI91blZER8BZOGx1Bxnn361+p5bKMly1FoJz5bM7fw9HeafeCWRnEpJAKnDru/iU5+bIyMZr6D8Da1qkdx5UN0VaaNYR57EAKpyVBBwuckc9K+d7TXdPLRhslch2IUDZ6qo46c9Dg13ja/osuorcaVNNDB5MfnvOowX2jfwmerfd5+vt9jgcRToQtzaLz/E6owu1VpM+8tM8Gnxpo1/rFvHHbeTKiyuXUIN3q27cw3ZwcDmvS/Ct34k+G01neWsa3dgzj7Skq7isinjaDnchxkcZ7V8ceEfjDqPh+FtOhc/ZpkAdGIKsjDuGByCMHHSvs7wx+0j4EsfAkug32iRtPvRrWa5kJcADJwMhX5z2A6D0rrxOJoVbyg/e6v/AD6P+tD6nL5wlHXTy/rY+k/CvxIR1W8kt/tcNw3mqsUBRIvVQQN6kdM4PvXvWh/EifUFMVlYXQgU8NNK+1kGM7gQNo/XHpXwSfjr4Sn0XS38OwyW2rKyyXl1MVSEKT8wRFALDoN0hqr4r/aUtxpEnh3wxcyTeaRJc3sow/DHKxGPaQvRRnk496+RzHJaNX35L8tfxbPZhjYNWdj7G8d/EGC5uoo7q7UWtkxll5IEjEAjA6FR0FeG/Dd9W8e+LW1G1BkCswi/hXJIVcn6ED8K+d9Dj8TeOZI9PtYZIrX5Fml+9j+LaD9MZ9TX1bYaZceBfBmsHT9hh02yzJIoJkSdcFM7c4y5BGeSAe2a78JlkKFNci3/ABfT5L8SlX9o3GGy/I+d/wBqTxg2vzXNtrHlLrOlxCO6eJcLMyqvPHtk59q/P7wXfl/EbAt5AMg+ccMAW4A989utdL8SfiTf+JtUvdS1GQSNc7wSQQRgbVxz2A9e9eP+HboyXkk1zKY48ffXrx369c9K1hOE6tPkWi+Wi/I+VzPFJVWoH3J8R/ih5Xgm20mKOOe30yNgXOwRv9rYrI4GA4yyrxnK9cA8n4N1HX7a11eb7JgQTnB2j5RvXEijk5HJGRz3r1l5bzUNAudOnSF9sJnjEv3vlYZKnrkjA+p5r5g8RSNDfM8Z2AuGAHb/AOvXfmWaVlaSXu9P1/r5nHicVKXLJvVHonj/AE7wzOsB0COeOQW0ZuzO6uDOVBYqQqYUk8ZyQO561893kXkOyn1IyPUHnmvQo9YjlspRNksrKsbZwCvOdy889OQeOlef6gVLsPu/N07V87nlSnVtVgkjmxNWNR88VY6XR7GSeRFUck9K+jvAnhOK6mQSGPHV3lbbGo7kkfMcew/Gvn3SLiTcEiOwfxP3/CvT7LXCtuLMzGG1zukx9+Qj19fbPFfi+f0sRVg4Una5rkVWhSlz1Fc+3fDl98NNNjEd/q11dtAuGa1jWOBMHorOw/PaTX2B8Lvj94I0q8sdG8MNdx2nmKrNKo/eZ4Ysdwzn1x09K/IqDU4po0aZdkKn9zbA9f8AaY9/fp7V7P8ADrX4NJ1WC/YmW6Vx5aDlF9Mg9fpX4FxR4fwxNKVWpUm5LVapK/yXT8PM/YMp4mjJrDyhFQej32/r5+h8oftG+Hr/AMLfFHxHoV+pV7PUZkQn+KMsWjYezIVI9jXzhJ1Oa/XD9sH4ZH4j+EbL4z+HIxPqOm28dj4iiiHIVflt7nA7AYikPbCepr8m7u2kikYMMEHBFfqPh9m9PGZVTW04+7Jdmv6uvI/PeMsuq4fHzlLVS1T73M0imEYqbFJt9a+/Uj4ywzbUirnFKF7Vcgty5AIrOc1bU0hBt2RZsbcu4Ar9ff8AgmP8O7fUviZc+NNTHl2fhvT5rlpT0EkimGLHvl8j6V+aPw/8F6j4o1m20zToHnmncIiICSSTgAAV+/8A4D8BR/s0fBC28KXCLa+KNcUXt+zD7r7MwW7f7gOT/tMfSvwnxc4ohQwn1Gj705NK3+flp80mfp/BeR1KkvaPTmTS+7Vr0T++3cpfHrRtNtdSk160kDw6ghVmGdgdTgsQM8n7w+tfAvjK7Fws9pqcLXEA4ik6PH/u+o9un0rR8d/GDxK+o3lrqlw8kM37uWInGNpyrKBjBB6Eda8A1j4gamEaM3Bnh6fNyfxzXhcAcGZhhaEFWak9LNN/g+6280fTcScQYRR9jFvTR3X5nm3ieyht5GKEshJw45B/wNeT36AkgHNelax4iF2WLRplupAxn8K85vXhkJKfLntX9NZTCpCmlUWp+DZrOnObdNn/1Pw6giz8qYJB6j19jXX6RYxXkUkcpxPj92vAU+uSSPwAHNcHZ3c1vkp/GNvIB/LPf3rsNM1y4WZZQu2RQACi9Ao64/Cv03L6lJSTkaUpwvaZ3d58PtatNJj1qW0kW1klMO7acCRVyVJ9QPesVNMkQIoyFc4HByG9DXrOnfEea+0eDw1qNzJPBbymeKN5N0CyOAHc4IJLADleeO9bZ0LTr2+kj0VJtTt/IWa6miQgRfIC4+fklGJAIPIGR7fbywODrR56D9UdGKwtNSX1WTf+Z5TZpe2Je3kaRS5+YDofrXomjWqXEC/YJJRdKcu8zARLHgY255z1yPpjvXdaf4MdmSW4t/8ARnj35OMlV+8eTxjBBr03RfhBq+qbL/SI0/s1A0kMoDMjAcktjooGMk9K6qOQte9GPMvx9f8AgmNJYmUlTW5wWj+DvEWr3EVpFM5G1SuFIV+5wOpGe56ivq74VfBWPUtVt9IuLd0un4lYkAFt3GzgDvzk8V5xo3jm1+E/matfRWerXNpcDbE3zIQFD4VOCeoXkjA7HkVn3H7UVkLC9ubp5tO1eaQy2htlP7hNxYxBXIyWwBuBCj0Jqoxy6nN3dpWv723pr/nsevGnVoxvUl/n6n3hc+KfB/wL8Vaf4f1vy0m09Jrqe3h2uN0QwAGyFfvkd8Y5r4j+MX7UPjDxPBcW/nLCl5L5n+jKsQC/MEVlTg4GMk5/SvlTW/idr3jLVJdY1edfO8plVydpZVGRnHViO9eU6xr1zq9880RIDngdFVcYwB7Dge1fN4jH1Kk3UT30TtZ2/Gx11s3VOl7Kl82bOtaxLd3EsBYSNkAtnvx0r0DwXoH2q7jZsvvkVimMlgBkrt/vEnAzXnPhvRDcyM3MjHHkgnLsSeigZyf5V9M+CvDd3p9xazSqTJMzEwnIZdx+8Rgg7QMkcetevk2W1KklOa0/I8DDP6xXUH1DxtpMmh2NlMD5UZaRJpWGCPNUHy1wMnYMFsHB3AV8YeJWZpfM/gDlGJxndz264x619/ftLeOl8S+D9IMNtZWcWmD7FDLbxFHuSAJGkY9CQWKseuQBk1+cupXD3t0XkYkud5x69ajitKlVVFLz/T9EetneFpYaahB30Q+6v82MNs8SAxMzb8Ydg4XG49wMcemT61y15KXY8nNXrq48z5jzIcg/yFZMm7YAV5Pzc9cDv9OtfD5hiZTdm+h8/SWh19teMAEjO1e5robO7EZ8xjuPvXDwS7RWrBcM2Aa+ZrYdSPOoYizPRbPUZ5ZAd3tXqvh3WJLSVEhOZT1fuPpXiVhIIlBz87dPau80O5LSLFBwWOGf/CvlM3wcJwatofV5Xi5RknfU/Qz4Q/EBtPkGlzeVJpUildSFwA0c0TAq8bA8FWBIx3rwP9on9j3fbzfEz4JRS6n4eui802lD572xHVsIPmlhHZ1BZRww43HmbDXY4ES2EhisoCDJg8u4/ma9s8FfGrVtEuv7QtbgxzsBFBg48tBxx7+9fiWIyvMstxrzLKdG/ii9pLz8/NbI/VFicFj8MsJjumz6r/gfmfkxeaNdW0jRyxsjKcEEd6pLYSkgYNfvNe6J8BPjPLaQ+PPDUA1e7U+dqmmkWly7YyWbaDHIc55dCT61yr/sI/AXU4Z73SfGOrWcdu7LKk9vBPs25/iVo89PSvapeMGCorkzKlOnL0uu2jX+SPn8R4eYi/Ph5KUf67H4pQaTNIRhTk17J8OPg/4q8e6xb6L4f06e+u7iQJHDChZmJ9AM1+wfhz9jD9mLwvbW+r61r+ra8GYbYlENqjH0JAkbt2Ir6S07x38KPgYw0v4eaBZ6LAygS3UC77lgRk75pCXIznjcBx0rwc68ZKVWPscqpSnJ+X+dvzO7L+AqsHz11/7avm3r9yZ5h+y5+ytpP7OMlp4/+JPkXHiU4W003KutoW43ytnBlHZRkL3OeB63+0dPD4t8FP4mife9rO6MM8soORz2IySp9q5Xxj8VPCvii0Or2lw9yjf60xkCRD3baT0/OvJH+I+natpGpeFpJs21xbkQknoyZ6++01+G1JZxmWMWY4lSupJtNbbfjb/gH6Rgsqw2HhCbklO1lbazvov876vc/PL4nWnnt/aEZLBiRu7gjqp+nUexr5n1OeeCQ/MSDX0p4zuZ9JubzRtQTfEWOxv/AEFge4x+lfO+sRx7iD0PK+9f2XwenDDxjLVdPQ/CuK3GdZyjo+vqcXPdFicmsWeXmrV4pRj6VkSNX6ZRiraH5rXm72Z//9X8JothXJzvBGPTHf8AHNakRVCCGwB17VmWU9ok0bXqu8GfnEZAfHcAkEfmDT0uANwxlWGBn+lfodKcVHmOV3OvsdRtIpVVjkEgM2MlRntXe2Hjm9gxDHcGO23AsgyN2OmQDXi6yDPCnA9atQmV5EVZBHkgZJ4Ge5Nejh8yrUn+7/A0p1OV3Z9cXXxt1WSXSrnUpZY9M09RHaWcDqJCobcVLBeVLZzuBz0561JpX7QviLTJNYuIrg2f9o2r2QtrcsF8t+sYXOFHcsQTkDivk9XkG5AS7hsCRSe393p1rTtLCUqs/XdngkZGO5Gf1r3qHEWYc37t+fztb/hlsjpq4tzlzSerO1vfEWoX8zec5ZlYssYP8XqfpWbjUdRmafUGeTHJZiScAHH6V0uiT+HNOtLt79HknmjMdu0ZCqJSRydwJIAz0xzjtmuWu9TS6dLWP5Y4mKgDOSSe9c9bDx5VOrO7fQqpUaiptk7SXt2HsLZ2a1jYScjABICk8dM9K2LHTZDdLFa/vCnyFuoJzt4PoazrF5LlFtIPkhyd5XAyuf4vxHGa9g0Cz03Sohe3piCRKGRSTl8ck5/zivSy7BQqSUm/n/kebUqVKkrJHc+AdIstM1RBOU8zcqh1BIj4xntyTnvX0R4g8XfDvw5rY0m1ub2Sa20qePVUMUSp9sKkoB8zHZs/ebxnntivl7RdcmvpobKzeK3d0N1LLPOsSMsSs5AkcjkjI255PA5OD4F4l1u4k1W+vkvWeS4ZpyVJOd3G0knPrn8q+tq5rHAYCNSEdG/TT9eh7eV42GCr+6k5LudX8T/ivqXiqys9IEpSwslkFvbjJWMSPuOD3Ynknuea8IaZnVX6duDVS5vGZg2T3wfxqATFFHr1HtX5LmOc1sdiHWrMyxVeVVuUjVuRYm1jeGR2ui7+YhUBAvGwq24kk85BAxgcnPGJJ5kr8ZOBwOuAMk49utTNIjyEY2Ag8DnnHH4VRZzGQyNhiCCRkHnjH4ivLxldTd7W9DCnHlWproxzWvbMF+Y8ntWHG3TNXUkINcc1dHzsXyyOptZmeQBeSa9G0u7i06Eysf3mOPbPWvK7GYRnee1aEmpM+I93HU14+Mwntvc6HtYPF+x9/qeit4geQ5LfIOFFdBpeuSGdCG+7jFeLpeNwAa6bT7/yduTy38q83FZXBU2kj08Nmc3UTbPrLwZ43mt/EenyrIcRSoBz2zXvk/jy80rw54g8uVipu0gVs9c5b+Q/Wvg7wfqgOswSMcBJNx/DmvUtc8TyT+GXtxIS0twbhhnrgBP5V+S8Q8LU6uNpxUdPdv8Afc/Tsk4hlHCTk5a62+6x7ZqHxUuxoMFvHOQ0Q3Hnn1B/MkVyniX4lTaxbxzCZmbGHBPc/N/U184SeIWw0ZbhlKf4Vz//AAkEkL/fztxx9P8A61ejgeBsPB86hqnf7zhxXGFaS5HLRq33Hslj8SdR0G/+1W05AJw0ZOVYHrkdORXQTePA06arpj4jOGkiz0PfFfLeo6g0hMobgmqFp4gmt32hjtPBFfUvg/D1F7WMfe2fmfN/61Vqb9m3p08j6W8Va9Za5a7JSChBMUn8UZPb3X+VfOGru8EzwuehOPSrx1xihUPwaw7+7W7HP+sUdfUV7WTZV9TXs1seLnGZrFvne5zlxOHJDVkSgZ+WrVz1NZjMc19fTSS0Pkajbdj/1vwYtjbFJPtLupCEx7VDbnyMBskYGM8jP0oUtgHsDVUDuOx6VMkjR5KHGQVP09K+xjM52bcepSLaPaeXG3msr7yo3jZkYVuoBzyB1wPSo4wXbYrc9h0rMEhPzEnNStcMecAZGDgeldUa9/iZLbZ1EFxBHGqMillbO4Hrns2T27Y966qC90eHRbhrtpVvmCNagKDGy7ir723ZGMccHNeYL5pRpAeFALcjIBOO/wDSgzCSQlixTP416mHzX2K+FO6tr+ZVO0Xexu3GqSzMCD8oyFHYfQVd04gyCR2+bJ5bkAe/Xn8K5eJ8DnFaUF2I14I6f5FcsMU+fnky/ifvHtuhvowspbh5ktpbaDcqS7j9okLjIXauAcHOGOMKeckCqms6/by2NmnzF8ySTN6qSAoHPTgjoOTXkT6vJLIroxXaABntj+dR3N8WbAYlRjPbOB17167zq9PkijuValThaC1PQZPFcsdsxmjVhcRmDYQPkj4+4SDhh/e69fWvPriaWaOeeNhsQhMkgH5iSMLnJ6c4Bx37Vl3F60zZ5A9Krk4UOSCGJ47jGOv17V5uZZzUxCVOTukcNNauT3Y5fU9qmLHG1j82MEH9KgDfxfpSzSwvHGscZV1U72zncckg4xxxgfrXjxklHc1GvI2fmHze9RCX5HR0BY4w2Tlfp9feoCTTyrxvtfkj0IP6jiuZzd7oTmbCtwBVmMnr2rPVvWrAkAHWt00eHOD6Gl9oIGKcs59ay/MGetSq47mkool8xrxzHNaaXRUgA9BXNpJjvU6T89azqUkzSlXcdD0nQr7yHabONgOPqRiuk/toSgRO3VSv59K8pgvdke0HrUi35Dg7uhFeLWy2NSbmz26OZOEFBM6SW/JlfnoTWTdXhk+ZTg45rNluv3jnPXms55xzz0NdlLDJO5yVsU2jUN4WGCazZJirGqZnOetQvLk5rvhTSPPnWlLQ1EvWXgmntdHIYGsQyUCXA61TgiOadi/O4kO4fjWe5wKQyAd6idwe9WtBKLbuz//X/Mv/AIZX+LgBZfC+oMB3WFm/kKxL79nb4m6eCbzw1qUQHdreQf0r9Eo/GfiAWxns0lt2hOcW95GpI+kiAmug0v4l/Ei2tWv2vNQAhwSu2OZdp6NuSRWI9QEOK/otZHkktlb5/wDAZ+CS4gzmG+vov+Cj8nLz4X+JLIkXOnTxEdQ6EfzFc9P4Qv4Th4HH1Ffttpfxz8Q3lq1xq1lYa3Zo2ybfB5kiHuHjf5h+Ix71v6RrvwD8fXkWka94O01ry6YqptfLgcknAAXzIjuPYc1nW4Ty9xc43t5Wf58pth+MMZzKE0r+d1/mfgpNoFxH1Qis6TSpEHKmv6MdT/YV+DPjGzN5oqXujPIm8KGEoUHplGAbPsGNfMHi7/gnHrb+dJ4H1zTdZEecws/kzL7MrcA/U187V4awVRtUK6v53j+L0/E+mp8R4mFvb0mvTX8tfwPxeezdf4TVZ4DjBFfcHxA/ZN+KfgVnOu+H7u3jXP70Rloz9HXI/Wvm7VfBmoWLlJoWUjrkYrx8bwpiqK5uW67rVfeexg+I8PWdoy1PKTEaYUPeuquNJljJBUis6S0K9e1fN1cBODs0e5TxsZLRmMYWADEYBzj3xTCmOtaTRkc03y1wd34VyyonQqxSVelWEjJ6U8R9KmUbfmz0ojSJlV7DUcKpXHJ701OSaaSCcinOygDbTfmSc6Sc0ZNB60leBc9cXJpQCaVUJrStbOSZgqgmrjFtjSuU0iZuma0oNOml6A19EfBv9nX4i/GLW4dB8D6Lc6ncyEbvKQ7EU/xSOcKijuzECv2J+Fv/AAS98BeDLGHWPjz4jE1zgO2k6QwCg/3ZLlwfxCJ9Gr2MPlU5WdR2v97+W/z2OuGFe8j8DLfwxqEwHlxO30FdXY/CrxjqSbrHSL24H/TKF3/9BBr+l7TV/Zh+Euy08H+BtF82EbRcSwrdy8Dq01x5hB+mPwqzrH7T1o1t9k8MW8WnRDOWgQRK/wBMYr1Y5TRj8d/vS/K5s6NKO5/MvqHwq8Y6am6/0e+thjOZYZE/9CAri7nw9fQZ3xsMe1f0xN+0XqONt1czsmAGSUl/yByD+Nc9q/if9nr4khtO8f8Ag3RdTeRCpuzaJazgnv59t5UmR/vU6mT4aS/dy/r8CHTpPqfzQzWckZ+YGqLKVr9vPi3+wF8NPFFpLq3wS15tKvX5i0nWJBLbzMeiQ3aqHjJ6ASowJ6uK/J34m/CXx18LNabQvHOjXWkXWCyCdfklUcb4pBlJF/2kYivFxuVVqC5mtO5hUoOOqPIsmjJqR4ypqKvId0c4uTRk0lFF2B//0Pm/wz8K9Z06aNtN8T2F/eRONyNbrIkanpmVwTnttBr6fsrDWPDOhLr/AI1jtWsUwhvLS1Zox2BZkBwSeOwzX5qXXxJ8d6kxWO8jsfkMDGGRw21+qszOcbu/T617D4d+MdxpvhSbwxfarfaPd20i+V/Z0wjSRz8rG4LlnbCnARcIfT1/W8XjnZc01+v9fI/IcPGjTbcYvbpt93/BPo7U/iR8MpdTtfEdhq1st3G68fahb+YBxtlCeduB7gryOOted+IPE8/jCI3VovhjToo3IlR9QUM7EEo6RyBXUdMGMcH72OcePiwsPEt+YEji1G/upnlmuRh5JMZLkKqjAHXO3PtUw+H+imJlk1K3hZjv2oZm4HRW2oQG+uPwq8HxJl9CaXtde7TseZjKGIrxd6Pu+Titf68z6j+Hfjb/AIV3DJLqfj27nKxkQ6fbpPdW8khOAIpHaMDJ2/MrnAHKnt6tqH7UXg+6trJtVjGoStbiSW4tyov7afkFDcqkKyo2ARjJXocjk/K/hTRtEurqTwVF8SbC1SdVjSG+i8y2IG1m3Slt0bL2wCOOor37QvFX7McFvq3hDU/DS6q1rB5z6pawGAyzAAMls8MjuvzdDzHgE4xXuLOcJ7RVW3KT25dH262+67fyOKGHxDoummoR/va6/fL79F8z3n4aftU2+t3aaZ4jW1fR5wsZudRmtrWeIEDILRuFl78mIZ9q0Pid4U/Zr8XwreanYWl7bXkhjS/0bbHPGT0d0wqOp7OuQTx1r81NQ8bQ6RdahbaPDcS6dLB5dpbXsMDujnGWZvLI6Zxswc88Vj6b4n17Sp7ZY4ZNOuJTuG133vk5BEQ55x0PBPIr6PD4Oiq/tabcL7pO1/Vd/RW8meNLMqkqHJK030k916Pt6u/mj3vxt+wroevW8upfCbxHa6svJ+xXX+j3C+2HwCfqRntXwJ8QvgN418CXsll4g0m5sZEPSWNlB9wSMEe4r9DPD/jmCwhs2utXu11CYF5NkEmyPcRtzjeWyD82AMdBmvq7RNT1PxJpJsbiPS/HGksFV7RXEkqqRy3kyASR9wcAEGtcZlOErQvVs/O3K/v0i/ujfudOB4gxlOfLDW3S9/8AOXr8R/Onf6FPbHa6EY9q56W0cHGK/dLx1+yT8M/iNDPfeAJ28P6qAWfS7/Pl59Fc/Mv/AAIEepFfnJ8Uv2dvG3w5vntNe0yW36lJMZjceqOMqw9wa+JzLhCSu8Prbp1Xy/VXXmfcZZxXSq2jN2f4ff8A0/I+QTE0eGFVJM812+o6LPasyOhBHFczLakEg9q+IxWCqUnyyR9hh8VGephkMKaWJHNaEkW3gdDVcxhd2RnjivJnTaPRjUTOfpyrmk71ftIDI4UV4cVdnrJXLdhYyXMioik5Nfpt+x5+w7rXxplXxd4tlbQfBlnJi51GRfmmZeTFbqeGbH3m+6nfJwDw37Gv7M4+LviaXXfE5az8H+HQl1rN390lSfkt4ieDLMRtX0GW7V+wOs/FA3AsfA/hG3g0jRLREtbW0hX91BAgJIA4ySoJJPLHk5Jr7TKMn/d+3qafp/m/+HfRP1sNh1GPPI+iPB9/8Pfh14WfwV8C9Mt9K0yziBn1CRPnmccb5nbBcnrljgDoAOK+bfiX8QNLRJxq2vLfmSYRfK6YZx1CKh+6OpJPpXn3xh+M7nRJ/CGjYHnKobYAiRxo2QrKOckgZ9gOa+FtQvtQ1O+El8dzgYUdB6cCtZzSclS083q38zOviIw0W59ap8QNLSxSeysoorkT4kkLGaQwr2AkwqFuuV568V32i3vh3xjaray2RE0DFlfAQjeOMkHkZ4yehr4ntr/y4UV2YsHAcL09Oa+l/A8zy6W9zpuBLCQ2QGyQGxwxwBlRnmuKLk3qc3tUz06PwFp5Rpbh4Y9oMal03HhQVwB3PrivKNYsNM0fUUtFZE3Mrs8gwc5z+Ax1xnpV/wCJ/wATJtL0TTtP0WdobnzWluJYgrsuPuBT2JJOc849q8D1H4h6nrcJS+dbiSNWkWd1AZT2xtwPzzVqViXJHuiePTb30dlEsTlc7ArkFo+vHTsOxqHxlPo3jzRZ/Bvi3TodY0OZTJFDcH54S38cEwBaORecEYPrkZB8X8JjTPFzWbwXzx6raShGhOVLLn76vX0bH4WVNPW2Z/3qLgSsArMc8FgAAc/dJrqpYqS0ZUKjPx0+P/7POofCm7OsaJO+reGbmTbDdMuJrdjgiG6QcA84WQfI/bB+Wvll1wa/cv4haZb3EL2F9DFPFPG9tPDKdwljUBWyueewz7Z681+R3xc+Hb+AvETw2paTS7stJZSt12g8xv8A7SZH1BB714ebZfGC9vR26rt/wDKpFbo8iopSMUlfPmR//9H8fIbO5uriK2hjmkebARVU5Yt0wO+TV99KuYrhbW5hkikDbf3+VUEdvfocAHmsW113UbTypIWDG2bcjEDcp5xhvvcZyMHrzXpFt8YNc1GfTLK/t4bgafkWtzPmS5j3Hc22ZueSM+oPQivtqU095ep+bzoySbSPS/BfieL4ZJJBHpUVxqmq2EtvHK7OlxAZsJvbYQqoyFsA7jkZJ4xXpfjbWdD0+4ufDHijbNFpVjFNY39tGyz3jShSsckijYTGWYNIdwO3AHevGfGnxPHxXkspNWsYbUWQS0a4uXkkl8oAASStGylzkkn5CQoABNcRp/iS6tYBo8mL/S4Zy4tW+dsY2kIxAdeADjOMjpXNWrRqaVEm/wCrW7f8EJtQThF6fh53/roep6v4KXTvKvfB2oXM/wBoUO0NxCUljySQjBS65xjJBA+lemeCdUvGW3sfENhDbS+Y0cMrqI2M20BVd3JHXkjAP16Vs/BD4xfDXRdPsvDPiaO4ksDqH2m50+7SOUxSI37uS2uZMMm4HDpx0+8c8fpvqPhfwN8XPhdHeSrYWet3lpLYWU7hkh5HmAOEA/enBCuQSexOaWIwlWMI1Kmqv80RhMJCrOTpNJpbd/n+R+fej/FHxZqk2rfD3xPZ2H2e/AtVjvlfyIJiVxMsgzKj7RtDREfKehGQe3+G/gPwNr2n6x4H8U3B8P8Ai3R2M1reXmX2KThmy5QNDyBgjK53BucV8xarofiWw8SXHgy6u4b82czC1ureXcjRqMkByFLADkDGRyO2K9GtvHWmWusuPGDtJK1oLd9Rji3yQF08oqVJUhHUr8yHIIyOtfc4GsnhbUHZre3dfndb/cfERrL+0vZYlX0dk+3W9tmnt82foT8MNJ0XwlpOneHtY0m0uXERt5L+HbLFc2hyQ8cn8QU4JXlx3yPmr6sg0HwfPZ2v2bTrW5j8tjG0YRSMY3BWOOORxnnrX4a6V8V/HHwXuH0uC6bUvD12fOs54mbYysdyFXOPmXGNrqcZORX0t8PP2wrF4jZ619nkjkk5hAZWkUrjLrs2F+obpnr0rnx2Fxkn7WjK/o9z7DL8wwcF7KvG3TVbfO2p+jF/rngLQ2js/FGl3WnxJn7PLcRGWFAONyzDPln0Ace1O1bwX4V8V+HQmjvZeKNGvV3C1mdXBycExuc7SP8AeVgeK+dYv2l/AHizTv7GfIedG2BCu+AhcAnGQq54KkFTnkV816B8QL258TynwndjSdYilZIbq3/dR3Oc/JsyVjZgMFW3QsRgCPIz6GU0sXNNuUoSjrrqn+q9U7nn5zicHFpcsZxlpppJfo/RpFf43fsSafqM11e/Dfel2gLyaLdjbMO58ljgSD0A59M1+V/jP4bax4bvprLULWS3lhYq6SKVYEdQQa/oC8AfH1fF8T6B4xtLZr6zfaYiGhmcDG6RUxlGHUmIsB1KAfNWl8U/g58PvjHpjLdAS3nlboruNV+2xL280Di4jHHzg5x3r18QqOIfsMfHln/MtV87f8P6s4cHia1GPtcJLnp9uq/4b+rI/mRvNLkibBByTjGKw5YioIOcCvvf46fs1+KPhpfsbm3+0afMSba9gBaKUD0OOCO6nBHevjPV9IltXZXXGM18XnXD9XCu9tO/Rn2eVZ1SxEfdZ5Wi5avSPAnhm+8Sa5Z6Tp8LTXF3KkMUajJZ3IVVA9STXAW6bnA9TX6jf8E4/h5Z618VJvHWsxBtN8FadLrMhIyPOXEdsBnjd5rBgP8AZr4fKcL7auovY/SMJTU5q5963WhWPwV+Hui/BTw+qi6sl+06zMowJ9QdB5js3Vlj/wBWg6ALnvXlGqLeWFolyzSEyAuwX5SQep9ge1db4u8QWeoeNLq81KYzqs5aSRT94ntk4z6ZOPWqHjnxHb+MoZHsLdbWOBIoClvkkRRqFGGbPPGTwBk9BX6DmkpU4qjHRJHfiKh4rrLQBZZll817g7pecsnoGaubi0tmuIW2l8yhWLZ+76jHbrXovhzQrrVre5isLLziy7JJCcpsJDEt+IHQ10j+AdaO248siEbCkq9WTjI78Ajp618tUn0R5LTerPOdMsNDFxaf2gZfJzukc9N3bOOdvr0r6M0HRbi/gNx4Vv40tYsmfcQytjlgobHPp0rzi+8NWmkW+/V97wHbujt8bgp+Yg7iNuRxnnFZ2s/E7RbPR5dE8IqIfIZVP3gUBH3ieCWz1Pf6VzyfYasjgvi5qDr4nNvpMWIpIwh2g7SxPTnoe2c815nazL/Z87ZyyYRV+ucn8DXcaVr+k6pq7DxAshTy5HjazAVjIBxuDZyuc8Dkdq2td02PR/BY1i+062ubmeUyrLtKyhSuB5h3fNH0/hJyeSMUJvYzevvHlHhTUk0rxJZ3jsqYOx2yAEB43E9iBX0vc/E0anfSaNrF8Iomi2W9zg7jKPuKAoPykHgjoRXxNLcm4kYnyouCXCDaGJOffJGcD2qk+q3xkidZW/dMDEWPK46c10Rj2Mo1rH1V8TLbXNG0ddXjJls5W8lbgfOig4OQ3TccYr448bwxeNdKutGutqzRxebbSEciWMEg/wDAh8rex9q+sdA8X2/iXw1P4W8UqLW0v4y9tiT5BMvAcDsW6EHqMV8/a34Um0LUpZbplkhgLeWyDr3ViCOnqO/St/iXK9mbuV9UfntKjRyNG42spIIPYjrUVdr490xdO8QTNGcx3I89eMD5uo/OuKr47EUnTqOD6EH/0vxUtmZ1eIFTgllJIHHA4ret7TyCZyDhHDk4yuPY+/6UzQNAuNYS7js7aaaRFDsQBsjQHlmPXGfQe1esT+CvFPhjwrBdXtnNeRahGLgwxR3DCGFDgszbQqHIIPXH5Gvo54ar0Pha0072PLZ543mLwRunygq4zj884PoTxW3puk6nrE3l2MkTTqP3aFwsjdxjJAOPUHNa/iPfp2oArYLb2O1G+xybt8O9QdreYNw65DdG61n2SaJNrNuXnmhR3ANxHhAhPfGDjHTg1MqdaEb8ttNHv/X9WOSclsj2bw3ouraIkWpwRLdapGBFcQtGhkWKQEB0UnMgXnJ/AivcPAXxpVdW1fRfFVxe6o+rxqWkNw0SQzxtvheAOu6J42JAUHBBI6V5joNzrhnkOm3CarpsLlbhyUS4jZMHchxyVxzz9a61/iNoGj6gbTUbCKawcKWea3McySg8ShlUhuOSMc47dK8NYzGVYvDwXM7XVna3yt+Dtp1ZFOnGD9opcvqfRGo+HPG3i/wxF4umJ1vTdOlJ2u6SzRcncyujCRPm5JBUHIJ614Nqup6N4jFzb6zpEeia1ZwG1Mi+b9nuUGR5jRfMyHG3BjYoMD5R1rutF+JEfgZFupNda9sNahC2zSxBbXGfnibZvC4zhldR65HBrDi+LvhW2W+0DxV4fsklSaN2ubR2ImieUZaF8SKCEbIIAyuQcnBHv5FUx9KXPQi5RtrzO131S01t5rQ83OMDRqxi5TUZd97dtVtddL6niOsaT4t8PWq/Z5ft2lXKfKqESwbieUKkbCcjsAe/FcBJLCZSfs32KVcboG3FSe+3d8w+hJ+tfTN43w38Q3LwabrS6XdPu++TGo2HBDNgIemQdwznPsOG8QeD7jTkMt5D/aFrIAy3kC/d7Z3A7cHg8rzxg1+g5dnFKtJU2nGfaSs/k9n8mz5nFOrQi/rEdO6fMv8ANfNGD4f8UTW1stn9nIUPuBiYoSenI6EfhXo9pq1reSKLuxa0twyhGAdguFJ5bB3EnkYI5z7V5ZZwLbTJJAruvQRy5wwGfmU449OCfXpX0j8OtQsftUaSR4hONwYg4/DHOPWvWxOYSw9NyivxsTgcDTxlSzkrelzvNB1fwZ43smn07WblNW0xfPktboOpMIIIa3mBaUNETu+bkDlSQuK+nfh/4zv7OW08M+Mp3aS4TOi65ESzXDKNwQSQBlaZBktn52GflPQy6b4Z8Ganotlq8nhWXUFE8UUuoaUFkntoXcbpyqr5m1MByAjAEclcZrjfjb4V8D+G9Uu7nwDqF3aO9zHF9niUlfN27cr5bMrrhv4NssRJBGCAPk8JxfSxVdYScZK+2zs/VarfqtfuPs8RwnVwVJ4qEk7b7rmXo9G9NLPR/NHtPiDxFpt88/gX4o2tqJrofLcSKBaXa/wmbH+pmH/PQYGcEkA4H5sftH/sq3Xh2G68UeEIpLrSFBeWIjM1sD0344ZP7si8Hvg8V9O+EvG914k0Wb4afEUpceINOhX+zJHZluBsUgfO4ycAYkVuU64ZCwFrw749u9Jin8M6s7TwRJIjofmeGPb8zQq/LIQf3kDZxnjIwa/QsHOM6Tw9ZJrt0s/tR7en/DHxdeo6dVYig7X++/WMu7Xf/hz+e+wQNOF/2sV+7v7DXh19D/Zb8eeLbeEGfVNTtbDfjJEVtG0zjPYZcH6ivwtstv21ivTzDj86/pN/YVsbXUf2I9WtZR8jaxetJtOCSttEVHrX4vkVRUpup5r80f0ng3yxbPjjxHfTSahLsZlDndx656/rXqXwo8N3/iZp/s+RGAxYluoxjHPqM59K8X8Q6g8GoPDcHakWVjU8EBTnH55rQ8E/EF/DUkjpK6qGV22cgrkgqd2eCcV72Y1nO+phVqe9qfQvhcHwrrN1p8cBu7dJTGMoSI0DcDceo5zjPPWvXtT8a+E9L8MT6MlhL9vM3mLcq42Ko+8oXnvnIr460zxZfXE0UcjSRx7iVuEPJJBY78ctwM4HQCvSrTW7XxJH/Zctu86sZA8i5JjY8ghs/dIzweO9eFUtchTOA8e+O4dT0f7RZQu7PKqfKCuA2euQPx7VF8O7fwrcI32pYYr57kebu+7tPqxycj+VdNovw5Ou6gNCM0Y2sWFvMwR9qgEYJznIx/hXqEHwYs4vs92ii2eJvNmSM4CuMLhsjJyAOazk0Qr3uQ6P8GNJv7nT72FY4pJwzSSKmVUtnHzj145xioPjH4Dl/s1tGREJWJkE55BKJ8vIBxnaMdsmvoLw/bXMdkLDT0LzspWCOPgFgN2cfyxWVcWryzyC9G0SOFdpMfeHX9KIy1NHFWPx+1LSLm1ke1eNU29cc5x0IP610WjfDzVdd0i81bTLf7THZbElzkfO4JAXjDEAEn0Ffb3xn8M6Qnm2OlWUVzK21PtO0j5R/FHx/kcVxfgHS4V0aPR4CLdhcszSMOULdWPGSOvXoK6b3RzKlrY+S7qC78PaZ9juYvLurpSxV1yVVflBBPI5HGK5GbxVf3Nq9jfqLlVRkD9ypHAPqR2r6H+MXhW9sJ1v1iEkYXPnRk4dCffg468dM818/wCj+HbrVLwQxkQjcSzOOAF/kPU1pTunZFap2PmH4wQx7rKaNAoXKDAxwVBOfxrw+von40xSCCFmxhZu3qRXztXgZvFLEP5DZ//T/Prw/wDDEeH9YZtZnntpFkJW1tpmKzQfwvvUDIPPB5/lX2hplhe+F9ATxB4Rtr661JMJb2khMkZUfK8csbkEK2SDw2fTtXwbJ8VEgsLWC3YSRY8vzSxMqkHcqnJyvPQjGa998Dazrniy8tJ9W1J9IVWSMXCSMSgOAMhi3IxnnGfWvuMTFuGstFufD4WUYz0jq9vIzPiH4c8TrPZeN/G3huSBZCun7NNMckbKp+WOdmJ2nBCr+66YAbgV4BZaPYeJLy7j0pItNuYi80UTDACof9WM/ekPZcYOOx4r7t8e6j4l1fR/FPhhtR05p9MaK6lW5t5XimbapSaGYKVBYjcQeMjnINcFof7Klx4t0i68VrrZup4ImuVs7e1eGN/kLAIwJJy3GQu7vg0YTGwjS/e2S+ZjjsunOtahd316fM+Q4r3xP4SuZbOPePLdjKI9xG4jDeYikexz0r1eH4mWOt6FFYanpUxuIVKxvANx3Op3SAuD3AG054OQcjB5PxX4X8VeCtYll1aO5sp7d0RIb3HmjcuUVgQrMpXOGKAYGDg8VTtfEuoKqyT2kYVjhXCDAI6gHvwRwc4r0nlOFxMo1XHXuj5nEY/FYaMqdNX9f8rf5HpOmXseu+HJfC0jTTW0UE9zZRXarDJHPgMyfK2JFOCy8Ag5IHLA+M2WheINSt57lJwIrJliIYgv82SML1x15/CvUNP8V6YQzapAshXDRgKAN2Mcg5/MVwGo3kxmeezuyoZvlhQ/KoznHQdCa9PB4VUpSbTs/wCtLf13PB/tLE1nySik+jtdfjre1127BBp00Khbm6OT3aIEY9uQa9P8IX+pabIYdM1VPIcfPbXCt5LnuNh3gZBPII96ytM8T6AdLht9etI57kMWEsYxjOOuCAe/b6V5/q+rXCXEkkFwwj35QRnaAO3Ar0pxo1YOnVjdeZ5tOWNq1Goe6++ln+H5n3boHh3wvqOnSanqWkKkUrx+bBbyGTZu4Z4yq5XBzx83pmn+IPBfhvw8ItV8FayNVhTKzx42TW8inlJFBPBHIOcHn0NfB1v4w8QbNi6jcrkY/wBY3IIwQefSvob4Za7qF9pNzayMEAUIt7NuLE9fLDjn5RyM5Az71y1cNUkrQm2uz7eu/wCdznoqrlClXq21d7q6s79tVbpbS267H1p4C+MOoeEY0lEzRlWDOFJK7eQRgY69T1/Csv4t/EG58d2El9o98mnaluaeXyo1C3UoQKnnEjdkLkBjkgH2BrwfWdd0T+zYNLutRht7+0iaPzFT77byQGaP5WBB5yAwxnnOK83GtmCbYsvMinBHQMPw5U46jIr52hkFKnili4q0kfpNDi+WNwTw0vhf9XT0PRoPiHqeopp154jjuIfE+mRG1stQjYmYIr/uSwyPNMWGC5bdtIHzAAV9CW+uWvxV8O/bNbiig1+O1fzdSiAja5eInZKAoU7gc9uQXDfMoB+HNR1ZrwfZ3Z4LtSskTqeGI+YENwQeOOv4V6D4I8Y6vdXD6hpixxa7ptvKbu0YYivoUX94TGTgylQS+MElQw+bNfbRlenzR0ktn+no/uPl43VVxl70Xuv19V97PzKtGKXjAnnzDn8DX9EP/BNrxHdan+zR8QvDmlxfbNR0e6S/gtM/60XEBjKYB5z5eB74r+dOOQC5dumXJx+NfsB/wSn+KUHhn43HwVqUoSy8YWEmnYY8eeuJYPxLKUH+9X5HllTScfK/3O/42sf0RhXo0el/tEfDi88PeM5bzT0MtvdOXjiQZwGAyF7nqfevn3SNJuruQW32eSTcCSqg7mCAknHt1r9qvjP4KtL8Ot5ZLIbK7WWGdRskQADgY6jn+lfJdh4bsvDOkTeJr9I7e30998rnJO6RmOAFyeewUV6FWpfUxq0vePk/wTdaFDJJF4iQygQMI4VxjcMFWxgnPUds1d8G+I73Tr9pFXejzAsi5+ZAMBRjjgNwKo38Gg+LfFU1r4bYWwjkleGfBi3JgOp2MT8yAMuwAAgZzXS6hd79KsYLOaCBLOJ5i4JR2kwAy45IJChgrH1wawvcwVzs/EuoPb67YeItGuRCL0CB7RBmSIoQrA9ySBnJr3aPXItZ08RWc0yzRyCO4ypXLHBU4IBGM9e5zXw9ca60xXzxtjbe6ynO7OOiNng/5xX2P8KbnTZfDMQjl8y8WBXnMzl974Bzn0HQenTrSkjSD1OpstX1G033MM7GR18tVjyCG6ZyBwMenrWkmrHSpHmv4UGYiVEy5BLjhgD1PoeneodRg1Sz06KEqoWcHywo5BJHIP3uB74zWDe6RLBCs107EKduJM5JUdBn0qoxNLHfWdpp+vWKpcssd8AoiyF2JGQSc+546da+DviTe3Om681jbL9ngs5SVdcAkZLHn3JJ5z+VfWOlxz3Jne5l8q2TDszHBwOAPU9Tx+dcH4s0zTNSvhf3kCzW0Z2QwSYbdgg7m29W4A+nHSt4R7EyjdHlWqajp+s+G9I+3MboNatdAy4bnglSowQx6em0c1846xbJFLLqOkwsLNQIwedpY43Antw3SvrjT/BUV7a8qVKuZCigAJuzhRjGFUHA9c14F8RtPTQNMk0rcsSRSs5TjJI6nP5fpXdRpdQ5T8/fjVdCQQJ3lmYgegXP+Ir58r0r4n6k194g+z5Oy2jAA7AuAx/TFea18nmdTnxEjJn/1PxBgkvLy6R1bdKqlhxk/Lk5rvtC8ea5HfxJ5oIcCN8qDjsDycdeea4Xw3d6fa6hG+pxiSAkK4JI+U8Njbg5x09K7nw/o2g3msGBLqOONpfkWZmDBAcjDJw2R06V9nSk2tz5DEwim1b0Ps3wfr+r+H57HxF4Z1RJTeWrQamJWDIwAIJCJ1xnkdj2xzX0/wDDH46Qy6zaad/aR0zTbcRJ9nEReSd1GCwUHaSWYnbnkY4OK/MnXbifQZ1bQriQ2Kf6ueFvOtz2ydvK+hyOvFZuk/FfW9G1Fp0cSszqyvGdm0gjnPPcA1tLD0ZwakctLE14TThsj92b/wAE/C/xP491fUtS8LG/lmg+e6K+ZMgMZYYgfLhGA+Vo/u9iMV4L4w/Z5+G+keKrfxjELP8A4RGa0C3lk0j3LJdFwUby43iKs0YCt8wBOcnJ5+YvB3xV8f6tdW/xC0udmutMgHmQhkRlSJWJIQEb8DcxwD1z0q34l/aJ8H+Nxea2ji11q1QSLh2g+0yllJYQkFS0eDgll3Z6ZArmw2Fr0asVGo7Ws7P/AD/P8DqxWJwtei3Kkr3urrf7lr5p/eep/HX4K/D628GaR4s+FGjXsN3c3YsnshHNMlwp5GxcM24l125YNtBHzEbq+DZPBeuXGrjQ0t5LfUpZEjisbhWilZ5fuqocDrkEZxwR1r7z0D9su8/4ROx0htYeTVllCyTygZaDb8qM3J+UrwW55+gr0LxzH8E/iz4j0/xj431G/t9bit4bK+s4NtsZleNh5u8Lv+UsoJ2nIXG0g8evhMfiKEfY4mLa1s9W/Lpt8zwsbleGr1Pb4OST928dIrzaff5H5P6ppt/od09jfgw3EZKyRNncjKSGRx2YEYI7VnKLm7+WMBiOcDjpX0/8VfAmheBPio+jeKdSuNb0O4QyQ38RAu1hcOsIlZl2GVGUB85G0HGOgyvDfw70LxtocF9YalZaFOrXb/Z7i43z3CwLvAjjRAwBBC9DzlunA9f6zD2aqX0Z5KozVR0mveR86o5tmXzEKsDn5h1/A19JfDfUrDSIHf7aps9UeOORDgiFiCP3ikjOWJUewzxxXHw+F5desp7vV4RGstsbmDUWYRxxbGEYjkBIUhuACAHyQcHkVwGl217aXUlm8bPBP+7ZH43KSCP6EYrRtzhKkpWb6ro+55Ob4GGKpRc9Vu0/tLt/k0e9+M/BcrSCeAKhlOIiPunHG1iTgH0zgmvLNR8MeJdOiMrQTeQDtMmxgin0LYx+tfTHgCcy6YPBtlbP4o1RoxOJUQulnAAu2F2Hyybt2PmGNy7RngV9bfC/yvG3gO88Pa1pUOh4Lx2whRra4YrkEF5R5UoBJ3RuCOo4yK+chxBi6U5UMXTXNHdp2TXdK34a27nVlXDM3BfV614tNxTV2v7rei0+8/KG0j1YRs/lkwIcS+YD5YJ6fMeASenIrufB/i7UPCfiWLUri3LFGCTLImXjQr5bHOCGVlPIIIOAfevpL4u/Bm/8M20N9pGlXWhRwIRd3E80LRSsHwBPCgQKHO1o8pyCc9M18+ar8TvE9re28+qaRZvfadEbZZGgCJLbMCWWRUCgkZ+V1wQCR3r28LmlLEx/dtO/S9n9xU8LVw9XkxCcZKz20+8/PF3xcSHj756dOvavWPhf421PwR4p0zxJpE7W95ptzHcwSKcFXjYMp/AivIHOZGIGMk8VetrhomDA4xX5hhq7pVFNdD9wo1HCSaP7L/CnxU8HfG34MaX8ScK9trNkI51j+Y2t+gxNE4HIAfkE/wAJBr5g8aeHbPxP4Uv9IgRIw52tBklt4+7IMMOAeoPXtX5XfsI/tXw/CrV7r4ceOLkjwb4pZI7iRst9huh8sV2o5+UfdlA6pzyVFfrNrenaloGqPeWtywhRBLbS2770mSTDKyuuQVKncpB2sCee1fQezi4e0pbfl5f16nXVimuaOx+eNz8L9f07xJGjRvA8bqytA+AMnaRuIHPOMY5Bz0rtYtE09PEFxYTXMaxxKkWoOWU+bxlWiRjwyg4OPlyCO5r6Kv7DWNb1Jr+NhJYSODNFLt83I/jVgMDJGSB/OrTeCLKO9XUZLJbu7ch2OQquBu2jaxK556jbk8561nFHJ7NHhs37OOq2+y9fEttcESwFHAWSPcCdrkEA45weR9RX2D8LPgVNp+nS2WjnzTOisFmI27QP4j6d+Oa6vwFGkuLS6JS2l+b7NIQzKQMKy8kDPQhTz9QCPfYtYi0mwtpIoEjhkBjiYEFgV67h1HHY/wA615W9jWMEjxTW9HtIgUeOMvZOF3Z5AHdcchMn0/lXkPiOK1NytzqEyrHn5S/3sHngdzjPHevcvFNzZXMsvlBF5+dnJIAPYgeoyBk/hXzxrN1pT3dy1xLLLdxhhbMCdvGAAewAGfyrf2aRZxmt6xbSu/l7/KRDHErYAUe/cngVxT3bwStJdIrt5RUCTIGTxvXkcjnB6fWuyvC12og07yoXZf30r7QCeMYbB/SuTvLG2tbKa+1WSOIIcKrMGZm9gM8d8mtYQE0aOi6zZ6Vp1zqkx5IaESSLg7T12KMEsB93069q/Pz9of4nabNPqF9YRtFAxxHFIQWKjhR07kktjjmvT/iX40mtbeWS4neGKNCLcMdvr0HHJOea/Mf4jeL5PEeqGOOTfBFxuHRmGf0HT3qMZi1QpO25lOWljzy9upr25kurhi8krFmJ9TVWlJyc0lfGSld3Zif/1fwnjZFG5wSe1Sx3MySeYjFWxgFTjiqsTAOvmKWQHnBwfwrVW0t5rZri2k3PG2GjPBKnowH6H86+mg21oeFU5V8R1vhvRLjVPKuiJZ7dJxFcJC2GRGGdw/XPFeoa38FtfS5N/wCGLSW50RlDrdM4kbCqCxdUAIIJI2gE+leONBqWhRRXdjdMYLtPvQkqf9pGA6EV6v4M+L+paJfQ28DPHbSKsEkTHerA8FiePmzjsc11Ju3u7+Z50lq29vIoaHoHjeOwu/EHhsXCWumZ864hcIYx3bYxDj67eDXHy6Tqu2FrxHRbol4ZJlI8wZwSrkfMM+hPNfZGl/E86hcS6v4PmFvfBQmo26bUEuPl3bcAnI++rZFanxC8jVPh9LC+hhYWn2pGH/48boj5ZkIztSRSfkxtOOOwHQsRK651v5nO6EVGTpy28j4eh+22Fyqhwu1uGzjp+td7FqmvXDwSpLP9otQAsgb5FiJ3KA3Bx6A1rat4c06KKKHXb2Ky1YQIywNBLCJY1Q7H8yRVUu+F5wAc55Nc5aa7/wAIvdC4tZkvLhIXgeC4QvEA4KlVYPkFckgjGD0r0aVVRV0eVWpe0a5lqeg2nxKuptWt7rxfAddit5mmW2uZJBGCW3spVWUbS3UfWr3h7xppmgeLYfGOhh9Kaz1B547RGLvDDKw+WCRxglBkfNg4x15rxRtW00RO4gb7Q7MNhbMaqcEFT97I5HJ6U83KXVkZUm2Tx8kHPzemCB1479a6Y1abuc0sLNWfnv8A8E/Z/wAJ6r8EviLocngYQon/AAlQN7BmPdFFcyA+YSmQ8QZ1JYI7LzkCvl+XwNoXhvWbvwx8RrSS80u0V2tr2zIkuraNH2hZcYDqFZc71OBjBQsK+EPDPjzXPD2pRXtldPHLEQVJJO3B3ZAz1zzxX0HF8abnWbi3TWpYzNBOJtP1SWNVkQ42+XcFM74iuFIPIUYBGMVx0qLptujJuL37p91+p14qrzqKrwXMtrLRrs1+R90eEbb4ceDdJu9S+Gvit4LqeEy2JlJW1ZogD5TvJ90tkj7zY6E44GZa/tD3+kavL4f+IlyUe7k89ZgymJZCcboZkYRr7ZPsRXzZbaBo3jTRbiXR9dl8Na1PDNdwWNvkRXEq/OyO8RCOrciJsB/mAcnGa+Xta0TxDp80v2qTz4bOYQXTlyVQtyN6th0B9WUc+9Yzw8Kikpu789/vKjiqtFRdGKiuy2+a6M/SPTfG3gn4oaZqHhPxVHfX2sNLOY9TtCDJtjyI1IiYxyRkLyq9zhRXiHi3T/B2kaTPpWl3avPpOTPa3EhZp0nBKyRSqiEGJgFeN0xzk9wPGG0+TRdKtr/wtqn/ABL7gxZuYZlUwySA7oZZIWyM8/fGD2Nej3EmgeKtFtjrFxLb+JtNiMBnZA8c8AQ4Ejp8xz91WC9MZ6Zr4mvVgp3a1v6bHoXdePLNLnt9/wA/6ufl9JzIx/2jSAkUsnEjD/aNMrmTPtzZsb6S2kV0Ygg1+rf7Iv7bmn+GdLtPhL8ajJd+FQdmnaqoMlzpbMemOsttnkx9U5K55U/kcrEGrtvdPCwZTjFejg8dKi/I2pVnHQ/qI13wbDHpkOt+G7mHUdI1ofaba/snWa1uUYEFlbJCnoWA6EYIrgbLxFqWk3SaPqJBJUcMSNygnGDwMgf7VfjL8CP2tfid8EJGsNEvF1HQLmQPeaHqO6WzlI6sq5Bikx/y0jKt65HFfqn8Mf2sv2avivHBaa5fHwRrDkf6HrmJLMseohvwNqj085Ux719DSnh66vCVn2OnljL4GfSPhPX5xqEflP5QaTzWIG7gZLYHQcV6s3ihbjTV1F1b7RvYjCZxySOAfQcc9BXnieH4ZrU65odxYXsci7Y2sriC4VkPdfKYgjHU+9VtO1+LTbo2ssTyLLgqeGWNl7YOexPXseK644Sa6AoSWjNrWdfa9muGlRN+xdqYCgNnPOTk+/6V5Fqct4mcqVRflb5VGe55xz/nmuyvrS4vbgtp8QZpCQGXoM59eo68DNed+JtQ0Tw0Hn13ULa2hjyh8yZRhh1J5xkDqP5VXsJLcLHPXeowpbSznaVUfLGOcsOnfgV4Z8QfGcel2zXt7dJbi2TcecLwcg4Pp/McV5j8UP2uvAXhuCex8JhNWvmJUGE7o4/Q7yNpP0zX5sePPij4m8eXjT6tcuISSVgVjtGfXPWuDE46lQVk7sxnNLQ6n4q/FS88WajcRWtw8kDu2ZCTyD2Xvj+nT1rwhmJNKzk0yvlsRiJ1pc0jnbCiiiucR//W/EK50me0kHkIZUA5X1H+PoRVuw0F9dnkt9NaNZRl1jlbY54JKjdgEjtzzVuw1e5i2+S+5R0XqR9K1ItasGl/0tNrZ3fKBGV96+r9muh8p7WfXc5COz1mz8weRIUGQ6sCMEeo4IIqu7CUfPmOZeCvr7/Wu71i+0DU2iuhFKJY9iu8DYWWNeu4N/EBgZz+FcZqMUQYyxRyRhegkGAwJ4I7jj3pWcUaxmpS13Oi8OeKbjR3kaCNzeySI6XCk70CcnA75Gc5r6gl+LM3ht9P1No/NstQsVimibJikIyFDjqGHUHJxx6V8UmdFfzLdmjYHcPY+xq//a9xc232S8md0TLRjsGPU/8A6qpVIvSQTw8k+aGh9cfEC9s/iNoehTpcWllIsuzDk7kRm2kI3JZMkNg9OcHjFfM+vaXLo+q3Om+asy287QiRSMHB4PXjI5rEt9XvLSJFt5NhU5BAGfzxUl1qs+pzi6vJP33AZsdcdz71rGpFK0TL2NS95DPMZW2ngite0aYDA5yR8vOak0i30W6YLeXBg+c+YWGQR/DtH8+a9u8LfDyz1CSPU7O+gFv5g8lRMEzjpv3A8n07Zwa6aUmvebOWu0/cS1PFLqN4J8zRlWHOD/nmujt7qzksNqq4m5ymMoy47c5Ur1969N8RaFLBcXDajY6pc3K7dzRhWRFbBUhdvPpiuRsvB+iXDC5bXILcbCxjIZJEIyeUbO4DAzgg10xqtO6OKpTUlyy6HKaXqd3YXYNpePb7wUEiMy8NwQcc49a9Jvdc8Y6bpltb61BH9jvBshndI5RMkIMZUyZLFUDEAZG0nOM11WneG/Cvjm2isJ7q1g1S2ULFdWxIhuCTnbISu5H54bkA4yMc16r4Ya78Fw3Gk+LItP8AEmi2ZaRreYp9oQtwrRhwDux1KcHvkYqJVmtLf15B7BS1PkvVLW800zWdmJI4JlUywPuBJAypwcfUZrp/A+syHT7rShMftJHmWrMSCuOHXd0x0ODgde9fY+oPpPjTwiPD3gvTlubC7BhkhvSWNm6pmN1kJZ02c7WDYbkFfX5qf4X3mirdvc3cdrr1kDLHZDDmeLB3NH6HbnKuOecVwYmEMRBxmrP+v6fkUqE6VknzLv8A1ufEL53tnrk0ynP94/Wm18cfoAtAOKKSi4EyykHg1biu3jOVYis+jNWptbDTZ3Og+OvE3hq4S70DVbzTZozuWS0meFgfUFCK9Wh/ak+OkCNGPGOoyh8bjMUkYleh3OpbPvnJr5xyaNxrtp5jiKatCbXzZaqyWiZ9E3f7UXx1uYjEfGepxI2dwgdYt2Rg7jGqlvxJryTW/GfibxE4fXdVvdQKjC/aZpJcAnOAHYgDPpXIkmm5rOrj69T45t/MTqSe5O8rMeTUJJNJRXK5MgKKKKkAooooA//Z", "base64");
 
 // packages/dashboard/server.ts
@@ -93508,6 +94346,7 @@ import { createServer as createServer6 } from "node:http";
 import { randomBytes as randomBytes8, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 
 // packages/core/advisor-task.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_advisor();
 init_coordination();
@@ -93554,6 +94393,7 @@ init_coordination();
 init_backups();
 
 // packages/core/summary.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_intelligence();
 import { readdirSync as readdirSync10, existsSync as existsSync19 } from "node:fs";
@@ -93689,6 +94529,7 @@ var Intelligence = class {
 };
 
 // packages/core/resume.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var aiProviders2 = {
   codex: "Codex",
   claude: "Claude Code",
@@ -93728,17 +94569,20 @@ function resumeEvidence(store, projectIds, window3) {
 init_registry();
 
 // packages/inbox/service.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_intelligence();
 init_coordination();
 import { createHash as createHash21 } from "node:crypto";
 
 // packages/inbox/providers.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { execFile as execFile23 } from "node:child_process";
 import { promisify as promisify21 } from "node:util";
 
 // packages/inbox/gmail.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 var gmailId = external_exports.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
 var address2 = external_exports.email().max(254).regex(/^[\x21-\x7e]+$/);
@@ -94192,6 +95036,7 @@ var InboxProviderClient = class {
 };
 
 // packages/inbox/slack-oauth.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { execFile as execFile24, spawn as spawn13 } from "node:child_process";
 import { createHash as createHash20, randomBytes as randomBytes5 } from "node:crypto";
@@ -94978,6 +95823,7 @@ var InboxService = class {
 };
 
 // packages/dashboard/server-local-plugins.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 import { userInfo as userInfo3 } from "node:os";
 init_zod();
 async function handleLocalPluginRoute(ctx, url2, body) {
@@ -95177,6 +96023,7 @@ async function handleLocalPluginRoute(ctx, url2, body) {
 }
 
 // packages/dashboard/server-plugin-accounts.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 init_zod();
 async function handlePluginAccountRoute(ctx, url2, body) {
@@ -95298,7 +96145,11 @@ async function handlePluginAccountRoute(ctx, url2, body) {
   return false;
 }
 
+// packages/dashboard/view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/action-icons.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var actionPaths = {
   rate: "M3.35 6.05v5.5H1.15V6.05zM3.35 6.05l2.2 -4.4c1.1 0 1.65 0.83 1.38 1.93L6.65 4.95h3.3c0.83 0 1.38 0.66 1.21 1.43l-0.94 4.18c-0.17 0.61 -0.66 0.99 -1.26 0.99H3.35M15.35 18.15V12.65H13.15v5.5zM15.35 18.15l2.2 4.4c1.1 0 1.65 -0.83 1.38 -1.93L18.65 19.25h3.3c0.83 0 1.38 -0.66 1.21 -1.43l-0.94 -4.18C22.06 13.04 21.57 12.65 20.96 12.65H15.35",
   up: "M7 11v10H3V11zM7 11l4-8c2 0 3 1.5 2.500 3.500L13 9h6c1.500 0 2.500 1.200 2.200 2.600l-1.700 7.600c-.3 1.100-1.200 1.800-2.300 1.800H7",
@@ -95384,6 +96235,7 @@ function editButton(label) {
 init_providers();
 
 // packages/dashboard/dialog-dismiss.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var dialogDismissPath = "m6 6 12 12M18 6 6 18";
 var dialogDismissIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="${dialogDismissPath}"/></svg>`;
 function dialogCorner(id2 = "", inForm = false) {
@@ -95392,6 +96244,7 @@ function dialogCorner(id2 = "", inForm = false) {
 }
 
 // packages/dashboard/overview-layout.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var overviewLayoutCss = `
 #overview>.overview-usage>article:not(#overview-activity-card){height:var(--overview-detail-height,auto);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 `;
@@ -95419,6 +96272,7 @@ function syncOverviewCardHeights() {
 `;
 
 // packages/dashboard/overview-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var overviewViewCss = `
 .suggestion-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #overview-suggestion-list h3{font-size:16px;font-weight:550;margin:14px 0 4px}
@@ -95718,6 +96572,7 @@ $('overview-impact-report').onclick = () => { nav('settings'); settingsPage('rep
 `;
 
 // packages/dashboard/time-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var timeHtml = `
 <section id="time" hidden data-loading="true" aria-busy="true">
 <div id="time-metrics" class="metrics"><div class="metric metric-skeleton"></div><div class="metric metric-skeleton"></div><div class="metric metric-skeleton"></div><div class="metric metric-skeleton"></div></div>
@@ -95939,7 +96794,11 @@ function renderTimeView(d) {
 }
 `;
 
+// packages/dashboard/report-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/view-toolbar.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var searchIcon = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
 var sortIcon = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>`;
 var infoIcon = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>`;
@@ -96639,6 +97498,7 @@ $('report-manager').onclick = () => saveReport('manager', $('report-manager'));
 `;
 
 // packages/dashboard/license-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var glyph = (path2) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path2}"/></svg>`;
 var icons = {
   key: "M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM10.8 12.2 19 4m-3 3 2 2m-4.5.5 2 2",
@@ -97008,7 +97868,11 @@ async function loadLicenseRemote() {
 if ($('license-remote-state')) setTimeout(() => void loadLicenseRemote(), 1300);
 `;
 
+// packages/dashboard/efficiency-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/optimization-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var optimizationHtml = `
 <button id="inspect-usage" class="text-button icon-label" type="button" aria-haspopup="dialog">${actionIcon("file")}<span>Usage details and optimization history</span></button>
 <dialog id="usage-details" class="dialog-lg" aria-labelledby="usage-details-heading">
@@ -97597,6 +98461,7 @@ $('overview-open-spend').onclick = () => nav('spend');
 `;
 
 // packages/dashboard/spend-pulse-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var monthRecapHtml = `
 <article id="month-recap" hidden>
 <div class="section-head"><h2 id="month-recap-title">Your month in AI</h2><button type="button" id="month-recap-report" class="text-button icon-label">${actionIcon("file")}<span>Make a report</span></button></div>
@@ -97872,6 +98737,7 @@ for (const key of ['weekly', 'monthly', 'limits'])
 `;
 
 // packages/dashboard/authorship-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var authorshipHtml = `
 <article id="overview-authorship-card" data-loading="true">
 <div class="section-head"><h2>How much of your code does AI write?</h2><span id="authorship-status" class="muted" role="status"></span></div>
@@ -98074,6 +98940,7 @@ function renderAuthorship() {
 `;
 
 // packages/dashboard/appearance.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var appAppearanceCss = `
 :root{--warn-bg:#f5f9ff;--warn-line:#cfe0ff;--warn-ink:#1f3a68;--warn-body:#5d6b82;--warn-icon:#3b82f6;--warn-dot:#3b82f6;--warn-chip:#e3edff;--warn-count:#1d5bd6}
 html[data-theme=dark]{--warn-bg:#1a2231;--warn-line:#2c3a55;--warn-ink:#cad9f5;--warn-body:#9ba8bf;--warn-icon:#6ea0f7;--warn-dot:#6ea0f7;--warn-chip:#25324b;--warn-count:#8fb6fa}
@@ -98131,7 +98998,11 @@ main[data-page=settings] .filter-period{display:none}
 @media(prefers-reduced-motion:reduce){button,.button-link{transition:none}}
 `;
 
+// packages/dashboard/themes.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/theme-art.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var themeArt = {
   "system": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-sys-ss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1840"/><stop offset="0.55" stop-color="#8a5fc9"/><stop offset="1" stop-color="#ffb38a"/></linearGradient><radialGradient id="ym-sys-ssg"><stop offset="0" stop-color="#ffb36b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffb36b" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#ym-sys-ss)"/><g fill="#fff" opacity="0.7"><circle cx="149" cy="26" r="0.7"/><circle cx="63" cy="43" r="0.9"/><circle cx="161" cy="55" r="0.7"/><circle cx="109" cy="57" r="1.2"/><circle cx="19" cy="26" r="1.2"/><circle cx="297" cy="57" r="0.9"/><circle cx="54" cy="19" r="0.7"/><circle cx="47" cy="53" r="1.2"/><circle cx="26" cy="43" r="1.2"/><circle cx="279" cy="56" r="0.7"/><circle cx="214" cy="45" r="0.9"/><circle cx="280" cy="48" r="0.7"/><circle cx="128" cy="24" r="0.7"/><circle cx="67" cy="54" r="0.9"/></g><circle cx="160" cy="118" r="70" fill="url(#ym-sys-ssg)"/><circle cx="160" cy="118" r="20" fill="#ffb36b"/><path d="M0 120 Q20 120 20 116 Q60 112.68728488224802 60 120 Q100 126.94867473874466 100 126 Q140 125.27549237953228 140 120 Q180 115.10138051478843 180 118 Q220 119.90870174183883 220 119 Q260 118.98982129577476 260 121 Q300 123.03185945445526 300 124 Q340 125.77446702271027 340 119 L320 180 L0 180Z" fill="#7b5fc4" opacity="0.95"/><path d="M0 138 Q20 138 20 142 Q60 146.2086168940065 60 146 Q100 146.06089476706828 100 138 Q140 130.01792461908255 140 130 Q180 130.5276959128606 180 137 Q220 144.0389798063301 220 143 Q260 142.24745980323343 260 142 Q300 141.05514722592397 300 138 Q340 134.5464562366046 340 137 L320 180 L0 180Z" fill="#4e3a92" opacity="1"/><path d="M0 156 Q20 156 20 154 Q60 152.3315047792865 60 154 Q100 156.61920915414333 100 155 Q140 154.1793723316731 140 156 Q180 157.45488054034672 180 158 Q220 157.76008425751274 220 154 Q260 149.91740402935739 260 150 Q300 149.18435188176824 300 155 Q340 160.72456714935043 340 157 L320 180 L0 180Z" fill="#2c2160" opacity="1"/></svg>',
   "light": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-light-ls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff"/><stop offset="1" stop-color="#f7f3ff"/></linearGradient><radialGradient id="ym-light-lsg"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#ym-light-ls)"/><circle cx="240" cy="54" r="40" fill="url(#ym-light-lsg)"/><circle cx="240" cy="54" r="16" fill="#ffd27a"/><g fill="#fff" opacity=".9"><ellipse cx="80" cy="46" rx="26" ry="8"/><ellipse cx="98" cy="40" rx="16" ry="9"/><ellipse cx="170" cy="70" rx="20" ry="6"/></g><path d="M0 120 Q20 120 20 116 Q60 112.68728488224802 60 120 Q100 126.94867473874466 100 126 Q140 125.27549237953228 140 120 Q180 115.10138051478843 180 118 Q220 119.90870174183883 220 119 Q260 118.98982129577476 260 121 Q300 123.03185945445526 300 124 Q340 125.77446702271027 340 119 L320 180 L0 180Z" fill="#cdbff0" opacity="1"/><path d="M0 138 Q20 138 20 142 Q60 146.2086168940065 60 146 Q100 146.06089476706828 100 138 Q140 130.01792461908255 140 130 Q180 130.5276959128606 180 137 Q220 144.0389798063301 220 143 Q260 142.24745980323343 260 142 Q300 141.05514722592397 300 138 Q340 134.5464562366046 340 137 L320 180 L0 180Z" fill="#a891e6" opacity="1"/><path d="M0 156 Q20 156 20 154 Q60 152.3315047792865 60 154 Q100 156.61920915414333 100 155 Q140 154.1793723316731 140 156 Q180 157.45488054034672 180 158 Q220 157.76008425751274 220 154 Q260 149.91740402935739 260 150 Q300 149.18435188176824 300 155 Q340 160.72456714935043 340 157 L320 180 L0 180Z" fill="#8463d9" opacity="1"/></svg>',
@@ -98433,6 +99304,7 @@ document.getElementById('palette').onchange = async (event) => {
 `;
 
 // packages/dashboard/select-picker.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var selectIcons = {
   project: "M3 6h7l2 3h9v11H3z",
   chat: "M4 5h16v11H9l-5 4z",
@@ -98592,6 +99464,7 @@ installSelectPickers();
 `;
 
 // packages/dashboard/menu-style.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var surface = ":is([role=menu],.menu-surface)";
 var item = ":is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],.menu-item)";
 var keys2 = "html:not([data-input=pointer])";
@@ -98635,7 +99508,11 @@ var menuInputScript = String.raw`
 })();
 `;
 
+// packages/dashboard/chat-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/ui/service-icons.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var marks = {
   // OpenAI, Google, OpenRouter, Devin, Goose and Qwen marks from Lobe Icons (github.com/lobehub/lobe-icons).
   openai: { viewBox: "0 0 24 24", path: "M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z" },
@@ -98715,10 +99592,15 @@ function serviceTitle(tag, provider, label = name(provider)) {
 // packages/dashboard/chat-view.ts
 init_attachments();
 
+// packages/dashboard/account-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/copilot-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_providers();
 
 // packages/dashboard/provider-header.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function providerHeader(provider4, headingId = "ai-provider-" + provider4.id) {
   const note = provider4.desktopApp ? `The ${provider4.desktopApp} updates itself separately. This is the ${provider4.title} copy YottaMod uses for chats.` : `This is the ${provider4.title} copy YottaMod uses for chats.`;
   return `<header class="ai-provider-header">${serviceIcon(provider4.id === "openai" ? "openai" : provider4.icon)}
@@ -98970,6 +99852,7 @@ function loadCopilotBilling() {
 `;
 
 // packages/dashboard/cursor-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var cursorIntegrationHtml = `
 <div class="account-setup-step" id="cursor-integration">
   <div class="service-title">${serviceIcon("cursor")}<div><strong>Cursor IDE extension</strong>
@@ -101321,6 +102204,7 @@ onForm('chat-account-form', async (values, form) => {
 `;
 
 // packages/dashboard/chat-answer.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatAnswerScript = String.raw`
 function chatSourceUrl(value) {
   try {
@@ -101678,6 +102562,7 @@ function renderChatResponse(turn, text) {
 `;
 
 // packages/dashboard/chat-inspector.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatInspectorHtml = `
 <div id="chat-inspector-divider" role="separator" aria-label="Inspector width" aria-orientation="vertical"
      aria-controls="chat-inspector" aria-valuemin="176" aria-valuemax="560" aria-valuenow="360" tabindex="0" hidden></div>
@@ -102018,6 +102903,7 @@ init_providers();
 init_codex_cloud();
 
 // packages/dashboard/chat-plugin-accounts-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatPluginAccountsScript = String.raw`// Git also has no account: its repositories are saved on the server and apply to every chat.
 function renderGitTool(error) {
   const usable = Boolean(state?.canManageProjects && !state.paused), repositories = usable ? state.localRepositories || [] : [];
@@ -102668,6 +103554,7 @@ $("notion-reconnect-continue").onclick = () => {
 `;
 
 // packages/dashboard/chat-databases-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatDatabasesScript = String.raw`// Local databases also has no account: SQLite paths are saved on the server, Postgres connection URLs in Keychain.
 let databaseFile = "";
 function renderDatabasesTool(error) {
@@ -102904,10 +103791,15 @@ $("databases-connect").onclick = () => openDatabaseDialog();
 $("databases-add").onclick = () => openDatabaseDialog();
 `;
 
+// packages/dashboard/chat-commands-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/plugins-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_providers();
 
 // packages/dashboard/plugin-logos.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var pluginLogos = {
   github: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgZmlsbD0iI2ZmZiIgdmlld0JveD0iMCAwIDE2IDE2Ij4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNOCAxLjNhNi42NjUgNi42NjUgMCAwIDEgNS40MTMgMTAuNTYgNi42NzcgNi42NzcgMCAwIDEtMy4yODggMi40MzJjLS4zMzMuMDY3LS40NTgtLjE0Mi0uNDU4LS4zMTYgMC0uMjI2LjAwOC0uOTQyLjAwOC0xLjgzNCAwLS42MjUtLjIwOC0xLjAyNS0uNDUtMS4yMzMgMS40ODMtLjE2NyAzLjA0Mi0uNzM0IDMuMDQyLTMuMjkyYTIuNTggMi41OCAwIDAgMC0uNjg0LTEuNzkyYy4wNjctLjE2Ni4zLS44NS0uMDY2LTEuNzY2IDAgMC0uNTU5LS4xODQtMS44MzQuNjgzYTYuMTg2IDYuMTg2IDAgMCAwLTEuNjY2LS4yMjVjLS41NjcgMC0xLjEzNC4wNzUtMS42NjcuMjI1LTEuMjc1LS44NTgtMS44MzMtLjY4My0xLjgzMy0uNjgzLS4zNjcuOTE2LS4xMzQgMS42LS4wNjcgMS43NjZhMi41OTQgMi41OTQgMCAwIDAtLjY4MyAxLjc5MmMwIDIuNTUgMS41NSAzLjEyNSAzLjAzMyAzLjI5Mi0uMTkyLjE2Ni0uMzY3LjQ1OC0uNDI1Ljg5MS0uMzgzLjE3NS0xLjM0Mi40NTktMS45NDItLjU1LS4xMjUtLjItLjUtLjY5MS0xLjAyNS0uNjgzLS41NTguMDA4LS4yMjUuMzE3LjAwOS40NDIuMjgzLjE1OC42MDguNzUuNjgzLjk0MS4xMzMuMzc2LjU2NyAxLjA5MiAyLjI0Mi43ODQgMCAuNTU4LjAwOCAxLjA4My4wMDggMS4yNDIgMCAuMTc0LS4xMjUuMzc0LS40NTguMzE2YTYuNjYyIDYuNjYyIDAgMCAxLTQuNTU5LTYuMzI1QTYuNjY1IDYuNjY1IDAgMCAxIDggMS4zWiIvPgo8L3N2Zz4K",
   notion: "data:image/png;base64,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KVOmiH379il7TqauCtMArVsa0VLi90Quix45ciRlGFPdAQMGiI4dO4px48aljGPbM5QEsGwozcO+6g7A7HBIF79x48ZKoaL7uXr1qlp21PYhwgr7MnwVIotITgfhdOWuU6eO+gJGjRol2rRpky5azF+uYIkTJ07Ens0bTAvNmjVT9pvBgwcLU5PlywratGDm7ec+lASweYq12f3794uZM2cWWg+2rcyYMUONDZkiY+QLm4SSABMkvy30/v37YtGiReareXEfegKKguKWLVvE2bNni/KK87jFigBmT9OmTVMLNM6R9VmAvCOA/UINGjRIW727d++q/T5pI4QsIO8IYDmTTVWYsNPJhg0b1A64dOFh8s87AliyHD58uNKA0wGJ9jt16lS1uTddnLD45x0BAMe0c8WKFbH15FRgXr9+Xa01pAoLk19eEsBgy2I+ezszyapVq4TcEpkpivOwvCRAo4b9BltOOmGLCl0RXVJYJa8JYCBet26dWmRPBzDGOrTqsEpeEwCobJaaN29eRnyXLl0q0JRZqA+b5D0BAEo307lz57TYsp4wffp0tXWR7SthklCao4sKEHt4OPXSu3fvtP39yZMnRcOGDdX2FwbxsEi4mkMWqHTp0kUdusuUBGZr9IgwSbEhAFBZmCls97JejAkLCcWKAM6bMSsKWz+fiexiRQAV5fA1C/X5IoES4GpnQSLYmCkyWUwT47t8DpQAFrlZz3UtgL98+XLXxfCVf6AEsNl2yJAhvjL+10gsqrMDujBhL9DAgQMLi+Y8PFACqA2n5LHZByXskjaFzVgLFy4U8uirePr0adxBazMeA3FhZopM+43MtGzeB05AkyZNBL8ryFbkoW6xbds2sWPHjrikMLCxIMMWE6acBw8ejAs3H9hdsXHjRtMr7j4UsyXZCqzIxIkT4457yponPcuzASnzvnXrliftNknxzTQ4e9y3b19fh6klCZ7sHlV6sgvz5K5sb8KECd6NGzdS5m96jhw5Mq4c8iSoGZz1vTVTBAcvbt++rXajxTU7Hw+08qFDh8b+F2EeK+Ke0zCMN/yXItPSpM4KWxFHjdhFh9mCyQJry2EQawRwbIjzwD179kz5845MlcesgAtSsAPhiio2/lVkliHwMcBMHFPx1q1bfbVS870w3TMW2RSrBFBwPn3+w5NKzH2aqcJz5UcrZ9siZwY4Nsu2eNaU2aHNSUmbYq0LMgvNlkHWZk+dOmV6i0ePHsU9/8sDWxf5/w8A4hg/cJyc16fo9e8IzEMZ+OlwfcoeSymOJUzSkCNsUpGC/qFToCflk0preDx79kx0795dzd21N8Yzpok9evRQ3RSVBwztTOAS7/XvCYirQYcAwIMQG303g/+9e/dEoGfbsp5HFSGBM2fOeHIWEjetk2R4smKenN2oqaecmyeFEycMbtKkSUWorb+ogf6uxk+Wa9asCQWYfgilMUizh9e8eXNP/lPOyi9rctYFyQorYUEEOw17/20L/TWmDOb+WGo5koQzT9/r3xXQHSaewKfLwZ+fivixP/1LfXIyCJsFQ/3HxMD1wIEDaftqwjV4AAgA+vcFKGOAqMFLvGqAAZB3eJc02BVBmmGZfYFLzr8AkwymekzzGFBpoboFAiDg4QCPMA1eGH5fYNYh23unBGRb+OLwvnVFrDiAZLMOEQE20fWRdkSAD5BsRokIsImuj7QjAnyAZDNKRIBNdH2kHRHgAySbUSICbKLrI+2IAB8g2YwSEWATXR9pRwT4AMlmlIgAm+j6SDsiwAdINqNEBNhE10faEQE+QLIZJSLAJro+0o4I8AGSzSj/ARrWXUmc1sBUAAAAAElFTkSuQmCC",
@@ -103839,6 +104731,7 @@ $("chat-commands").addEventListener("mousedown", event => event.preventDefault()
 `;
 
 // packages/dashboard/chat-plugins-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_providers();
 var chatPluginsScript = String.raw`// Plugins: the Plugins view (side nav) connects and manages each one. Connected plugins apply to every chat;
 // the server attaches them for agents marked plugins in providers.ts, and Read-only still decides whether they may make changes.
@@ -104227,6 +105120,7 @@ pluginDetail.addEventListener("close", () => { chatCommands.at = 0; });
 `;
 
 // packages/dashboard/chat-css.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatStyles = `.plugin-confirm .plugin-confirm-head{display:flex;justify-content:flex-start;align-items:center;gap:12px;margin:0 0 12px;padding:0;border:0}.plugin-confirm-head h2{margin:0;font-size:17px;line-height:1.3}.plugin-confirm p{margin:0;line-height:1.5;color:var(--muted)}.plugin-confirm [role=alert]:empty{display:none}
 main[data-page=chat]{height:100dvh;display:flex;flex-direction:column;overflow:auto}
 main[data-page=chat]>.statusline,main[data-page=chat] #subtitle{display:none}
@@ -104751,6 +105645,7 @@ ${chatInspectorCss}
 `;
 
 // packages/dashboard/chat-run-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatRunScript = String.raw`function chatStepLabel(step, now) {
   const seconds = Math.max(0, Math.round((now - Date.parse(step.since)) / 1000));
   const time = seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + String(seconds % 60).padStart(2, "0") + "s";
@@ -105587,6 +106482,7 @@ async function watchChat(run) {
 `;
 
 // packages/dashboard/chat-composer-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatComposerScript = String.raw`const chatCompactionPrompt = ${JSON.stringify(compactionPrompt)};
 let previewKey, previewTimer, chatRoutePreview;
 const chatOfferedModels = new Map();
@@ -106338,7 +107234,11 @@ function makeChatTurn(prompt, id) {
 }
 `;
 
+// packages/dashboard/chat-history-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/chat/chat-title.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function chatTitle(prompt) {
   const words2 = 7, chars = 52;
   let text9 = String(prompt || "").replace(/```[\s\S]*?(```|$)/g, " ").replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
@@ -107361,6 +108261,7 @@ function confirmChatDelete() {
 `;
 
 // packages/dashboard/chat-project-new.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chatProjectNewHtml = `<dialog id="chat-project-new" class="connect-dialog dialog-md" aria-labelledby="chat-project-new-title">
   ${dialogCorner("chat-project-new-close")}
   <h2 id="chat-project-new-title">New project</h2>
@@ -109139,6 +110040,7 @@ ${chatInspectorScript}${chatProjectNewScript}
 `;
 
 // packages/dashboard/daily-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var glyph2 = (path2) => `<svg class="action-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path2}"/></svg>`;
 var clockGlyph = glyph2("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7.5V12l3 2");
 var sunGlyph = glyph2("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4");
@@ -110525,6 +111427,7 @@ $('thoughts-city-form').onsubmit = async event => {
 `;
 
 // packages/ui/chart-tooltip.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 function installChartTooltips() {
   const panel = document.createElement("div");
   panel.className = "ym-chart-tooltip";
@@ -110650,6 +111553,7 @@ var chartTooltipCss = `
 `;
 
 // packages/dashboard/pricing-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var pricingHtml = `
 <p class="pricing-status muted"><span id="pricing-sync-status" role="status"></span><button id="resume-catalog" type="button" class="text-button" hidden>Turn on</button><button id="refresh-catalog" type="button" class="edit-icon" aria-label="Refresh pricing" title="Refresh pricing">${actionIcon("refresh")}</button></p>`;
 var pricingCss = `
@@ -110669,6 +111573,7 @@ function renderPricingStatus(sync) {
 `;
 
 // packages/dashboard/dashboard-actions-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var dashboardActionsScript = String.raw`async function control(action, extra = {}) {
     await api('control', { action, ...extra });
     dirty = false;
@@ -110889,6 +111794,7 @@ onForm('enrollment', async ({path, name}) => {
 `;
 
 // packages/dashboard/settings-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var settingsScript = String.raw`function settingsPage(key, focus = false) {
     for (const panel of document.querySelectorAll('[data-settings-panel]')) panel.hidden = panel.dataset.settingsPanel !== key;
     for (const button of document.querySelectorAll('[data-settings]')) {
@@ -111302,6 +112208,20 @@ function renderSettings() {
 /** The project the trial-ended page acts on; the window's own project until another is picked there. */
 let licenseProject;
 let licenseWatch;
+// Retry access asks about the license here instead of reloading into the same page (Xavier, Dec 22 2026). A paired
+// browser may not run the check, so it only reads the current answer.
+async function retryAccess(say) {
+    say('Checking your license…');
+    let answer;
+    try {
+        if (remoteBrowser()) {
+            const { license } = await api('access', undefined, licenseProject);
+            answer = { premium: license.premium, reason: license.message };
+        } else answer = await api('license/check', {}, '');
+    } catch { say('Couldn’t check your license. Open YottaMod, then try again.'); return; }
+    if (answer.premium) { location.reload(); return; }
+    say('Still locked. ' + answer.reason);
+}
 async function licenseAccess() {
     if (!licenseLocked) clearChatView();
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
@@ -111419,8 +112339,12 @@ async function licenseAccess() {
         license = el('a');
     license.href = 'yottamod://dashboard?section=license';
     license.className = 'button-link primary icon-label';
-    license.append(glyph('key'), el('span', 'Trial and license options'));
-    action(licenseActions, 'Retry access', () => location.reload(), '', 'refresh');
+    license.append(glyph('key'), el('span', 'Open YottaMod'));
+    const retryResult = el('p');
+    retryResult.className = 'license-feedback';
+    retryResult.setAttribute('role', 'status');
+    licenseActions.before(retryResult);
+    action(licenseActions, 'Retry access', () => retryAccess(text => { retryResult.textContent = text; }), '', 'refresh');
     // The License window is on the Mac; a paired browser can't open it, so it says where to go instead.
     if (remoteBrowser()) intro.append(el('p', 'Buy or activate a license in YottaMod on your Mac.'));
     else licenseActions.append(license);
@@ -111511,7 +112435,7 @@ async function licenseAccess() {
             const next = (access.projects || []).find(other => other.id !== project);
             const done = 'Project data deleted. No other projects were changed.';
             // The deleted project is gone, so the page moves on to another one and keeps the message.
-            if (next) { licenseProject = next.id; panel.remove(); await licenseAccess(); $('license-access')?.querySelector('.license-feedback')?.replaceChildren(done); }
+            if (next) { licenseProject = next.id; panel.remove(); await licenseAccess(); $('license-access')?.querySelector(':scope > .license-feedback')?.replaceChildren(done); }
             else result.textContent = done;
         } catch {
             result.textContent = 'Action was not accepted. Your history has not been reset.';
@@ -111546,6 +112470,7 @@ let lastCatalogDueCheck = 0;
 `;
 
 // packages/dashboard/remote-phone.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var p = ":root body.remote-browser";
 var bar = "56px";
 var remotePhoneCss = `@media(max-width:640px){
@@ -111581,7 +112506,11 @@ ${p} #chat-history-dialog #chat-history-list .chat-history-project-action{width:
 ${p} .account-menu{left:auto!important;right:max(8px,env(safe-area-inset-right))!important;width:min(300px,calc(100vw - 16px));max-width:none}
 }`;
 
+// packages/dashboard/remote-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+
 // packages/dashboard/pair-art.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var pairArt = `<div class="remote-pair-art" aria-hidden="true"><svg viewBox="0 0 560 190" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="rpa-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1d4f"/><stop offset="1" stop-color="#1d1830"/></linearGradient><linearGradient id="rpa-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7134d5"/><stop offset="1" stop-color="#b48cf2"/></linearGradient><linearGradient id="rpa-link" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b48cf2"/><stop offset=".5" stop-color="#7134d5"/><stop offset="1" stop-color="#b48cf2"/></linearGradient><filter id="rpa-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5b25b8" flood-opacity=".16"/></filter></defs><ellipse cx="280" cy="176" rx="250" ry="10" class="f-soft"/><g filter="url(#rpa-shadow)"><rect x="24" y="22" width="196" height="124" rx="10" fill="#cfc4e3"/><rect x="30" y="28" width="184" height="112" rx="6" fill="url(#rpa-screen)"/><path d="M8 148h228l-10 14H18z" fill="#e1d9ef"/><rect x="104" y="148" width="36" height="4" rx="2" fill="#cfc4e3"/></g><g><rect x="40" y="38" width="38" height="92" rx="4" fill="#ffffff" opacity=".06"/><rect x="46" y="46" width="24" height="4" rx="2" fill="#b48cf2"/><rect x="46" y="58" width="20" height="3" rx="1.5" fill="#ffffff" opacity=".35"/><rect x="46" y="68" width="22" height="3" rx="1.5" fill="#ffffff" opacity=".35"/><rect x="46" y="78" width="18" height="3" rx="1.5" fill="#ffffff" opacity=".35"/><rect x="88" y="40" width="54" height="5" rx="2.5" fill="#ffffff" opacity=".85"/><rect x="88" y="50" width="80" height="3" rx="1.5" fill="#ffffff" opacity=".3"/><g fill="url(#rpa-bar)"><rect x="90" y="96" width="10" height="28" rx="2"/><rect x="106" y="84" width="10" height="40" rx="2"/><rect x="122" y="102" width="10" height="22" rx="2"/><rect x="138" y="74" width="10" height="50" rx="2"/><rect x="154" y="90" width="10" height="34" rx="2"/></g><circle cx="190" cy="88" r="14" fill="none" stroke="#ffffff" stroke-opacity=".15" stroke-width="5"/><circle cx="190" cy="88" r="14" fill="none" stroke="#b48cf2" stroke-width="5" stroke-linecap="round" stroke-dasharray="62 88" transform="rotate(-90 190 88)"/></g><g filter="url(#rpa-shadow)"><rect x="336" y="28" width="200" height="132" rx="10" class="f-surface s-line"/><path d="M336 38a10 10 0 0 1 10-10h180a10 10 0 0 1 10 10v12H336z" class="f-soft"/><circle cx="348" cy="39" r="3" fill="#e7a3b4"/><circle cx="358" cy="39" r="3" fill="#ecd59a"/><circle cx="368" cy="39" r="3" fill="#a9dcb6"/><rect x="384" y="34" width="130" height="10" rx="5" class="f-surface s-line"/><text x="392" y="42" font-size="7" font-family="-apple-system,BlinkMacSystemFont,sans-serif" class="f-muted">yottamod.com/app</text></g><g class="pa-mirror"><rect x="346" y="58" width="34" height="94" rx="4" class="f-soft"/><rect x="352" y="66" width="20" height="4" rx="2" class="f-accent"/><rect x="352" y="78" width="18" height="3" rx="1.5" class="f-line"/><rect x="352" y="88" width="20" height="3" rx="1.5" class="f-line"/><rect x="352" y="98" width="16" height="3" rx="1.5" class="f-line"/><rect x="390" y="60" width="54" height="5" rx="2.5" class="f-ink"/><rect x="390" y="70" width="80" height="3" rx="1.5" class="f-line"/><g fill="url(#rpa-bar)"><rect x="392" y="116" width="10" height="28" rx="2"/><rect x="408" y="104" width="10" height="40" rx="2"/><rect x="424" y="122" width="10" height="22" rx="2"/><rect x="440" y="94" width="10" height="50" rx="2"/><rect x="456" y="110" width="10" height="34" rx="2"/></g><circle cx="500" cy="110" r="14" fill="none" class="s-soft" stroke-width="5"/><circle cx="500" cy="110" r="14" fill="none" class="s-accent" stroke-width="5" stroke-linecap="round" stroke-dasharray="62 88" transform="rotate(-90 500 110)"/></g><path class="pa-link" d="M232 92 C 262 70, 298 70, 328 92" fill="none" stroke="url(#rpa-link)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/><g class="pa-lock" transform="translate(280 70)"><circle r="22" class="f-surface s-line"/><circle r="17" class="f-accent"/><path d="M-6 -1v-4a6 6 0 0 1 12 0v4" fill="none" class="s-surface" stroke-width="2.2" stroke-linecap="round"/><rect x="-8.5" y="-1.5" width="17" height="12" rx="2.5" class="f-surface"/><circle cy="3.6" r="1.8" class="f-accent"/><rect x="-.8" y="4" width="1.6" height="3.6" rx=".8" class="f-accent"/></g><text x="122" y="184" text-anchor="middle" font-size="11" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,sans-serif" class="f-muted">Your Mac</text><text x="436" y="184" text-anchor="middle" font-size="11" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,sans-serif" class="f-muted">This browser</text><text x="280" y="114" text-anchor="middle" font-size="10" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,sans-serif" class="f-accent">Encrypted</text></svg></div>`;
 var pairArtCss = `.remote-pair-art .f-surface{fill:var(--surface)}.remote-pair-art .s-surface{stroke:var(--surface)}.remote-pair-art .f-soft{fill:var(--accent-soft)}.remote-pair-art .s-soft{stroke:var(--accent-soft)}.remote-pair-art .f-line{fill:var(--line)}.remote-pair-art .s-line{stroke:var(--line)}.remote-pair-art .f-muted{fill:var(--muted)}.remote-pair-art .s-muted{stroke:var(--muted)}.remote-pair-art .f-ink{fill:var(--ink)}.remote-pair-art .s-ink{stroke:var(--ink)}.remote-pair-art .f-accent{fill:var(--accent)}.remote-pair-art .s-accent{stroke:var(--accent)}.remote-pair-art{max-width:460px;margin:6px 0 18px}.remote-pair-art svg{width:100%;height:auto;display:block}.remote-pair-art .pa-link{animation:rpa-flow 1.4s linear infinite}@keyframes rpa-flow{to{stroke-dashoffset:-22}}.remote-pair-art[data-state=off] .pa-link{animation:none;opacity:.35}.remote-pair-art[data-state=off] .pa-lock{opacity:.45}.remote-pair-art[data-state=connecting] .pa-link{animation-duration:.6s;opacity:.7}.remote-pair-art[data-state=connecting] .pa-lock{animation:rpa-pulse 1.2s ease-in-out infinite}@keyframes rpa-pulse{50%{opacity:.4}}.remote-pair-art .pa-lock{transition:opacity .3s}@media(prefers-reduced-motion:reduce){.remote-pair-art .pa-link,.remote-pair-art .pa-lock{animation:none!important}}`;
 
@@ -111780,6 +112709,7 @@ $('remote-forget-continue').onclick = async () => {
 `;
 
 // packages/dashboard/charts-script.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chartsScript = String.raw`function chartValue(key, value) {
     if (!key.endsWith('Ms')) return exact(value) + ' tokens';
     const seconds = Math.floor(value / 1000), hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60);
@@ -111932,6 +112862,7 @@ function chart(target, rows, keys, labels, format, showGaps = false) {
 `;
 
 // packages/dashboard/admin-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var glyphs = {
   today: actionPaths.calendar,
   customers: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14a6.500 6.500 0 0 1 3.500 6",
@@ -112679,6 +113610,7 @@ $("admin-ask").onsubmit = event => {
 `;
 
 // packages/dashboard/nav-history.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var chevron = (d) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 var navHistoryHtml = `<button type="button" id="nav-back" class="nav-history" aria-label="Back" title="Back (\u2318[)" disabled>${chevron("m15 6-6 6 6 6")}</button><button type="button" id="nav-forward" class="nav-history" aria-label="Forward" title="Forward (\u2318])" disabled>${chevron("m9 6 6 6-6 6")}</button>`;
 var navHistoryScript = String.raw`
@@ -112746,6 +113678,7 @@ navHistoryRecord();
 `;
 
 // packages/dashboard/title-bar.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var titleBarControls = ["#sidebar-toggle", ".nav-history", "#chat-header-menu"];
 var titleBarScript = String.raw`
 (() => {
@@ -114433,6 +115366,7 @@ ${titleBarScript}
 `;
 
 // packages/dashboard/mac-user.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { execFile as execFile25 } from "node:child_process";
 import { userInfo as userInfo4 } from "node:os";
@@ -114475,11 +115409,13 @@ async function accountUser(store) {
 }
 
 // packages/dashboard/daily-gigs.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { execFile as execFile26 } from "node:child_process";
 import { promisify as promisify23 } from "node:util";
 
 // packages/core/post-text.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 var entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#x27": "'", "#39": "'", "#x2F": "/", "#47": "/" };
 function plainText(html2) {
   return html2.replace(/<\s*(?:p|br|li|div)\b[^>]*>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (match, name2) => {
@@ -114873,12 +115809,14 @@ async function dailyGigs(store, options = {}) {
 }
 
 // packages/dashboard/daily-calendar.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { spawn as spawn14 } from "node:child_process";
 import { existsSync as existsSync21 } from "node:fs";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 
 // packages/dashboard/daily-google.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 var api2 = "https://www.googleapis.com/calendar/v3/";
 var color2 = (value) => value && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : void 0;
@@ -115219,6 +116157,7 @@ async function dailyAlerts(read6 = calendarBridge, available = calendarAvailable
 }
 
 // packages/dashboard/remote-access.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_accounts();
 init_attachments();
@@ -115559,6 +116498,7 @@ var RemoteAccess = class {
 };
 
 // packages/dashboard/account.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_accounts();
 init_windows_store();
@@ -115815,6 +116755,7 @@ var YottaModAccount = class {
 init_daily_draft();
 
 // packages/dashboard/daily-apply.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 init_accounts();
 import { execFile as execFile30 } from "node:child_process";
@@ -115995,6 +116936,7 @@ var DailyApply = class {
 };
 
 // packages/dashboard/daily-replies.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 var gmail = "https://gmail.googleapis.com/gmail/v1/users/me/";
 var freeMail = /* @__PURE__ */ new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "fastmail.com", "hey.com"]);
@@ -116050,6 +116992,7 @@ async function gigReplies(sources2, items) {
 }
 
 // packages/dashboard/daily-thoughts.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_zod();
 import { spawn as spawn16 } from "node:child_process";
 import { existsSync as existsSync22 } from "node:fs";
@@ -116497,6 +117440,7 @@ var commandShape2 = external_exports.discriminatedUnion("action", [
 ]);
 
 // packages/dashboard/codex-account-setup.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 init_agent();
 init_codex2();
@@ -116605,6 +117549,7 @@ async function reconnectCodexAccount(store, projectId, executable, accountId, re
 }
 
 // packages/dashboard/claude-account-setup.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 init_claude2();
 import { spawn as spawn17 } from "node:child_process";
@@ -116742,6 +117687,7 @@ async function connectClaudeAccount(store, projectId, executable, details, reque
 }
 
 // packages/dashboard/claude-cloud-setup.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 init_claude2();
 init_claude_cloud();
@@ -116815,6 +117761,7 @@ async function connectClaudeCloud(store, projectId, executable, details, connect
 }
 
 // packages/dashboard/codex-bedrock-setup.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 init_agent();
 init_codex2();
@@ -116878,12 +117825,14 @@ init_codex_cloud();
 init_claude_cloud();
 
 // packages/dashboard/claude-usage-export.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
 init_claude2();
 init_otlp();
 import { randomBytes as randomBytes7 } from "node:crypto";
 
 // packages/collector/claude-telemetry.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
 init_coordination();
 import { existsSync as existsSync23, readFileSync as readFileSync20, realpathSync as realpathSync11, statSync as statSync11 } from "node:fs";
 import { join as join49 } from "node:path";
@@ -117235,7 +118184,7 @@ async function startDashboard(store, projectId, options = {}) {
   accountFirst?.unref();
   accountTimer?.unref();
   const trialReport = async () => {
-    if (closing || !options.dailyBackups || options.licensing || store.setting("trial_start_reported") === true) return;
+    if (closing || browserBuild || !options.dailyBackups || options.licensing || store.setting("trial_start_reported") === true) return;
     if (await access3.reportTrial?.().catch(() => false) && !closing)
       store.db.prepare("INSERT INTO settings(key,value) VALUES('trial_start_reported','true') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run();
   };
@@ -117255,7 +118204,7 @@ async function startDashboard(store, projectId, options = {}) {
   const hourly = async () => {
     if (closing || !options.dailyBackups) return;
     if (updateCheckEnabled(store)) options.updates?.available();
-    if (!options.licensing) await access3.hourlyCheck?.().catch(() => false);
+    if (!options.licensing && !browserBuild) await access3.hourlyCheck?.().catch(() => false);
   };
   const hourlyFirst = setTimeout(() => void hourly().catch(() => {
   }), 45e3), hourlyTimer = setInterval(() => void hourly().catch(() => {
@@ -118247,7 +119196,8 @@ async function startDashboard(store, projectId, options = {}) {
         } catch {
           checked = access3.status().status !== before;
         }
-        send(200, { checked, status: access3.status().status });
+        const now = access3.status(), { title, detail: detail2 } = diagnoseLicense(now), reason = title + ". " + detail2;
+        send(200, { checked, status: now.status, premium: now.premium, reason: process.platform === "win32" ? reason.replace(/\bMac\b/g, "PC") : reason });
         return;
       }
       if (url2 === "/api/license/billing") {
@@ -119704,7 +120654,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes9(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.29", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.30", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");

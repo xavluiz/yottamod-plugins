@@ -6,6 +6,9 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// <define:__YOTTAMOD_LICENSE_CONFIG__>
+var define_YOTTAMOD_LICENSE_CONFIG_default = { environment: "production", apiBase: "https://api.yottamod.com/api/licensing/v1", product: "yottamod", majorVersion: 1, keys: [{ kty: "OKP", crv: "Ed25519", x: "_yAatps6fO4eOPOuF0ugdyoUl5AH1-yZAF2YLijZ3nk", kid: "yottamod-live-_yAatps6fO4eOPOu", alg: "EdDSA" }], purchaseUrl: "https://yottamod.com/pricing/", recoveryUrl: "https://yottamod.com/manage-license/" };
+
 // packages/cli/index.ts
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 
@@ -20074,7 +20077,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.29", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.30", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20725,9 +20728,10 @@ var YottaModLicenseService = class {
 };
 
 // packages/licensing/runtime.ts
-var config2 = typeof __YOTTAMOD_LICENSE_CONFIG__ === "undefined" ? null : __YOTTAMOD_LICENSE_CONFIG__;
+var config2 = typeof define_YOTTAMOD_LICENSE_CONFIG_default === "undefined" ? null : define_YOTTAMOD_LICENSE_CONFIG_default;
 var fallback = typeof __YOTTAMOD_LICENSE_FALLBACK__ === "undefined" ? null : __YOTTAMOD_LICENSE_FALLBACK__;
-var customerApp = config2?.environment === "production";
+var browserBuild = true;
+var customerApp = config2?.environment === "production" && !browserBuild;
 function licensedConfig(built, saved, store) {
   if (built || !saved) return built;
   try {
@@ -24584,7 +24588,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } finally {
     store.close();
   }
-  const current = (result) => result.version === "0.6.29";
+  const current = (result) => result.version === "0.6.30";
   const validate2 = (result) => {
     if (!validDashboardUrl(result.url)) throw new Error("Invalid local dashboard URL");
     return result;
@@ -25569,7 +25573,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.29";
+  integrationVersion = "0.6.30";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25843,7 +25847,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.29 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.30 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -26039,7 +26043,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.29", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.30", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };

@@ -13,7 +13,7 @@
         "path": "./grok"
       },
       "description": "Your AI. Under control. Ask Grok about AI spend, usage, verified outcomes and unfinished work in the YottaMod project you opened, read from your local data.",
-      "version": "0.6.29",
+      "version": "0.6.30",
       "category": "productivity",
       "homepage": "https://yottamod.com/",
       "author": {
