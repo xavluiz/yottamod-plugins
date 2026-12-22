@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "yottamod",
-  "version": "0.6.28",
+  "version": "0.6.29",
   "description": "YottaMod: Your AI. Under control. See AI spend, plan limits and project history from Codex, kept on your computer.",
   "author": {
     "name": "YottaMod",

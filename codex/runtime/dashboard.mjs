@@ -2779,9 +2779,9 @@ function partPattern(schema2) {
     return own2;
   }
   if (def.options) {
-    const sources = def.options.map(partPattern);
-    if (sources.every(Boolean))
-      return `^(${sources.map((s) => cleanRegex(s)).join("|")})$`;
+    const sources2 = def.options.map(partPattern);
+    if (sources2.every(Boolean))
+      return `^(${sources2.map((s) => cleanRegex(s)).join("|")})$`;
   }
   return leafPattern(schema2);
 }
@@ -4758,15 +4758,15 @@ var init_memoizer = __esm({
     PROVEN = 2;
     open = [];
     memo = {
-      alloc(_inst, payload, empty) {
+      alloc(_inst, payload, empty2) {
         const bucket = handoff;
         if (!bucket)
-          return empty;
+          return empty2;
         handoff = void 0;
-        const entry4 = { value: empty, issues: null };
+        const entry4 = { value: empty2, issues: null };
         bucket.set(payload.value, entry4);
         open.push(entry4);
-        return empty;
+        return empty2;
       },
       guard(inst) {
         var _a4;
@@ -15614,8 +15614,8 @@ var init_api = __esm({
 });
 
 // node_modules/zod/v4/core/to-json-schema.js
-function assignProps(target, ...sources) {
-  for (const source2 of sources) {
+function assignProps(target, ...sources2) {
+  for (const source2 of sources2) {
     for (const key6 of Reflect.ownKeys(source2)) {
       if (Object.prototype.propertyIsEnumerable.call(source2, key6)) {
         assignProp(target, key6, source2[key6]);
@@ -20676,11 +20676,11 @@ function within(child, parent) {
   const rel = relative(parent, child);
   return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
-function gitUsable(platform = process.platform, env = process.env, exists = existsSync2) {
+function gitUsable(platform = process.platform, env = process.env, exists2 = existsSync2) {
   if (platform !== "darwin") return true;
-  const found = (env.PATH || "/usr/bin:/bin").split(delimiter).filter(Boolean).map((folder) => join3(folder, "git")).find(exists);
+  const found = (env.PATH || "/usr/bin:/bin").split(delimiter).filter(Boolean).map((folder) => join3(folder, "git")).find(exists2);
   if (found !== "/usr/bin/git") return true;
-  return [env.DEVELOPER_DIR, "/var/db/xcode_select_link", "/Library/Developer/CommandLineTools", "/Applications/Xcode.app/Contents/Developer"].some((folder) => folder && exists(join3(folder, "usr", "bin", "git")));
+  return [env.DEVELOPER_DIR, "/var/db/xcode_select_link", "/Library/Developer/CommandLineTools", "/Applications/Xcode.app/Contents/Developer"].some((folder) => folder && exists2(join3(folder, "usr", "bin", "git")));
 }
 function gitRoot(path2, usable = gitUsable()) {
   if (!usable) return gitRootWithoutGit(path2);
@@ -21493,6 +21493,11 @@ var init_storage = __esm({
           this.db.prepare("DELETE FROM task_history WHERE timestamp<?").run(cutoff);
           this.db.prepare("DELETE FROM task_records WHERE timestamp<?").run(cutoff);
           this.db.prepare("DELETE FROM expenses WHERE timestamp<?").run(cutoff);
+          if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='chat_model_observations'").get()) {
+            this.db.prepare("DELETE FROM chat_model_observations WHERE json_extract(snapshot,'$.checked')<?").run(cutoff.slice(0, 10));
+            this.db.prepare(`UPDATE chat_model_observations SET snapshot=json_set(snapshot,'$.changes',
+          (SELECT json_group_array(json(value)) FROM json_each(snapshot,'$.changes') WHERE json_extract(value,'$.at')>=?))`).run(cutoff);
+          }
           if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='inbox_items'").get()) {
             this.db.prepare("DELETE FROM inbox_items WHERE occurred_at<?").run(cutoff);
             this.db.prepare("DELETE FROM inbox_reads WHERE marked_at<?").run(cutoff);
@@ -21651,6 +21656,65 @@ function runtimeEnvironment(env) {
 var init_windows_contract = __esm({
   "packages/native/windows-contract.ts"() {
     "use strict";
+  }
+});
+
+// packages/chat/model-observations.ts
+function exists(store) {
+  return store.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='chat_model_observations'").get();
+}
+function observeModels(store, project, account, offered2, access3, now = Date.now()) {
+  return store.transaction(() => recordModels(store, project, account, offered2, access3, now));
+}
+function recordModels(store, project, account, offered2, access3, now) {
+  if (store.setting("paused") || !store.db.prepare("SELECT 1 FROM projects WHERE id=? AND excluded=0").get(project)) return;
+  const models = /* @__PURE__ */ new Map();
+  for (const item2 of offered2) {
+    const id2 = item2.model;
+    if (item2.access !== "verified" || id2 === "agent-default") continue;
+    if (!/^[a-zA-Z0-9_.+~-]+(?:\/[a-zA-Z0-9_.+~-]+){0,3}$/.test(id2) || id2.length > 160 || redact(id2) !== id2) return;
+    models.set(id2, !!item2.pickOnly);
+  }
+  if (!models.size || models.size > 300) return;
+  store.db.exec(`CREATE TABLE IF NOT EXISTS chat_model_observations (
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE, account_id TEXT, snapshot TEXT NOT NULL,
+    PRIMARY KEY(project_id,account_id))`);
+  const row = store.db.prepare("SELECT snapshot FROM chat_model_observations WHERE project_id=? AND account_id=?").get(project, account);
+  const old = row && JSON.parse(String(row.snapshot));
+  const previous = new Map(old?.models);
+  const cutoff = now - Number(store.setting("retention_days")) * 864e5;
+  const changes = old?.changes.filter((c) => Date.parse(c.at) >= cutoff) ?? [];
+  const at = new Date(now).toISOString();
+  if (old && old.checked >= new Date(cutoff).toISOString().slice(0, 10)) {
+    for (const [model, manual] of models) {
+      if (!previous.has(model)) changes.push({ at, model, kind: "listed" });
+      else if (previous.get(model) !== manual) changes.push({ at, model, kind: manual ? "manual" : "automatic" });
+    }
+    for (const model of previous.keys()) if (!models.has(model)) changes.push({ at, model, kind: "missing" });
+    if (access3 && old.access && access3 !== old.access) changes.push({ at, kind: access3 });
+  }
+  const snapshot3 = JSON.stringify({ checked: at.slice(0, 10), models: [...models], access: access3 ?? (old && old.checked >= new Date(cutoff).toISOString().slice(0, 10) ? old.access : null), changes: changes.slice(-40) });
+  if (snapshot3 !== row?.snapshot) store.db.prepare(`INSERT INTO chat_model_observations VALUES(?,?,?)
+    ON CONFLICT(project_id,account_id) DO UPDATE SET snapshot=excluded.snapshot`).run(project, account, snapshot3);
+}
+function forgetModelObservations(store, account) {
+  if (exists(store)) store.db.prepare("DELETE FROM chat_model_observations WHERE account_id=?").run(account);
+}
+function modelChanges(store, project, accounts) {
+  if (store.setting("paused") || !exists(store)) return [];
+  const read6 = store.db.prepare(`SELECT snapshot FROM chat_model_observations JOIN projects ON projects.id=project_id
+    WHERE project_id=? AND account_id=? AND excluded=0`);
+  return accounts.flatMap((account) => {
+    const row = read6.get(project, account.id);
+    if (!row) return [];
+    const snapshot3 = JSON.parse(String(row.snapshot));
+    return snapshot3.changes.map((change2) => ({ ...change2, account: account.name }));
+  }).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
+}
+var init_model_observations = __esm({
+  "packages/chat/model-observations.ts"() {
+    "use strict";
+    init_events();
   }
 });
 
@@ -21897,11 +21961,11 @@ var init_providers = __esm({
     activeProviders = aiProviders.filter((provider4) => !("paused" in provider4 && provider4.paused));
     pausedProviderIds = aiProviders.filter((provider4) => !activeProviders.includes(provider4)).map((provider4) => provider4.id);
     listed = (field) => activeProviders.filter((provider4) => field in provider4 && provider4[field]);
-    names2 = (products, join52) => products.length < 2 ? products.join("") : products.slice(0, -1).join(", ") + " " + join52 + " " + products.at(-1);
+    names2 = (products, join53) => products.length < 2 ? products.join("") : products.slice(0, -1).join(", ") + " " + join53 + " " + products.at(-1);
     pluginAgentIds = listed("plugins").map((provider4) => provider4.agent);
     webAgentIds = listed("webTools").map((provider4) => provider4.agent);
-    pluginProducts = (join52 = "and") => names2(listed("plugins").map((provider4) => provider4.name === "Anthropic" || provider4.name === "OpenAI" ? provider4.product : provider4.name), join52);
-    webProducts = (join52 = "and") => names2(listed("webTools").map((provider4) => provider4.product), join52);
+    pluginProducts = (join53 = "and") => names2(listed("plugins").map((provider4) => provider4.name === "Anthropic" || provider4.name === "OpenAI" ? provider4.product : provider4.name), join53);
+    webProducts = (join53 = "and") => names2(listed("webTools").map((provider4) => provider4.product), join53);
     pluginGaps = () => names2(activeProviders.filter((provider4) => provider4.chat && !("plugins" in provider4 && provider4.plugins)).map((provider4) => provider4.name), "and");
   }
 });
@@ -34543,8 +34607,151 @@ var require_lib2 = __commonJS({
   }
 });
 
-// packages/core/allowance-history.ts
+// packages/licensing/storage-error.ts
+var LicenseStorageError, storageReason;
+var init_storage_error = __esm({
+  "packages/licensing/storage-error.ts"() {
+    "use strict";
+    LicenseStorageError = class extends Error {
+      constructor(reason, message3) {
+        super(message3);
+        this.reason = reason;
+        this.name = "LicenseStorageError";
+      }
+      reason;
+    };
+    storageReason = (error62) => error62 instanceof LicenseStorageError ? error62.reason : void 0;
+  }
+});
+
+// packages/licensing/windows-store.ts
+import { execFileSync as execFileSync2 } from "node:child_process";
 import { createHash as createHash4 } from "node:crypto";
+import { closeSync as closeSync2, mkdirSync as mkdirSync4, openSync as openSync2, readFileSync as readFileSync6, renameSync as renameSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync4, lstatSync as lstatSync7 } from "node:fs";
+import { homedir as homedir5 } from "node:os";
+import { join as join11 } from "node:path";
+var dpapi, powershell, WindowsLicenseStore;
+var init_windows_store = __esm({
+  "packages/licensing/windows-store.ts"() {
+    "use strict";
+    init_storage_error();
+    dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
+    powershell = (mode, data) => {
+      const root2 = process.env.SystemRoot || "C:\\Windows";
+      const out = execFileSync2(
+        join11(root2, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+        ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dpapi(mode)],
+        { input: data.toString("base64"), encoding: "utf8", timeout: 15e3, maxBuffer: 262144, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }
+      );
+      return Buffer.from(out.trim(), "base64");
+    };
+    WindowsLicenseStore = class _WindowsLicenseStore {
+      constructor(directory3 = join11(process.env.LOCALAPPDATA || join11(homedir5(), "AppData", "Local"), "YottaMod", "license"), cipher = powershell) {
+        this.directory = directory3;
+        this.cipher = cipher;
+      }
+      directory;
+      cipher;
+      get file() {
+        return join11(this.directory, "state.dpapi");
+      }
+      raw() {
+        try {
+          const info = lstatSync7(this.file);
+          if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw new Error("Unsafe license file");
+          return readFileSync6(this.file);
+        } catch (error62) {
+          if (error62.code === "ENOENT") return null;
+          throw error62;
+        }
+      }
+      static revision(raw) {
+        return raw ? createHash4("sha256").update(raw).digest("hex") : "empty";
+      }
+      /** The last decrypted state by its ciphertext's hash. Each decrypt starts PowerShell and blocks the dashboard for about a
+       * second; reading on every request made every click wait (Xavier, Dec 20 2026). A changed file decrypts again. */
+      last;
+      read() {
+        const raw = this.raw();
+        const revision2 = _WindowsLicenseStore.revision(raw);
+        try {
+          if (!raw) return { revision: revision2, value: null };
+          if (this.last?.revision !== revision2) this.last = { revision: revision2, json: this.cipher("Unprotect", raw).toString("utf8") };
+          return { revision: revision2, value: JSON.parse(this.last.json) };
+        } catch {
+          this.last = void 0;
+          throw new LicenseStorageError("windows", "YottaMod license storage is unavailable. Existing history is unchanged.");
+        }
+      }
+      compareAndSwap(revision2, value) {
+        mkdirSync4(this.directory, { recursive: true });
+        const lock = join11(this.directory, "state.lock");
+        let fd2;
+        try {
+          fd2 = openSync2(lock, "wx");
+        } catch (error62) {
+          if (error62.code !== "EEXIST") throw error62;
+          try {
+            if (Date.now() - lstatSync7(lock).mtimeMs > 6e4) unlinkSync3(lock);
+          } catch {
+          }
+          return false;
+        }
+        try {
+          if (_WindowsLicenseStore.revision(this.raw()) !== revision2) return false;
+          const temporary = this.file + "." + process.pid + ".tmp";
+          writeFileSync4(temporary, this.cipher("Protect", Buffer.from(JSON.stringify(value), "utf8")));
+          renameSync3(temporary, this.file);
+          return true;
+        } finally {
+          closeSync2(fd2);
+          unlinkSync3(lock);
+        }
+      }
+    };
+  }
+});
+
+// packages/chat/windows-spend.ts
+import { randomUUID as randomUUID5 } from "node:crypto";
+import { mkdirSync as mkdirSync5, readFileSync as readFileSync7, renameSync as renameSync4, rmSync as rmSync4, writeFileSync as writeFileSync5 } from "node:fs";
+import { homedir as homedir6 } from "node:os";
+import { join as join12 } from "node:path";
+function windowsSpendKey(accountId, cipher = powershell, root2 = join12(process.env.LOCALAPPDATA || join12(homedir6(), "AppData", "Local"), "YottaMod", "spending")) {
+  const id2 = external_exports.uuid().parse(accountId);
+  const file3 = join12(root2, id2 + ".dpapi");
+  const prefix = "yottamod-spend-v1:" + id2 + ":";
+  return {
+    write(token2) {
+      const sealed = cipher("Protect", Buffer.from(prefix + token2));
+      mkdirSync5(root2, { recursive: true });
+      const temp = file3 + "." + randomUUID5();
+      try {
+        writeFileSync5(temp, sealed, { flag: "wx" });
+        renameSync4(temp, file3);
+      } finally {
+        rmSync4(temp, { force: true });
+      }
+    },
+    read() {
+      const value = cipher("Unprotect", readFileSync7(file3)).toString();
+      return value.startsWith(prefix) ? value.slice(prefix.length) : void 0;
+    },
+    delete() {
+      rmSync4(file3, { force: true });
+    }
+  };
+}
+var init_windows_spend = __esm({
+  "packages/chat/windows-spend.ts"() {
+    "use strict";
+    init_zod();
+    init_windows_store();
+  }
+});
+
+// packages/core/allowance-history.ts
+import { createHash as createHash5 } from "node:crypto";
 function rememberAllowances(store, account, usage, now = Date.now()) {
   const key6 = allowanceHistoryKey(account.id);
   const previous = store.setting(key6);
@@ -34554,7 +34761,7 @@ function rememberAllowances(store, account, usage, now = Date.now()) {
     const reset = Date.parse(window3.resetsAt ?? "");
     const used = window3.usedPercent;
     if (usage.status !== "reported" || !(at <= now && now - at < 3e5 && reset > now) || !Number.isFinite(used) || used < 0 || used > 100) return window3;
-    const signature = createHash4("sha256").update(JSON.stringify([
+    const signature = createHash5("sha256").update(JSON.stringify([
       account.identity,
       usage.provider,
       usage.plan,
@@ -34588,7 +34795,7 @@ var init_allowance_history = __esm({
 });
 
 // packages/chat/accounts.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 import { execFile as execFile2, spawn as spawn2 } from "node:child_process";
 import { realpathSync as realpathSync5, statSync as statSync2 } from "node:fs";
 import { isAbsolute as isAbsolute4 } from "node:path";
@@ -34640,7 +34847,7 @@ function accountHome(home, platform = process.platform, uid = process.getuid?.()
   throw new Error("Choose an existing Codex home folder owned by your user.");
 }
 function accountIdentity(id2, email3) {
-  return createHash5("sha256").update(id2 + "\n" + email3.trim().toLowerCase()).digest("hex");
+  return createHash6("sha256").update(id2 + "\n" + email3.trim().toLowerCase()).digest("hex");
 }
 function updateAccounts(store, change2) {
   coordinated(store.dataDir, () => store.transaction(() => {
@@ -34649,8 +34856,10 @@ function updateAccounts(store, change2) {
     const next = external_exports.array(accountRecord).max(20).parse(change2([...previous])).map(withoutEnteredValues);
     if (new Set(next.map((account) => account.name.toLowerCase())).size !== next.length)
       throw new Error("Choose a different name for each account.");
-    for (const account of previous) if (!next.some((a) => a.id === account.id && a.identity === account.identity))
+    for (const account of previous) if (!next.some((a) => a.id === account.id && a.identity === account.identity)) {
       store.db.prepare("DELETE FROM settings WHERE key=?").run(allowanceHistoryKey(account.id));
+      forgetModelObservations(store, account.id);
+    }
     store.db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key4, JSON.stringify(next));
   }));
 }
@@ -34676,16 +34885,19 @@ async function keychainCommand(command) {
 }
 async function writeApiSpendKey(accountId, key6) {
   const id2 = external_exports.uuid().parse(accountId), token2 = adminKey.parse(key6);
+  if (process.platform === "win32") return windowsSpendKey(id2).write(token2);
   await keychainCommand(`add-generic-password -U -s ${apiSpendKeychainService} -a ${id2} -w ${token2}`);
 }
 async function deleteApiSpendKey(accountId) {
   const id2 = external_exports.uuid().parse(accountId);
+  if (process.platform === "win32") return windowsSpendKey(id2).delete();
   await keychainCommand(`delete-generic-password -s ${apiSpendKeychainService} -a ${id2}`).catch(() => {
   });
 }
 async function readApiSpendKey(account) {
-  if (process.platform !== "darwin") return;
   try {
+    if (process.platform === "win32") return adminKey.safeParse(windowsSpendKey(account.id).read()).data;
+    if (process.platform !== "darwin") return;
     const { stdout } = await run2("/usr/bin/security", [
       "find-generic-password",
       "-s",
@@ -34870,6 +35082,8 @@ var label, accountInput, accountHomeInput, accountRecord, key4, apiSpendKeychain
 var init_accounts = __esm({
   "packages/chat/accounts.ts"() {
     "use strict";
+    init_model_observations();
+    init_windows_spend();
     init_allowance_history();
     init_zod();
     init_providers();
@@ -35201,7 +35415,7 @@ var init_catalog_data = __esm({
 });
 
 // packages/catalog/contracts.ts
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 var identifier2, rate, priceBandSchema, sourceIds, bundledSourceIds, entrySourceIds, catalogEntrySchema, servicePlanSchema, sourceSnapshotSchema, modelKey, catalogId, snapshotId, band;
 var init_contracts = __esm({
   "packages/catalog/contracts.ts"() {
@@ -35270,8 +35484,8 @@ var init_contracts = __esm({
       note: external_exports.string().max(600)
     }).strict();
     modelKey = (m) => `${m.provider}/${m.model}`;
-    catalogId = (m) => "model-" + createHash6("sha256").update(modelKey(m)).digest("hex").slice(0, 24);
-    snapshotId = (snapshot3) => createHash6("sha256").update(JSON.stringify(snapshot3)).digest("hex");
+    catalogId = (m) => "model-" + createHash7("sha256").update(modelKey(m)).digest("hex").slice(0, 24);
+    snapshotId = (snapshot3) => createHash7("sha256").update(JSON.stringify(snapshot3)).digest("hex");
     band = (input3, cached4, output2, extra = {}) => ({
       mode: "standard",
       minInput: 0,
@@ -35338,7 +35552,7 @@ var init_bedrock_pricing = __esm({
 });
 
 // packages/core/pricing-catalog.ts
-import { randomUUID as randomUUID6 } from "node:crypto";
+import { randomUUID as randomUUID7 } from "node:crypto";
 var retainedSource, syncOptionsSchema, stateSchema, day, initialPricingSnapshot, snapshotCache, currentModelCache, PricingCatalog;
 var init_pricing_catalog = __esm({
   "packages/core/pricing-catalog.ts"() {
@@ -35459,7 +35673,7 @@ var init_pricing_catalog = __esm({
             ))
               return null;
             this.prepare();
-            const id2 = randomUUID6();
+            const id2 = randomUUID7();
             this.store.db.prepare(
               "INSERT INTO model_catalog_sync_state VALUES(1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload"
             ).run(
@@ -35651,6 +35865,7 @@ var init_pricing_catalog = __esm({
                   provider: m.provider,
                   model: m.model,
                   kind,
+                  ...kind === "capability" && prior && prior.contextTokens !== m.contextTokens && { contextChange: { from: prior.contextTokens, to: m.contextTokens } },
                   snapshotId: id2,
                   retrievedAt: next.retrievedAt
                 };
@@ -35683,10 +35898,10 @@ var init_pricing_catalog = __esm({
         ).all().map((r) => JSON.parse(String(r.payload)));
       }
       records() {
-        const snapshots = this.snapshots(), sources = this.sources();
+        const snapshots = this.snapshots(), sources2 = this.sources();
         const cacheKey2 = JSON.stringify([
           snapshots.map((s) => s.id),
-          sources,
+          sources2,
           Math.floor(Date.now() / 6e4)
         ]);
         const cached4 = currentModelCache.get(this.store);
@@ -35747,13 +35962,13 @@ var init_pricing_catalog = __esm({
         return models;
       }
       status() {
-        const sources = this.sources(), records = this.records();
+        const sources2 = this.sources(), records = this.records();
         return {
           version: 1,
           options: this.options(),
           refreshing: (this.state().lease?.until ?? 0) > Date.now(),
-          sources,
-          lastSuccess: sources.reduce(
+          sources: sources2,
+          lastSuccess: sources2.reduce(
             (last, s) => s.lastSuccess && (!last || s.lastSuccess > last) ? s.lastSuccess : last,
             null
           ),
@@ -35953,7 +36168,7 @@ var init_usage = __esm({
 });
 
 // packages/core/spending.ts
-import { createHash as createHash7, randomUUID as randomUUID7 } from "node:crypto";
+import { createHash as createHash8, randomUUID as randomUUID8 } from "node:crypto";
 var identifier3, provider, money, activityCategories, complexitySchema, categorySchema, period, spendingConfigSchema, emptySpendingConfig, withoutManualEntries, classificationSchema, SpendingIntelligence;
 var init_spending = __esm({
   "packages/core/spending.ts"() {
@@ -36043,10 +36258,17 @@ var init_spending = __esm({
       ).max(100),
       preferences: external_exports.object({
         appearance: external_exports.enum(["system", "light", "dark"]).default("system"),
-        palette: external_exports.enum(["default", "classic", "ocean", "forest", "rose", "graphite", "evergreen", "christmas", "hanukkah", "seasonal"]).default("default"),
+        palette: external_exports.preprocess(
+          (value) => value === "forest" ? "evergreen" : value,
+          external_exports.enum(["default", "classic", "ocean", "rose", "graphite", "evergreen", "christmas", "hanukkah", "seasonal"]).default("default")
+        ),
         preferredProviders: external_exports.array(provider).max(30),
         excludedModels: external_exports.array(identifier3).max(100),
-        prioritize: external_exports.enum(["economy", "capability", "subscription"])
+        prioritize: external_exports.enum(["economy", "capability", "subscription", "balanced", "preserve"]),
+        experiments: external_exports.array(external_exports.object({
+          kind: external_exports.enum(["cache", "limit", "routing", "model", "spend"]),
+          started: external_exports.iso.datetime()
+        }).strict()).max(20).optional()
       }).strict()
     }).strict().superRefine((c, ctx) => {
       const bad = (message3) => ctx.addIssue({ code: "custom", message: message3 });
@@ -36098,19 +36320,19 @@ var init_spending = __esm({
       store;
       config(projectId) {
         this.store.project(projectId);
-        const exists = this.store.db.prepare(
+        const exists2 = this.store.db.prepare(
           "SELECT name FROM sqlite_master WHERE type='table' AND name='spending_config'"
         ).get();
-        const row = exists && this.store.db.prepare("SELECT payload FROM spending_config WHERE project_id=?").get(projectId);
+        const row = exists2 && this.store.db.prepare("SELECT payload FROM spending_config WHERE project_id=?").get(projectId);
         return row ? withoutManualEntries(spendingConfigSchema.parse(JSON.parse(String(row.payload)))) : emptySpendingConfig();
       }
       revision(projectId) {
-        return createHash7("sha256").update(JSON.stringify(this.config(projectId))).digest("hex");
+        return createHash8("sha256").update(JSON.stringify(this.config(projectId))).digest("hex");
       }
       /** Deletes plans, limits and credits that older versions recorded by hand, in every project. */
       purgeManualEntries() {
-        const exists = this.store.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='spending_config'").get();
-        if (!exists) return 0;
+        const exists2 = this.store.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='spending_config'").get();
+        if (!exists2) return 0;
         return coordinated(this.store.dataDir, () => this.store.transaction(() => {
           let purged = 0;
           for (const row of this.store.db.prepare("SELECT project_id, payload FROM spending_config").all()) {
@@ -36155,7 +36377,7 @@ var init_spending = __esm({
             if (!this.store.db.prepare("SELECT id FROM tasks WHERE project_id=? AND id=?").get(projectId, data.taskId))
               throw new Error("Unknown task");
             const record3 = {
-              id: randomUUID7(),
+              id: randomUUID8(),
               timestamp: (/* @__PURE__ */ new Date()).toISOString(),
               ...data,
               kind: "advisor_classification",
@@ -36191,7 +36413,7 @@ var init_spending = __esm({
         }
         return result2;
       }
-      report(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), activity = "development", sessionId2) {
+      report(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), activity = "development", sessionId2, observe) {
         external_exports.iso.datetime({ offset: true }).parse(since);
         external_exports.iso.datetime({ offset: true }).parse(until);
         if (Date.parse(since) > Date.parse(until))
@@ -36215,11 +36437,32 @@ var init_spending = __esm({
         }
         const accounts = /* @__PURE__ */ new Map();
         if (this.store.db.prepare("SELECT 1 FROM sqlite_schema WHERE name='chat_account_bindings' AND type='table'").get()) {
-          for (const r of this.store.db.prepare("SELECT session_id, account_id, account_name FROM chat_account_bindings WHERE project_id=?").all(projectId))
-            if (r.account_id && r.account_name) accounts.set(String(r.session_id), String(r.account_name));
+          const bindings = this.store.db.prepare("SELECT session_id, account_id, account_name FROM chat_account_bindings WHERE project_id=? ORDER BY rowid").all(projectId);
+          const names3 = /* @__PURE__ */ new Map();
+          for (const r of bindings) if (r.account_id && r.account_name) names3.set(String(r.account_id), String(r.account_name));
+          const labels = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set(["unallocated"]);
+          for (const [id2, name2] of names3) {
+            let label4 = name2;
+            for (let i2 = 2; used.has(label4); i2++) label4 = name2 + " (" + i2 + ")";
+            labels.set(id2, label4);
+            used.add(label4);
+          }
+          for (const r of bindings) {
+            const label4 = labels.get(String(r.account_id));
+            if (label4) accounts.set(String(r.session_id), label4);
+          }
         }
         const catalog = new PricingCatalog(this.store), autoEstimate = catalogEstimator(catalog);
         const catalogModels = catalog.records();
+        const aliases2 = /* @__PURE__ */ new Map();
+        for (const item2 of catalogModels) {
+          if (item2.verification !== "official" || item2.conflictingSources) continue;
+          const canonical = item2.provider + "/" + item2.model;
+          for (const name2 of [item2.model, ...item2.aliases]) {
+            const id2 = item2.provider + "/" + name2;
+            aliases2.set(id2, aliases2.has(id2) && aliases2.get(id2) !== canonical ? null : canonical);
+          }
+        }
         const usage = events.filter((e) => e.type === "usage_reported").map((e) => {
           const m = e.metadata, ids = associations.get(e.id), taskId = ids?.size === 1 ? [...ids][0] : null;
           let estimate = null;
@@ -36284,6 +36527,7 @@ var init_spending = __esm({
             ];
           }
           return {
+            timestamp: e.timestamp,
             eventId: e.id,
             agent: e.provider,
             day: e.timestamp.slice(0, 10),
@@ -36295,6 +36539,8 @@ var init_spending = __esm({
             category: taskId ? classified.get(taskId)?.category ?? "unknown" : "unknown",
             input: m.input_tokens,
             cached: m.cached_input_tokens,
+            written: m.cache_creation_tokens,
+            reasoning: m.reasoning_tokens,
             output: m.output_tokens,
             actualUsd: m.cost_basis === "actual" && m.cost_usd !== void 0 ? Number(m.cost_usd) : null,
             reportedEstimateUsd: m.cost_basis === "estimated" && m.cost_usd !== void 0 ? Number(m.cost_usd) : null,
@@ -36309,12 +36555,18 @@ var init_spending = __esm({
           reports: rows2.length,
           inputTokens: sum(rows2, (r) => r.input),
           cachedInputTokens: sum(rows2, (r) => r.cached),
+          cacheWriteTokens: sum(rows2, (r) => r.written),
+          reasoningTokens: sum(rows2, (r) => r.reasoning),
+          reasoningReports: rows2.filter((r) => r.reasoning != null).length,
+          routineReasoningReports: rows2.filter((r) => r.taskId && classified.get(r.taskId)?.complexity === "routine" && (r.reasoning ?? 0) >= 1e3).length,
           outputTokens: sum(rows2, (r) => r.output),
           actualRequestUsd: sum(rows2, (r) => r.actualUsd),
           reportedEstimateUsd: sum(rows2, (r) => r.reportedEstimateUsd),
           apiEquivalentUsd: sum(rows2, (r) => r.apiEquivalentUsd),
           pricedReports: rows2.filter((r) => r.apiEquivalentUsd !== null).length,
           // Per report: the reported charge, else the agent's estimate, else the API-equivalent estimate.
+          countedAgentUsd: sum(rows2, (r) => r.actualUsd == null ? r.reportedEstimateUsd : null),
+          countedListUsd: sum(rows2, (r) => r.actualUsd == null && r.reportedEstimateUsd == null ? r.apiEquivalentUsd : null),
           bestUsd: sum(rows2, (r) => r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd),
           bestReports: rows2.filter((r) => (r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd) !== null).length,
           completeTokenReports: rows2.filter(
@@ -36329,7 +36581,7 @@ var init_spending = __esm({
             rows2.push(row);
             buckets.set(id2, rows2);
           }
-          return [...buckets].map(([id2, rows2]) => ({ id: id2, ...aggregate(rows2) }));
+          return [...buckets].map(([id2, rows2]) => ({ id: id2, ...key6 === "model" && { canonicalId: aliases2.get(id2) ?? id2 }, ...aggregate(rows2) }));
         };
         const agents2 = /* @__PURE__ */ new Map();
         for (const row of usage) {
@@ -36370,7 +36622,58 @@ var init_spending = __esm({
             }))
           ])
         );
+        if (observe) for (const r of usage) observe(
+          r.timestamp,
+          r.actualUsd != null ? "reported" : r.reportedEstimateUsd != null ? "agent" : "list",
+          r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd
+        );
         const totals = aggregate(usage);
+        const taskModels = /* @__PURE__ */ new Map();
+        for (const row of usage) if (row.taskId) {
+          const rows2 = taskModels.get(row.taskId) ?? [];
+          rows2.push(row);
+          taskModels.set(row.taskId, rows2);
+        }
+        const outcomes = new Map(this.store.db.prepare(
+          "SELECT o.id,o.status FROM outcomes o JOIN tasks t ON t.id=o.id WHERE t.project_id=? AND o.created_at>=? AND o.created_at<=?"
+        ).all(projectId, since, until).map((o) => [String(o.id), String(o.status)]));
+        const taskRecords = new Map(taskModels.size ? this.store.db.prepare(
+          `SELECT r.task_id, sum(r.kind='attempt') attempts, sum(r.kind IN ('remediation','correction')) rework
+       FROM task_records r JOIN tasks t ON t.id=r.task_id
+       WHERE t.project_id=? AND r.timestamp>=? AND r.timestamp<=? GROUP BY r.task_id`
+        ).all(projectId, since, until).map((r) => [String(r.task_id), r]) : []);
+        const tests = /* @__PURE__ */ new Map();
+        if (taskModels.size) for (const e of this.store.events(projectId, since, until, ["test_result_observed"])) {
+          if (sessionId2 && e.sessionId !== sessionId2) continue;
+          if (activity !== "all" && (activity === "development" ? ["validation", "synthetic"].includes(e.activityKind ?? "") : (e.activityKind ?? "unclassified") !== activity)) continue;
+          const ids = associations.get(e.id);
+          if (ids?.size !== 1) continue;
+          const id2 = [...ids][0], result2 = e.metadata.result;
+          if (result2 !== "passed" && result2 !== "failed") continue;
+          const counts = tests.get(id2) ?? { passed: 0, failed: 0 };
+          counts[result2]++;
+          tests.set(id2, counts);
+        }
+        const evidence = /* @__PURE__ */ new Map();
+        for (const [id2, rows2] of taskModels) {
+          const status = outcomes.get(id2);
+          if (status !== "verified" && status !== "reported" && status !== "failed") continue;
+          const first = rows2[0];
+          if (first.model === "unknown" || rows2.some((r) => r.provider !== first.provider || r.model !== first.model)) continue;
+          const model = first.provider + "/" + first.model, category = first.category;
+          const key6 = JSON.stringify([model, category]);
+          const item2 = evidence.get(key6) ?? { model, category, verified: 0, reported: 0, failed: 0, charges: 0, priced: 0, repeated: 0, reworked: 0, passedTests: 0, failedTests: 0 };
+          item2[status]++;
+          if (Number(taskRecords.get(id2)?.attempts) > 1) item2.repeated++;
+          if (Number(taskRecords.get(id2)?.rework) > 0) item2.reworked++;
+          item2.passedTests += tests.get(id2)?.passed ?? 0;
+          item2.failedTests += tests.get(id2)?.failed ?? 0;
+          if (status !== "failed" && rows2.every((r) => r.actualUsd != null)) {
+            item2.priced++;
+            item2.charges += rows2.reduce((n2, r) => n2 + r.actualUsd, 0);
+          }
+          evidence.set(key6, item2);
+        }
         const cacheComplete = usage.filter(
           (r) => r.input !== void 0 && r.cached !== void 0
         );
@@ -36425,10 +36728,12 @@ var init_spending = __esm({
             unmatchedRequests: missing,
             note: "Partial observation; unclassified legacy activity included. Validation and synthetic events excluded. No complete billing census."
           },
+          taskEvidence: [...evidence.values()],
           breakdowns: {
             agent: [...agents2].map(([id2, rows2]) => ({
               id: id2,
               ...aggregate(rows2),
+              cacheReports: rows2.filter((r) => r.input != null && r.cached != null).length,
               actualReports: rows2.filter((row) => row.actualUsd !== null).length,
               estimateReports: rows2.filter((row) => row.reportedEstimateUsd !== null).length,
               observedDays: [...new Set(rows2.map((row) => row.day))].slice(0, 3)
@@ -39768,7 +40073,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.28" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.29" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -39851,16 +40156,16 @@ var init_acp = __esm({
 import { execFile as execFile4 } from "node:child_process";
 import { accessSync, constants } from "node:fs";
 import { mkdtemp, rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
-import { homedir as homedir6, tmpdir } from "node:os";
-import { delimiter as delimiter2, isAbsolute as isAbsolute7, join as join12 } from "node:path";
+import { homedir as homedir8, tmpdir } from "node:os";
+import { delimiter as delimiter2, isAbsolute as isAbsolute7, join as join14 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify as promisify5 } from "node:util";
 function findExecutable(name2, extra = []) {
   const paths2 = [
-    join12(homedir6(), ".local/bin", name2),
+    join14(homedir8(), ".local/bin", name2),
     "/opt/homebrew/bin/" + name2,
     "/usr/local/bin/" + name2,
-    ...(process.env.PATH ?? "").split(delimiter2).filter(isAbsolute7).map((path2) => join12(path2, name2)),
+    ...(process.env.PATH ?? "").split(delimiter2).filter(isAbsolute7).map((path2) => join14(path2, name2)),
     ...extra
   ];
   return paths2.find((path2) => {
@@ -39895,8 +40200,8 @@ var init_terminal_agent = __esm({
         if (state === "missing") throw Error("Install " + this.name + " first.");
         if (!authorize) throw Error("Choose Sign in and connect to authorize " + this.name + ".");
         if (process.platform !== "darwin") throw Error("Native sign-in requires the YottaMod Mac app.");
-        const directory3 = await mkdtemp(join12(tmpdir(), "yottamod-signin-"));
-        const launcher = join12(directory3, "Sign in.command");
+        const directory3 = await mkdtemp(join14(tmpdir(), "yottamod-signin-"));
+        const launcher = join14(directory3, "Sign in.command");
         const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
         try {
           await writeFile2(launcher, "#!/bin/sh\ncd /tmp\nexec " + [this.executable, ...this.loginArgs].map(quote2).join(" ") + "\n", { mode: 448 });
@@ -39931,8 +40236,8 @@ var init_terminal_agent = __esm({
 
 // packages/chat/copilot.ts
 import { spawn as spawn6 } from "node:child_process";
-import { homedir as homedir7, tmpdir as tmpdir2 } from "node:os";
-import { join as join13 } from "node:path";
+import { homedir as homedir9, tmpdir as tmpdir2 } from "node:os";
+import { join as join15 } from "node:path";
 import { createInterface as createInterface2 } from "node:readline";
 function environment() {
   const env = { ...process.env, COPILOT_AUTO_UPDATE: "false" };
@@ -39944,8 +40249,8 @@ var init_copilot = __esm({
   "packages/chat/copilot.ts"() {
     "use strict";
     init_terminal_agent();
-    managedCopilotDirectory = () => join13(homedir7(), ".local/share/yottamod/copilot-cli");
-    copilotExecutable = () => findExecutable("copilot", [join13(managedCopilotDirectory(), "copilot")]);
+    managedCopilotDirectory = () => join15(homedir9(), ".local/share/yottamod/copilot-cli");
+    copilotExecutable = () => findExecutable("copilot", [join15(managedCopilotDirectory(), "copilot")]);
     CopilotChatAgent = class extends TerminalChatAgent {
       id = "github_copilot";
       provider = "copilot";
@@ -40012,8 +40317,8 @@ var init_copilot = __esm({
 
 // packages/chat/grok.ts
 import { execFile as execFile5 } from "node:child_process";
-import { homedir as homedir8, tmpdir as tmpdir3 } from "node:os";
-import { join as join14 } from "node:path";
+import { homedir as homedir10, tmpdir as tmpdir3 } from "node:os";
+import { join as join16 } from "node:path";
 import { promisify as promisify6 } from "node:util";
 var execute4, managedGrokDirectory, grokExecutable, GrokChatAgent;
 var init_grok = __esm({
@@ -40021,8 +40326,8 @@ var init_grok = __esm({
     "use strict";
     init_terminal_agent();
     execute4 = promisify6(execFile5);
-    managedGrokDirectory = () => join14(homedir8(), ".local/share/yottamod/grok-cli");
-    grokExecutable = () => findExecutable("grok", [join14(managedGrokDirectory(), "grok")]);
+    managedGrokDirectory = () => join16(homedir10(), ".local/share/yottamod/grok-cli");
+    grokExecutable = () => findExecutable("grok", [join16(managedGrokDirectory(), "grok")]);
     GrokChatAgent = class extends TerminalChatAgent {
       id = "grok_build";
       provider = "grok";
@@ -40052,16 +40357,16 @@ var init_grok = __esm({
 
 // packages/chat/goose.ts
 import { readFile as readFile4 } from "node:fs/promises";
-import { homedir as homedir9 } from "node:os";
-import { join as join15 } from "node:path";
+import { homedir as homedir11 } from "node:os";
+import { join as join17 } from "node:path";
 var managedGooseDirectory, gooseExecutable, configFile, GooseChatAgent;
 var init_goose = __esm({
   "packages/chat/goose.ts"() {
     "use strict";
     init_terminal_agent();
-    managedGooseDirectory = () => join15(homedir9(), ".local/share/yottamod/goose-cli");
-    gooseExecutable = () => findExecutable("goose", [join15(managedGooseDirectory(), "goose")]);
-    configFile = () => join15(process.env.XDG_CONFIG_HOME || join15(homedir9(), ".config"), "goose", "config.yaml");
+    managedGooseDirectory = () => join17(homedir11(), ".local/share/yottamod/goose-cli");
+    gooseExecutable = () => findExecutable("goose", [join17(managedGooseDirectory(), "goose")]);
+    configFile = () => join17(process.env.XDG_CONFIG_HOME || join17(homedir11(), ".config"), "goose", "config.yaml");
     GooseChatAgent = class extends TerminalChatAgent {
       id = "goose";
       provider = "goose";
@@ -40087,16 +40392,16 @@ var init_goose = __esm({
 
 // packages/chat/qwen.ts
 import { readFile as readFile5 } from "node:fs/promises";
-import { homedir as homedir10 } from "node:os";
-import { join as join16 } from "node:path";
+import { homedir as homedir12 } from "node:os";
+import { join as join18 } from "node:path";
 var managedQwenDirectory, qwenExecutable, QwenChatAgent;
 var init_qwen = __esm({
   "packages/chat/qwen.ts"() {
     "use strict";
     init_zod();
     init_terminal_agent();
-    managedQwenDirectory = () => join16(homedir10(), ".local/share/yottamod/qwen-cli");
-    qwenExecutable = () => findExecutable("qwen", [join16(managedQwenDirectory(), "qwen")]);
+    managedQwenDirectory = () => join18(homedir12(), ".local/share/yottamod/qwen-cli");
+    qwenExecutable = () => findExecutable("qwen", [join18(managedQwenDirectory(), "qwen")]);
     QwenChatAgent = class extends TerminalChatAgent {
       id = "qwen_code";
       provider = "qwen";
@@ -40109,7 +40414,7 @@ var init_qwen = __esm({
       async signedIn() {
         let settings;
         try {
-          settings = JSON.parse((await readFile5(join16(homedir10(), ".qwen", "settings.json"), "utf8")).replace(/^\s*\/\/.*$/gm, ""));
+          settings = JSON.parse((await readFile5(join18(homedir12(), ".qwen", "settings.json"), "utf8")).replace(/^\s*\/\/.*$/gm, ""));
         } catch {
           return false;
         }
@@ -40133,7 +40438,7 @@ var init_identity = __esm({
 });
 
 // packages/collector/cursor.ts
-import { randomUUID as randomUUID8 } from "node:crypto";
+import { randomUUID as randomUUID9 } from "node:crypto";
 var obj, opaqueId, modelId, CursorAdapter;
 var init_cursor = __esm({
   "packages/collector/cursor.ts"() {
@@ -40189,7 +40494,7 @@ var init_cursor = __esm({
         const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p2.status === "aborted" ? "session_interrupted" : "turn_completed" : void 0;
         if (!type)
           return [];
-        return [normalizeEvent({ ...base2, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID8(), type, metadata: {} })];
+        return [normalizeEvent({ ...base2, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID9(), type, metadata: {} })];
       }
     };
   }
@@ -40219,7 +40524,7 @@ var init_vscode = __esm({
 });
 
 // packages/collector/codex.ts
-import { randomUUID as randomUUID9 } from "node:crypto";
+import { randomUUID as randomUUID10 } from "node:crypto";
 function record2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
@@ -40243,7 +40548,7 @@ var init_codex = __esm({
         const base2 = { timestamp: context2.timestamp, provider: this.provider, sessionId: input3.session_id, projectId: context2.projectId, confidence: "observed", schemaVersion: 1 };
         let type;
         let metadata = {};
-        let id2 = randomUUID9();
+        let id2 = randomUUID10();
         switch (input3.hook_event_name) {
           case "SubagentStart":
           case "SubagentStop":
@@ -40307,7 +40612,7 @@ var init_codex = __esm({
 });
 
 // packages/collector/claude.ts
-import { randomUUID as randomUUID10 } from "node:crypto";
+import { randomUUID as randomUUID11 } from "node:crypto";
 var object3, ClaudeCodeAdapter;
 var init_claude = __esm({
   "packages/collector/claude.ts"() {
@@ -40330,7 +40635,7 @@ var init_claude = __esm({
         if (typeof p2.agent_id === "string" && !["SubagentStart", "SubagentStop"].includes(event)) return [];
         let type;
         let metadata = {};
-        let id2 = randomUUID10();
+        let id2 = randomUUID11();
         if (event === "SubagentStart" || event === "SubagentStop") {
           if (typeof p2.agent_id !== "string") return [];
           return [normalizeEvent({ ...base2, sessionId: stableId([p2.session_id, p2.agent_id]), parentSessionId: p2.session_id, agentId: p2.agent_id, id: stableId([this.provider, context2.projectId, p2.session_id, p2.agent_id, event]), type: event === "SubagentStart" ? "session_started" : "session_stopped", metadata: {} })];
@@ -40356,7 +40661,7 @@ var init_claude = __esm({
 });
 
 // packages/collector/gemini.ts
-import { randomUUID as randomUUID11 } from "node:crypto";
+import { randomUUID as randomUUID12 } from "node:crypto";
 var obj2, opaqueId2, modelId2, GeminiCliAdapter;
 var init_gemini = __esm({
   "packages/collector/gemini.ts"() {
@@ -40374,7 +40679,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.28";
+      integrationVersion = "0.6.29";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -40407,7 +40712,7 @@ var init_gemini = __esm({
           const source2 = p2.source === "resume" ? "resume" : void 0;
           return [normalizeEvent({
             ...base2,
-            id: opaqueId2(p2.timestamp, "start") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID11(),
+            id: opaqueId2(p2.timestamp, "start") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID12(),
             type: source2 ? "session_resumed" : "session_started",
             metadata: source2 ? { source: source2 } : {}
           })];
@@ -40416,7 +40721,7 @@ var init_gemini = __esm({
           const reason = p2.reason === "exit" || p2.reason === "clear" || p2.reason === "logout" || p2.reason === "prompt_input_exit" ? "explicit" : "other";
           return [normalizeEvent({
             ...base2,
-            id: opaqueId2(p2.timestamp, "end") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID11(),
+            id: opaqueId2(p2.timestamp, "end") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID12(),
             type: "session_stopped",
             metadata: { reason }
           })];
@@ -40424,7 +40729,7 @@ var init_gemini = __esm({
         if (event === "AfterAgent") {
           return [normalizeEvent({
             ...base2,
-            id: opaqueId2(p2.timestamp, "turn") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID11(),
+            id: opaqueId2(p2.timestamp, "turn") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID12(),
             type: "turn_completed",
             metadata: {}
           })];
@@ -40494,19 +40799,19 @@ var init_registry = __esm({
 });
 
 // packages/collector/index.ts
-import { readdirSync as readdirSync5, readFileSync as readFileSync6, unlinkSync as unlinkSync3, lstatSync as lstatSync7, existsSync as existsSync8, mkdirSync as mkdirSync4, chmodSync as chmodSync4 } from "node:fs";
-import { join as join18 } from "node:path";
+import { readdirSync as readdirSync5, readFileSync as readFileSync8, unlinkSync as unlinkSync4, lstatSync as lstatSync8, existsSync as existsSync8, mkdirSync as mkdirSync6, chmodSync as chmodSync4 } from "node:fs";
+import { join as join20 } from "node:path";
 import { DatabaseSync as DatabaseSync3 } from "node:sqlite";
 function enqueue(dataDir, event, epoch, max2 = MAX_QUEUE) {
-  const queue = join18(dataDir, "queue");
-  if (existsSync8(queue) && (lstatSync7(queue).isSymbolicLink() || !lstatSync7(queue).isDirectory())) throw new Error("Unsafe queue directory");
-  mkdirSync4(queue, { recursive: true, mode: 448 });
+  const queue = join20(dataDir, "queue");
+  if (existsSync8(queue) && (lstatSync8(queue).isSymbolicLink() || !lstatSync8(queue).isDirectory())) throw new Error("Unsafe queue directory");
+  mkdirSync6(queue, { recursive: true, mode: 448 });
   chmodSync4(queue, 448);
-  const path2 = join18(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
+  const path2 = join20(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
   rejectSymlink(path2);
   const key6 = `${event.projectId}:${event.provider}`;
   if (existsSync8(path2)) {
-    const queued = JSON.parse(readFileSync6(path2, "utf8"));
+    const queued = JSON.parse(readFileSync8(path2, "utf8"));
     const previous = normalizeEvent(queued.event ?? queued);
     if (!sameEventFacts(previous, event)) throw new Error("Event ID collision");
     countDiagnostic(dataDir, key6, { duplicates: 1 });
@@ -40529,26 +40834,26 @@ function queueEvent(store, input3, max2 = MAX_QUEUE, expectedEpoch) {
   });
 }
 function drainQueue(store, max2 = 100) {
-  const directory3 = join18(store.dataDir, "queue");
+  const directory3 = join20(store.dataDir, "queue");
   const files = coordinated(store.dataDir, () => {
     if (!existsSync8(directory3)) return [];
-    if (lstatSync7(directory3).isSymbolicLink() || !lstatSync7(directory3).isDirectory()) throw new Error("Unsafe queue directory");
-    for (const name2 of readdirSync5(directory3).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync3(join18(directory3, name2));
+    if (lstatSync8(directory3).isSymbolicLink() || !lstatSync8(directory3).isDirectory()) throw new Error("Unsafe queue directory");
+    for (const name2 of readdirSync5(directory3).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync4(join20(directory3, name2));
     return readdirSync5(directory3).filter((f) => queueName.test(f)).sort().slice(0, max2);
   });
   let stored = 0, dropped = 0;
   for (const filename of files) {
-    const path2 = join18(directory3, filename);
+    const path2 = join20(directory3, filename);
     let queued;
     coordinated(store.dataDir, () => {
       if (!existsSync8(path2)) return;
       rejectSymlink(path2);
       try {
-        if (lstatSync7(path2).size > 16384) throw new Error("Oversize");
-        const raw2 = readFileSync6(path2, "utf8"), parsed = JSON.parse(raw2);
+        if (lstatSync8(path2).size > 16384) throw new Error("Oversize");
+        const raw2 = readFileSync8(path2, "utf8"), parsed = JSON.parse(raw2);
         queued = { event: normalizeEvent(parsed.event ?? parsed), epoch: parsed.authorizationEpoch ?? 0, raw: raw2 };
       } catch {
-        unlinkSync3(path2);
+        unlinkSync4(path2);
         dropped++;
         countDiagnostic(store.dataDir, "unattributed", { dropped: 1 });
       }
@@ -40567,7 +40872,7 @@ function drainQueue(store, max2 = 100) {
     coordinated(store.dataDir, () => {
       if (existsSync8(path2)) {
         rejectSymlink(path2);
-        if (readFileSync6(path2, "utf8") === raw) unlinkSync3(path2);
+        if (readFileSync8(path2, "utf8") === raw) unlinkSync4(path2);
       }
       if (store.db.prepare("SELECT id FROM projects WHERE id=?").get(event.projectId)) {
         countDiagnostic(store.dataDir, `${event.projectId}:${event.provider}`, result2.stored ? { persisted: 1 } : result2.reason === "duplicate" ? { duplicates: 1 } : { dropped: 1, rejected: 1 });
@@ -40645,7 +40950,7 @@ var init_telemetry = __esm({
 // packages/collector/otlp.ts
 import { createServer as createServer2 } from "node:http";
 import { existsSync as existsSync9, readdirSync as readdirSync6 } from "node:fs";
-import { join as join19 } from "node:path";
+import { join as join21 } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 function attributeMap(list2) {
   const map2 = /* @__PURE__ */ new Map();
@@ -40708,7 +41013,7 @@ function claudeSessionProject(store, session, configHomes) {
   if (known?.project_id) return known.project_id;
   const roots = store.projects().map((project) => ({ id: project.id, folder: claudeProjectFolder(project.root) })).sort((a, b) => b.folder.length - a.folder.length);
   for (const home of configHomes) {
-    const projects = join19(home, "projects");
+    const projects = join21(home, "projects");
     let folders;
     try {
       folders = readdirSync6(projects);
@@ -40716,7 +41021,7 @@ function claudeSessionProject(store, session, configHomes) {
       continue;
     }
     for (const folder of folders) {
-      if (!existsSync9(join19(projects, folder, session + ".jsonl"))) continue;
+      if (!existsSync9(join21(projects, folder, session + ".jsonl"))) continue;
       const match = roots.find((root2) => folder === root2.folder || folder.startsWith(root2.folder + "-"));
       if (match) return match.id;
     }
@@ -40840,8 +41145,8 @@ var init_otlp = __esm({
 });
 
 // packages/chat/litellm.ts
-import { readFileSync as readFileSync7 } from "node:fs";
-import { join as join20 } from "node:path";
+import { readFileSync as readFileSync9 } from "node:fs";
+import { join as join22 } from "node:path";
 function gatewayOrigin(value) {
   if (typeof value !== "string" || !value.trim()) return void 0;
   let url2;
@@ -40858,7 +41163,7 @@ function gatewayOrigin(value) {
 function gatewayBearer(configHome) {
   if (!configHome) return false;
   try {
-    const env = JSON.parse(readFileSync7(join20(configHome, "settings.json"), "utf8"))?.env;
+    const env = JSON.parse(readFileSync9(join22(configHome, "settings.json"), "utf8"))?.env;
     return Boolean(env && typeof env === "object" && gatewayOrigin(env.ANTHROPIC_BASE_URL) && typeof env.ANTHROPIC_AUTH_TOKEN === "string" && /^[\x21-\x7e]{8,512}$/.test(env.ANTHROPIC_AUTH_TOKEN));
   } catch {
     return false;
@@ -40868,7 +41173,7 @@ function claudeGateway(configHome) {
   if (!configHome) return void 0;
   let env = {};
   try {
-    const settings = JSON.parse(readFileSync7(join20(configHome, "settings.json"), "utf8"));
+    const settings = JSON.parse(readFileSync9(join22(configHome, "settings.json"), "utf8"));
     if (settings?.env && typeof settings.env === "object" && !Array.isArray(settings.env)) env = settings.env;
   } catch {
     return void 0;
@@ -41035,13 +41340,18 @@ function claudeSessionUsage(cost, modelUsage) {
 function claudeRunUsage(after, before, replies) {
   if (!after) return { ...replies };
   if (!before) {
-    const own2 = after.models && keys.every((key6) => total(after.models, key6) <= (replies[key6] ?? 0));
+    const own2 = after.models && Object.keys(after.models).length > 0 && keys.every((key6) => (total(after.models, key6) ?? Infinity) <= (replies[key6] ?? 0));
     return { ...replies, ...own2 && { estimatedCostUsd: after.costUsd } };
   }
   const start = after.costUsd < before.costUsd ? { costUsd: 0, models: {} } : before;
   const estimatedCostUsd = after.costUsd - start.costUsd;
   if (!after.models || !start.models || !Object.keys(after.models).length) return { ...replies, estimatedCostUsd };
-  const tokens = Object.fromEntries(keys.map((key6) => [key6, Math.max(replies[key6] ?? 0, total(after.models, key6) - total(start.models, key6))]));
+  const tokens = { ...replies };
+  for (const key6 of keys) {
+    const current2 = total(after.models, key6), previous = total(start.models, key6);
+    if (current2 !== void 0 && previous !== void 0 && current2 >= previous)
+      tokens[key6] = Math.max(replies[key6] ?? 0, current2 - previous);
+  }
   return { ...tokens, estimatedCostUsd };
 }
 var keys, total;
@@ -41050,7 +41360,7 @@ var init_claude_run_usage = __esm({
     "use strict";
     init_agent();
     keys = ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"];
-    total = (models, key6) => Object.values(models).reduce((n2, row) => n2 + (row[key6] ?? 0), 0);
+    total = (models, key6) => Object.values(models).every((row) => row[key6] !== void 0) ? Object.values(models).reduce((n2, row) => n2 + row[key6], 0) : void 0;
   }
 });
 
@@ -41113,11 +41423,11 @@ var init_install_progress = __esm({
 
 // packages/chat/cli-install.ts
 import { execFile as execFile7 } from "node:child_process";
-import { createHash as createHash8 } from "node:crypto";
+import { createHash as createHash9 } from "node:crypto";
 import { createWriteStream as createWriteStream2 } from "node:fs";
 import { chmod, mkdir as mkdir2, mkdtemp as mkdtemp3, rm as rm5, writeFile as writeFile4 } from "node:fs/promises";
-import { homedir as homedir12 } from "node:os";
-import { dirname as dirname4, join as join21 } from "node:path";
+import { homedir as homedir14 } from "node:os";
+import { dirname as dirname4, join as join23 } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { promisify as promisify8 } from "node:util";
@@ -41128,9 +41438,9 @@ async function get(url2, request, signal) {
 }
 async function staged(destination2, url2, algorithm, expected, file3, request, signal) {
   await mkdir2(dirname4(destination2), { recursive: true, mode: 448 });
-  const stage = await mkdtemp3(join21(dirname4(destination2), ".cli-install-"));
+  const stage = await mkdtemp3(join23(dirname4(destination2), ".cli-install-"));
   try {
-    const hash3 = createHash8(algorithm);
+    const hash3 = createHash9(algorithm);
     const response2 = await get(url2, request, signal);
     const count2 = countDownload(response2);
     await pipeline(Readable.fromWeb(response2.body), async function* (source2) {
@@ -41139,7 +41449,7 @@ async function staged(destination2, url2, algorithm, expected, file3, request, s
         count2(chunk.length);
         yield chunk;
       }
-    }, createWriteStream2(join21(stage, file3), { mode: 448 }));
+    }, createWriteStream2(join23(stage, file3), { mode: 448 }));
     checkingDownload();
     if (hash3.digest(algorithm === "sha512" ? "base64" : "hex") !== expected) throw Error("Download did not match its published hash");
     return stage;
@@ -41158,9 +41468,9 @@ async function installCopilot({ request = fetch, destination: destination2 = man
   }) }).parse(await (await get(registry3 + "/latest", request, signal)).json());
   const stage = await staged(destination2, dist.tarball, "sha512", dist.integrity.slice(7), "copilot.tgz", request, signal);
   try {
-    await execute6("/usr/bin/tar", ["-xzf", join21(stage, "copilot.tgz"), "-C", stage], { signal });
-    await execute6(join21(stage, "package/copilot"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
-    await replaceDirectory(join21(stage, "package"), destination2);
+    await execute6("/usr/bin/tar", ["-xzf", join23(stage, "copilot.tgz"), "-C", stage], { signal });
+    await execute6(join23(stage, "package/copilot"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
+    await replaceDirectory(join23(stage, "package"), destination2);
   } finally {
     await rm5(stage, { recursive: true, force: true });
   }
@@ -41175,8 +41485,8 @@ async function installGrok({ request = fetch, destination: destination2 = manage
   const expected = external_exports.string().regex(/^[a-f0-9]{64}$/).parse((await (await get(url2 + ".sha256", request, signal)).text()).trim().split(/\s/)[0]);
   const stage = await staged(destination2, url2, "sha256", expected, "grok", request, signal);
   try {
-    await chmod(join21(stage, "grok"), 448);
-    await execute6(join21(stage, "grok"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
+    await chmod(join23(stage, "grok"), 448);
+    await execute6(join23(stage, "grok"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
     await replaceDirectory(stage, destination2);
   } finally {
     await rm5(stage, { recursive: true, force: true });
@@ -41193,9 +41503,9 @@ async function installGoose({ request = fetch, destination: destination2 = manag
   const expected = external_exports.string().regex(/^sha256:[a-f0-9]{64}$/).parse(asset.digest).slice(7);
   const stage = await staged(destination2, asset.browser_download_url, "sha256", expected, "goose.tgz", request, signal);
   try {
-    await execute6("/usr/bin/tar", ["-xzf", join21(stage, "goose.tgz"), "-C", stage], { signal });
-    await rm5(join21(stage, "goose.tgz"));
-    await execute6(join21(stage, "goose"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
+    await execute6("/usr/bin/tar", ["-xzf", join23(stage, "goose.tgz"), "-C", stage], { signal });
+    await rm5(join23(stage, "goose.tgz"));
+    await execute6(join23(stage, "goose"), ["--version"], { cwd: stage, signal, timeout: 3e4 });
     await replaceDirectory(stage, destination2);
   } finally {
     await rm5(stage, { recursive: true, force: true });
@@ -41210,11 +41520,11 @@ async function installQwen({ request = fetch, destination: destination2 = manage
   }) }).parse(await (await get(registry3 + "/latest", request, signal)).json());
   const stage = await staged(destination2, dist.tarball, "sha512", dist.integrity.slice(7), "qwen.tgz", request, signal);
   try {
-    await execute6("/usr/bin/tar", ["-xzf", join21(stage, "qwen.tgz"), "-C", stage], { signal });
-    await rm5(join21(stage, "qwen.tgz"));
+    await execute6("/usr/bin/tar", ["-xzf", join23(stage, "qwen.tgz"), "-C", stage], { signal });
+    await rm5(join23(stage, "qwen.tgz"));
     const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
-    await writeFile4(join21(stage, "qwen"), "#!/bin/sh\nexec " + quote2(node2) + ' "$(dirname "$0")/package/cli-entry.js" "$@"\n', { mode: 448 });
-    await execute6(join21(stage, "qwen"), ["--version"], { cwd: stage, signal, timeout: 6e4 });
+    await writeFile4(join23(stage, "qwen"), "#!/bin/sh\nexec " + quote2(node2) + ' "$(dirname "$0")/package/cli-entry.js" "$@"\n', { mode: 448 });
+    await execute6(join23(stage, "qwen"), ["--version"], { cwd: stage, signal, timeout: 6e4 });
     await replaceDirectory(stage, destination2);
   } finally {
     await rm5(stage, { recursive: true, force: true });
@@ -41258,8 +41568,8 @@ async function installClaude({
       signal
     );
     try {
-      if (platform !== "win32") await chmod(join21(stage, build3.binary), 448);
-      await execute6(join21(stage, build3.binary), ["--version"], {
+      if (platform !== "win32") await chmod(join23(stage, build3.binary), 448);
+      await execute6(join23(stage, build3.binary), ["--version"], {
         cwd: stage,
         signal,
         timeout: 6e4,
@@ -41290,8 +41600,8 @@ var init_cli_install = __esm({
       "https://downloads.claude.ai/claude-code-releases",
       "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases"
     ];
-    managedClaudeDirectory = (home = homedir12()) => join21(home, ".local", "share", "yottamod", "claude-code");
-    managedClaude = (home = homedir12(), platform = process.platform) => join21(managedClaudeDirectory(home), platform === "win32" ? "claude.exe" : "claude");
+    managedClaudeDirectory = (home = homedir14()) => join23(home, ".local", "share", "yottamod", "claude-code");
+    managedClaude = (home = homedir14(), platform = process.platform) => join23(managedClaudeDirectory(home), platform === "win32" ? "claude.exe" : "claude");
   }
 });
 
@@ -41316,15 +41626,15 @@ var init_process_tree = __esm({
 
 // packages/chat/claude-trust.ts
 import { spawn as spawn7 } from "node:child_process";
-import { randomUUID as randomUUID12 } from "node:crypto";
-import { closeSync as closeSync2, existsSync as existsSync10, fsyncSync as fsyncSync2, mkdirSync as mkdirSync5, openSync as openSync2, readFileSync as readFileSync8, realpathSync as realpathSync6, renameSync as renameSync3, statSync as statSync3, unlinkSync as unlinkSync4, writeFileSync as writeFileSync4 } from "node:fs";
+import { randomUUID as randomUUID13 } from "node:crypto";
+import { closeSync as closeSync3, existsSync as existsSync10, fsyncSync as fsyncSync2, mkdirSync as mkdirSync7, openSync as openSync3, readFileSync as readFileSync10, realpathSync as realpathSync6, renameSync as renameSync5, statSync as statSync3, unlinkSync as unlinkSync5, writeFileSync as writeFileSync6 } from "node:fs";
 import { rm as rm6, writeFile as writeFile5, mkdtemp as mkdtemp4 } from "node:fs/promises";
-import { homedir as homedir13, tmpdir as tmpdir5 } from "node:os";
-import { dirname as dirname5, isAbsolute as isAbsolute8, join as join22, resolve as resolve2 } from "node:path";
-function claudeConfigFile(configDirectory, env = process.env, home = homedir13()) {
+import { homedir as homedir15, tmpdir as tmpdir5 } from "node:os";
+import { dirname as dirname5, isAbsolute as isAbsolute8, join as join24, resolve as resolve2 } from "node:path";
+function claudeConfigFile(configDirectory, env = process.env, home = homedir15()) {
   const directory3 = configDirectory ?? env.CLAUDE_CONFIG_DIR;
   if (directory3 && !isAbsolute8(directory3)) return void 0;
-  return directory3 ? join22(directory3, ".claude.json") : join22(home, ".claude.json");
+  return directory3 ? join24(directory3, ".claude.json") : join24(home, ".claude.json");
 }
 function claudeProjectKeys(cwd, platform = process.platform) {
   const folder = resolve2(cwd);
@@ -41336,7 +41646,7 @@ function claudeProjectKeys(cwd, platform = process.platform) {
   const keys3 = [real, folder];
   return [...new Set(platform === "win32" ? keys3.flatMap((key6) => [key6.replaceAll("\\", "/"), key6]) : keys3)];
 }
-function trustClaudeFolder({ cwd, configDirectory, platform = process.platform, env = process.env, home = homedir13() }) {
+function trustClaudeFolder({ cwd, configDirectory, platform = process.platform, env = process.env, home = homedir15() }) {
   const file3 = claudeConfigFile(configDirectory, env, home);
   if (!file3) throw Error("Claude Code\u2019s profile folder isn\u2019t a full path.");
   const key6 = claudeProjectKeys(cwd, platform)[0];
@@ -41347,7 +41657,7 @@ function trustClaudeFolder({ cwd, configDirectory, platform = process.platform, 
       const stat6 = statSync3(file3);
       before = { size: stat6.size, mtimeMs: stat6.mtimeMs, mode: stat6.mode & 511 };
       if (stat6.size > 50 * 1024 * 1024) throw Error("Claude Code\u2019s settings file is too large to change safely.");
-      text9 = readFileSync8(file3, "utf8");
+      text9 = readFileSync10(file3, "utf8");
     } catch (error62) {
       if (error62.code !== "ENOENT") throw error62;
     }
@@ -41364,15 +41674,15 @@ function trustClaudeFolder({ cwd, configDirectory, platform = process.platform, 
     const entry4 = existing && typeof existing === "object" && !Array.isArray(existing) ? existing : {};
     if (entry4.hasTrustDialogAccepted === true) return { file: file3, key: key6, changed: false };
     const next = { ...config3, projects: { ...projects, [key6]: { ...entry4, hasTrustDialogAccepted: true } } };
-    if (!before) mkdirSync5(dirname5(file3), { recursive: true, mode: 448 });
-    const temporary = file3 + "." + randomUUID12() + ".tmp";
+    if (!before) mkdirSync7(dirname5(file3), { recursive: true, mode: 448 });
+    const temporary = file3 + "." + randomUUID13() + ".tmp";
     try {
-      const fd2 = openSync2(temporary, "wx", before?.mode || 384);
+      const fd2 = openSync3(temporary, "wx", before?.mode || 384);
       try {
-        writeFileSync4(fd2, JSON.stringify(next, null, 2));
+        writeFileSync6(fd2, JSON.stringify(next, null, 2));
         fsyncSync2(fd2);
       } finally {
-        closeSync2(fd2);
+        closeSync3(fd2);
       }
       let now;
       try {
@@ -41382,10 +41692,10 @@ function trustClaudeFolder({ cwd, configDirectory, platform = process.platform, 
         now = void 0;
       }
       if (now?.size !== before?.size || now?.mtimeMs !== before?.mtimeMs) continue;
-      renameSync3(temporary, file3);
+      renameSync5(temporary, file3);
       return { file: file3, key: key6, changed: true };
     } finally {
-      if (existsSync10(temporary)) unlinkSync4(temporary);
+      if (existsSync10(temporary)) unlinkSync5(temporary);
     }
   }
   throw Error("Claude Code kept changing its settings file. Try again in a moment.");
@@ -41405,9 +41715,9 @@ async function openClaudeTrust({ executable, cwd, configDirectory, platform = pr
     return;
   }
   if (platform !== "darwin") throw Error("Open this project in Claude Code to answer its trust prompt.");
-  const directory3 = await mkdtemp4(join22(tmpdir5(), "yottamod-trust-"));
+  const directory3 = await mkdtemp4(join24(tmpdir5(), "yottamod-trust-"));
   const quote2 = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
-  const script3 = join22(directory3, "Trust in Claude Code.command");
+  const script3 = join24(directory3, "Trust in Claude Code.command");
   await writeFile5(script3, "#!/bin/sh\ncd " + quote2(cwd) + " || exit 1\n" + (configDirectory ? "export CLAUDE_CONFIG_DIR=" + quote2(configDirectory) + "\n" : "") + "exec " + quote2(executable) + "\n", { mode: 448 });
   const child = launch("/usr/bin/open", ["-a", "Terminal", script3], { stdio: "ignore" });
   child.on("error", () => {
@@ -41478,9 +41788,9 @@ var init_claude_keychain = __esm({
 
 // packages/chat/claude-cloud.ts
 import { execFile as execFile9 } from "node:child_process";
-import { accessSync as accessSync3, constants as constants3, existsSync as existsSync12, readFileSync as readFileSync9, statSync as statSync4 } from "node:fs";
-import { homedir as homedir14 } from "node:os";
-import { isAbsolute as isAbsolute9, join as join23 } from "node:path";
+import { accessSync as accessSync3, constants as constants3, existsSync as existsSync12, readFileSync as readFileSync11, statSync as statSync4 } from "node:fs";
+import { homedir as homedir16 } from "node:os";
+import { isAbsolute as isAbsolute9, join as join25 } from "node:path";
 import { promisify as promisify9 } from "node:util";
 function claudeCloudEnvironment(input3) {
   return input3.cloud === "vertex" ? { CLAUDE_CODE_USE_VERTEX: "1", ANTHROPIC_VERTEX_PROJECT_ID: input3.project, CLOUD_ML_REGION: input3.region } : { CLAUDE_CODE_USE_FOUNDRY: "1", ANTHROPIC_FOUNDRY_RESOURCE: input3.resource };
@@ -41493,27 +41803,27 @@ function claudeCloudTarget(home, cloud, env = {}) {
   const name2 = cloud === "vertex" ? "ANTHROPIC_VERTEX_PROJECT_ID" : "ANTHROPIC_FOUNDRY_RESOURCE";
   let value = env[name2];
   try {
-    const path2 = join23(home ?? join23(homedir14(), ".claude"), "settings.json");
+    const path2 = join25(home ?? join25(homedir16(), ".claude"), "settings.json");
     if (statSync4(path2).size <= 1024 * 1024) {
-      const settings = JSON.parse(readFileSync9(path2, "utf8"));
+      const settings = JSON.parse(readFileSync11(path2, "utf8"));
       value = settings.env?.[name2] ?? value;
     }
   } catch {
   }
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(value.trim()) ? value.trim() : void 0;
 }
-function gcloudProject(env = process.env, home = homedir14()) {
+function gcloudProject(env = process.env, home = homedir16()) {
   const valid = (value) => typeof value === "string" && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value.trim()) ? value.trim() : void 0;
   if (valid(env.CLOUDSDK_CORE_PROJECT)) return valid(env.CLOUDSDK_CORE_PROJECT);
   try {
-    const folder = env.CLOUDSDK_CONFIG && isAbsolute9(env.CLOUDSDK_CONFIG) ? env.CLOUDSDK_CONFIG : join23(home, ".config/gcloud");
+    const folder = env.CLOUDSDK_CONFIG && isAbsolute9(env.CLOUDSDK_CONFIG) ? env.CLOUDSDK_CONFIG : join25(home, ".config/gcloud");
     let active2 = "default";
     try {
-      active2 = readFileSync9(join23(folder, "active_config"), "utf8").trim() || active2;
+      active2 = readFileSync11(join25(folder, "active_config"), "utf8").trim() || active2;
     } catch {
     }
     if (!/^[\w-]{1,64}$/.test(active2)) return void 0;
-    const text9 = readFileSync9(join23(folder, "configurations", "config_" + active2), "utf8").slice(0, 65536);
+    const text9 = readFileSync11(join25(folder, "configurations", "config_" + active2), "utf8").slice(0, 65536);
     let section = "";
     for (const line of text9.split(/\r?\n/)) {
       const header3 = /^\s*\[(.+)\]\s*$/.exec(line);
@@ -41533,7 +41843,7 @@ function withCloudTools(path2 = "") {
   return [...parts4, ...cloudToolDirectories.filter((dir) => !parts4.includes(dir))].join(":");
 }
 function tool(name2) {
-  return cloudToolDirectories.map((dir) => join23(dir, name2)).find((file3) => {
+  return cloudToolDirectories.map((dir) => join25(dir, name2)).find((file3) => {
     try {
       accessSync3(file3, constants3.X_OK);
       return true;
@@ -41542,16 +41852,16 @@ function tool(name2) {
     }
   });
 }
-function cloudSignInProblem(input3, env = process.env, home = homedir14()) {
+function cloudSignInProblem(input3, env = process.env, home = homedir16()) {
   if (input3.cloud === "vertex") {
     const file3 = env.GOOGLE_APPLICATION_CREDENTIALS;
     if (file3 && isAbsolute9(file3) && existsSync12(file3)) return void 0;
-    if (existsSync12(join23(home, ".config/gcloud/application_default_credentials.json"))) return void 0;
+    if (existsSync12(join25(home, ".config/gcloud/application_default_credentials.json"))) return void 0;
     return tool("gcloud") ? "Sign in to Google Cloud first: run gcloud auth application-default login in Terminal, then connect again." : "Install the Google Cloud CLI, run gcloud auth application-default login in Terminal, then connect again.";
   }
   if (input3.key) return void 0;
   if (!tool("az")) return "Paste a Foundry API key, or install the Azure CLI and run az login, then connect again.";
-  if (!existsSync12(join23(home, ".azure/azureProfile.json"))) return "Paste a Foundry API key, or run az login in Terminal, then connect again.";
+  if (!existsSync12(join25(home, ".azure/azureProfile.json"))) return "Paste a Foundry API key, or run az login in Terminal, then connect again.";
   return void 0;
 }
 async function verifyFoundryKey(resource, key6, fetcher = fetch) {
@@ -41641,7 +41951,7 @@ var init_claude_cloud = __esm({
         key: foundryKey.optional()
       }).strict()
     ]);
-    cloudToolDirectories = ["/opt/homebrew/bin", "/usr/local/bin", join23(homedir14(), "google-cloud-sdk/bin")];
+    cloudToolDirectories = ["/opt/homebrew/bin", "/usr/local/bin", join25(homedir16(), "google-cloud-sdk/bin")];
     foundryKeychainService = "com.yottamod.foundry-key.v1";
     run3 = promisify9(execFile9);
   }
@@ -41653,22 +41963,22 @@ import { promisify as promisify10 } from "node:util";
 import {
   accessSync as accessSync4,
   constants as constants4,
-  readFileSync as readFileSync10,
+  readFileSync as readFileSync12,
   statSync as statSync5,
   mkdtempSync,
-  rmSync as rmSync4,
+  rmSync as rmSync5,
   realpathSync as realpathSync7,
   existsSync as existsSync13
 } from "node:fs";
-import { join as join24, delimiter as delimiter3 } from "node:path";
-import { homedir as homedir15, tmpdir as tmpdir6, devNull, userInfo as userInfo2 } from "node:os";
-import { randomUUID as randomUUID13 } from "node:crypto";
+import { join as join26, delimiter as delimiter3 } from "node:path";
+import { homedir as homedir17, tmpdir as tmpdir6, devNull, userInfo as userInfo2 } from "node:os";
+import { randomUUID as randomUUID14 } from "node:crypto";
 import { createInterface as createInterface3 } from "node:readline";
 function claudeSignedIn(status) {
   return status.loggedIn === true && (["claude.ai", "oauth_token", "api_key", "api_key_helper", "gateway_token"].includes(status.authMethod ?? "") || Boolean(claudeCloudOf(status)));
 }
 function defaultClaudeProfile() {
-  return accountHome(process.env.CLAUDE_CONFIG_DIR || join24(homedir15(), ".claude"));
+  return accountHome(process.env.CLAUDE_CONFIG_DIR || join26(homedir17(), ".claude"));
 }
 function defaultClaudeProfileOrUndefined() {
   try {
@@ -41682,18 +41992,18 @@ function claudeProjectTrusted(cwd, profileHome) {
     const path2 = claudeConfigFile(profileHome);
     if (!path2) return false;
     if (statSync5(path2).size > 50 * 1024 * 1024) return false;
-    const config3 = JSON.parse(readFileSync10(path2, "utf8"));
+    const config3 = JSON.parse(readFileSync12(path2, "utf8"));
     return claudeProjectKeys(cwd).some((key6) => config3.projects?.[key6]?.hasTrustDialogAccepted === true);
   } catch {
     return false;
   }
 }
-function claudeExecutable(home = homedir15(), platform = process.platform, path2 = process.env.PATH ?? "") {
+function claudeExecutable(home = homedir17(), platform = process.platform, path2 = process.env.PATH ?? "") {
   const name2 = platform === "win32" ? "claude.exe" : "claude";
   const paths2 = [
-    join24(home, ".local", "bin", name2),
+    join26(home, ".local", "bin", name2),
     ...platform === "win32" ? [] : ["/opt/homebrew/bin/claude", "/usr/local/bin/claude"],
-    ...path2.split(platform === "win32" ? ";" : delimiter3).filter(Boolean).map((p2) => join24(p2, name2)),
+    ...path2.split(platform === "win32" ? ";" : delimiter3).filter(Boolean).map((p2) => join26(p2, name2)),
     managedClaude(home, platform)
   ];
   return paths2.find((path3) => {
@@ -41953,7 +42263,7 @@ var init_claude2 = __esm({
       /** `optional`: a CLI that never answers is left running, for a question the run can do without. */
       request(request, options = {}) {
         if (this.ended) return Promise.reject(Error("Agent disconnected"));
-        const request_id = randomUUID13();
+        const request_id = randomUUID14();
         return new Promise((resolveRequest, reject) => {
           const timer = setTimeout(() => {
             this.pending.delete(request_id);
@@ -42054,8 +42364,8 @@ var init_claude2 = __esm({
       nativeSessions = true;
       /** Where Claude Code keeps a session's transcript: its config folder, projects, the folder path with every other character as "-". */
       sessionFile(id2, cwd) {
-        const config3 = this.configDirectory() ?? process.env.CLAUDE_CONFIG_DIR ?? join24(homedir15(), ".claude");
-        return join24(config3, "projects", cwd.replace(/[^a-zA-Z0-9]/g, "-"), id2 + ".jsonl");
+        const config3 = this.configDirectory() ?? process.env.CLAUDE_CONFIG_DIR ?? join26(homedir17(), ".claude");
+        return join26(config3, "projects", cwd.replace(/[^a-zA-Z0-9]/g, "-"), id2 + ".jsonl");
       }
       async deleteSession(id2, cwd) {
         if (!claudeUuid.test(id2)) return;
@@ -42064,7 +42374,7 @@ var init_claude2 = __esm({
           folder = realpathSync7(cwd);
         } catch {
         }
-        rmSync4(this.sessionFile(id2, folder), { force: true });
+        rmSync5(this.sessionFile(id2, folder), { force: true });
       }
       environment(keepSession = false) {
         const env = claudeEnvironment(this.configDirectory(), Boolean(this.profile));
@@ -42188,7 +42498,7 @@ var init_claude2 = __esm({
       }
       /** Claude Code's own `get_usage` control request: plan limits through its sign-in, with no model turn. */
       async planLimits(signal) {
-        const directory3 = mkdtempSync(join24(tmpdir6(), "yottamod-claude-usage-"));
+        const directory3 = mkdtempSync(join26(tmpdir6(), "yottamod-claude-usage-"));
         const connection = new ClaudeConnection(this.executable, directory3, void 0, void 0, void 0, void 0, this.environment(), this.settings());
         const stop = () => connection.stop();
         signal?.addEventListener("abort", stop, { once: true });
@@ -42201,7 +42511,7 @@ var init_claude2 = __esm({
           signal?.removeEventListener("abort", stop);
           connection.stop();
           await connection.done;
-          rmSync4(directory3, { recursive: true, force: true });
+          rmSync5(directory3, { recursive: true, force: true });
         }
       }
       permissionDescription(permissions) {
@@ -42234,7 +42544,7 @@ var init_claude2 = __esm({
       }
       async discover(cwd) {
         if (cwd && !this.trusted(cwd, this.configDirectory()) || !await this.ready(void 0, cwd)) return void 0;
-        const directory3 = mkdtempSync(join24(tmpdir6(), "yottamod-claude-models-"));
+        const directory3 = mkdtempSync(join26(tmpdir6(), "yottamod-claude-models-"));
         const connection = new ClaudeConnection(this.executable, directory3, void 0, void 0, void 0, void 0, this.environment(), this.settings());
         try {
           const result2 = await connection.initialize();
@@ -42244,7 +42554,7 @@ var init_claude2 = __esm({
         } finally {
           connection.stop();
           await connection.done;
-          rmSync4(directory3, { recursive: true, force: true });
+          rmSync5(directory3, { recursive: true, force: true });
         }
       }
       async available(cwd) {
@@ -42272,7 +42582,7 @@ var init_claude2 = __esm({
       start(input3, notify) {
         input3.cwd = realpathSync7(input3.cwd);
         const resume = Boolean(input3.session?.id && claudeUuid.test(input3.session.id) && existsSync13(this.sessionFile(input3.session.id, input3.cwd)));
-        const session = input3.session ? { id: resume ? input3.session.id : randomUUID13(), resume } : void 0;
+        const session = input3.session ? { id: resume ? input3.session.id : randomUUID14(), resume } : void 0;
         if (resume) input3.prompt = input3.session.resumePrompt;
         const ownSetup = input3.ownSetup === true, ownServers = ownSetup && input3.permissions === "workspace-write";
         if (!this.executable || !this.trusted(input3.cwd, this.configDirectory()))
@@ -42397,7 +42707,7 @@ var init_claude2 = __esm({
               });
               return;
             }
-            const id2 = randomUUID13();
+            const id2 = randomUUID14();
             approvals.set(id2, { wireId, input: parameters, description, action });
             if (approvals.size === 1) next();
           } else if (m.type === "control_cancel_request") {
@@ -42619,7 +42929,7 @@ var init_claude2 = __esm({
           },
           steer: async (text9) => {
             if (!dispatched || finished || cancelled) throw Error("Claude cannot take a message right now");
-            const uuid5 = randomUUID13();
+            const uuid5 = randomUUID14();
             waiting.add(uuid5);
             notify({ type: "unread", count: waiting.size });
             connection.send({
@@ -42650,11 +42960,11 @@ var init_claude2 = __esm({
 
 // packages/chat/codex-install.ts
 import { execFile as execFile11 } from "node:child_process";
-import { createHash as createHash9 } from "node:crypto";
+import { createHash as createHash10 } from "node:crypto";
 import { createWriteStream as createWriteStream3 } from "node:fs";
 import { mkdir as mkdir3, mkdtemp as mkdtemp5, rm as rm7 } from "node:fs/promises";
-import { homedir as homedir16 } from "node:os";
-import { dirname as dirname6, join as join25 } from "node:path";
+import { homedir as homedir18 } from "node:os";
+import { dirname as dirname6, join as join27 } from "node:path";
 import { Readable as Readable2 } from "node:stream";
 import { pipeline as pipeline2 } from "node:stream/promises";
 import { promisify as promisify11 } from "node:util";
@@ -42670,11 +42980,11 @@ async function installCodex({ request = fetch, destination: destination2 = manag
   const { version: version3 } = release.parse(await (await download(registry2 + "/latest", request, signal)).json());
   const { dist } = build.parse(await (await download(registry2 + "/" + version3 + "-" + platform + "-" + arch, request, signal)).json());
   await mkdir3(dirname6(destination2), { recursive: true, mode: 448 });
-  const stage = await mkdtemp5(join25(dirname6(destination2), ".codex-install-"));
+  const stage = await mkdtemp5(join27(dirname6(destination2), ".codex-install-"));
   try {
-    const archive = join25(stage, "codex.tgz");
+    const archive = join27(stage, "codex.tgz");
     const response2 = await download(dist.tarball, request, signal);
-    const hash3 = createHash9("sha512");
+    const hash3 = createHash10("sha512");
     const count2 = countDownload(response2);
     await pipeline2(Readable2.fromWeb(response2.body), async function* (source2) {
       for await (const chunk of source2) {
@@ -42686,8 +42996,8 @@ async function installCodex({ request = fetch, destination: destination2 = manag
     checkingDownload();
     if ("sha512-" + hash3.digest("base64") !== dist.integrity) throw Error("Codex download did not match its published hash");
     await execute8(tar, ["-xzf", archive, "-C", stage], { signal, windowsHide: true });
-    await execute8(join25(stage, "package", "vendor", triple, "bin", binary(platform)), ["--version"], { cwd: stage, signal, timeout: 3e4, windowsHide: true });
-    await replaceDirectory(join25(stage, "package"), destination2);
+    await execute8(join27(stage, "package", "vendor", triple, "bin", binary(platform)), ["--version"], { cwd: stage, signal, timeout: 3e4, windowsHide: true });
+    await replaceDirectory(join27(stage, "package"), destination2);
   } finally {
     await rm7(stage, { recursive: true, force: true });
   }
@@ -42706,9 +43016,9 @@ var init_codex_install = __esm({
       win32: { arm64: "aarch64-pc-windows-msvc", x64: "x86_64-pc-windows-msvc" }
     };
     binary = (platform) => platform === "win32" ? "codex.exe" : "codex";
-    managedDirectory = (home = homedir16()) => join25(home, ".local", "share", "yottamod", "codex-cli");
-    managedCodex = (home = homedir16(), platform = process.platform, arch = process.arch) => join25(managedDirectory(home), "vendor", triples[platform]?.[arch] ?? arch, "bin", binary(platform));
-    tarTool = (platform) => platform === "win32" ? join25(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "/usr/bin/tar";
+    managedDirectory = (home = homedir18()) => join27(home, ".local", "share", "yottamod", "codex-cli");
+    managedCodex = (home = homedir18(), platform = process.platform, arch = process.arch) => join27(managedDirectory(home), "vendor", triples[platform]?.[arch] ?? arch, "bin", binary(platform));
+    tarTool = (platform) => platform === "win32" ? join27(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "/usr/bin/tar";
     release = external_exports.object({ version: external_exports.string().regex(/^\d+\.\d+\.\d+$/) });
     build = external_exports.object({ dist: external_exports.object({
       tarball: external_exports.string().startsWith(registry2 + "/-/"),
@@ -42832,8 +43142,8 @@ var init_routing = __esm({
 });
 
 // packages/chat/codex-cloud.ts
-import { readFileSync as readFileSync11 } from "node:fs";
-import { join as join26 } from "node:path";
+import { readFileSync as readFileSync13 } from "node:fs";
+import { join as join28 } from "node:path";
 function codexBedrockConfig() {
   return `# Written by YottaMod: Codex on Amazon Bedrock.
 model_provider = "${codexBedrock.providerId}"
@@ -42848,7 +43158,7 @@ ${input3.profile ? `AWS_PROFILE=${input3.profile}
 function codexBedrockTarget(home) {
   if (!home) return void 0;
   try {
-    const lines = readFileSync11(join26(home, ".env"), "utf8").split("\n");
+    const lines = readFileSync13(join28(home, ".env"), "utf8").split("\n");
     const value = (key6) => lines.find((line) => line.startsWith(key6 + "="))?.slice(key6.length + 1).trim() || void 0;
     const parsed = codexBedrockInput.safeParse({ region: value("AWS_REGION"), ...value("AWS_PROFILE") && { profile: value("AWS_PROFILE") } });
     return parsed.success ? parsed.data : void 0;
@@ -42919,13 +43229,13 @@ var init_codex_cloud = __esm({
 });
 
 // packages/chat/codex.ts
-import { randomUUID as randomUUID14 } from "node:crypto";
+import { randomUUID as randomUUID15 } from "node:crypto";
 import { spawn as spawn10 } from "node:child_process";
 import { connect } from "node:net";
 import { accessSync as accessSync5, constants as constants5 } from "node:fs";
-import { delimiter as delimiter4, join as join27 } from "node:path";
+import { delimiter as delimiter4, join as join29 } from "node:path";
 import { readdir as readdir3, rm as rm8 } from "node:fs/promises";
-import { homedir as homedir17 } from "node:os";
+import { homedir as homedir19 } from "node:os";
 import { createInterface as createInterface4 } from "node:readline";
 function codexDetail(value) {
   if (typeof value !== "string" || !value.trim()) return void 0;
@@ -42992,7 +43302,7 @@ async function codexProfileCommand(executable, home, command, signal) {
 function codexExecutable(home, platform = process.platform, path2 = process.env.PATH ?? "") {
   const windows2 = platform === "win32";
   const paths2 = [
-    ...path2.split(windows2 ? ";" : delimiter4).filter(Boolean).map((p2) => join27(p2, windows2 ? "codex.exe" : "codex")),
+    ...path2.split(windows2 ? ";" : delimiter4).filter(Boolean).map((p2) => join29(p2, windows2 ? "codex.exe" : "codex")),
     managedCodex(home, platform),
     ...windows2 ? [] : ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"]
   ];
@@ -43145,7 +43455,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.28" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.29" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -43232,11 +43542,11 @@ var init_codex2 = __esm({
       /** Deletes a kept thread's rollout files (`sessions/YYYY/MM/DD/rollout-…-<thread id>.jsonl`, archived ones too). */
       async deleteSession(id2) {
         if (!codexThreadId.test(id2)) return;
-        const home = this.profile ? accountHome(this.profile.home) : process.env.CODEX_HOME || join27(homedir17(), ".codex");
+        const home = this.profile ? accountHome(this.profile.home) : process.env.CODEX_HOME || join29(homedir19(), ".codex");
         for (const folder of ["sessions", "archived_sessions"]) {
-          const files = await readdir3(join27(home, folder), { recursive: true }).catch(() => []);
+          const files = await readdir3(join29(home, folder), { recursive: true }).catch(() => []);
           for (const file3 of files)
-            if (file3.endsWith("-" + id2 + ".jsonl") || file3.endsWith("-" + id2 + ".jsonl.zst")) await rm8(join27(home, folder, file3), { force: true });
+            if (file3.endsWith("-" + id2 + ".jsonl") || file3.endsWith("-" + id2 + ".jsonl.zst")) await rm8(join29(home, folder, file3), { force: true });
         }
       }
       permissionDescription(permissions) {
@@ -43565,7 +43875,7 @@ var init_codex2 = __esm({
                 });
                 return;
               }
-              const id2 = randomUUID14();
+              const id2 = randomUUID15();
               const description = JSON.stringify({ ...p2, method: m.method, changes }, null, 2);
               if (description.length > 12e3 || approvals.size >= 16) {
                 decline();
@@ -43673,10 +43983,16 @@ var init_codex2 = __esm({
             const count2 = (key6) => {
               const total2 = reportedRunTokenCount(usage?.total?.[key6]);
               if (!resumedThread || total2 === void 0) return total2;
-              baseline[key6] ??= Math.max(0, total2 - (reportedRunTokenCount(usage?.last?.[key6]) ?? 0));
-              return Math.max(0, total2 - baseline[key6]);
+              if (!(key6 in baseline)) {
+                const last = reportedRunTokenCount(usage?.last?.[key6]);
+                baseline[key6] = last === void 0 || last > total2 ? null : total2 - last;
+              }
+              const start = baseline[key6];
+              return start == null || total2 < start ? void 0 : total2 - start;
             };
+            const reasoningTokens = count2("reasoningOutputTokens");
             const totals = {
+              ...reasoningTokens !== void 0 && { reasoningTokens },
               inputTokens: count2("inputTokens"),
               outputTokens: count2("outputTokens"),
               cachedInputTokens: count2("cachedInputTokens"),
@@ -44709,9 +45025,9 @@ var require_common = __commonJS({
       return Object.prototype.hasOwnProperty.call(obj3, key6);
     }
     exports.assign = function(obj3) {
-      var sources = Array.prototype.slice.call(arguments, 1);
-      while (sources.length) {
-        var source2 = sources.shift();
+      var sources2 = Array.prototype.slice.call(arguments, 1);
+      while (sources2.length) {
+        var source2 = sources2.shift();
         if (!source2) {
           continue;
         }
@@ -53475,7 +53791,7 @@ var require_UPNG = __commonJS({
       if (out.tabs.acTL == null) return [UPNG.toRGBA8.decodeImage(out.data, w, h, out).buffer];
       var frms = [];
       if (out.frames[0].data == null) out.frames[0].data = out.data;
-      var len = w * h * 4, img = new Uint8Array(len), empty = new Uint8Array(len), prev = new Uint8Array(len);
+      var len = w * h * 4, img = new Uint8Array(len), empty2 = new Uint8Array(len), prev = new Uint8Array(len);
       for (var i2 = 0; i2 < out.frames.length; i2++) {
         var frm = out.frames[i2];
         var fx = frm.rect.x, fy = frm.rect.y, fw = frm.rect.width, fh = frm.rect.height;
@@ -53485,7 +53801,7 @@ var require_UPNG = __commonJS({
         else if (frm.blend == 1) UPNG._copyTile(fdata, fw, fh, img, w, h, fx, fy, 1);
         frms.push(img.buffer.slice(0));
         if (frm.dispose == 0) {
-        } else if (frm.dispose == 1) UPNG._copyTile(empty, fw, fh, img, w, h, fx, fy, 0);
+        } else if (frm.dispose == 1) UPNG._copyTile(empty2, fw, fh, img, w, h, fx, fy, 0);
         else if (frm.dispose == 2) for (var j = 0; j < len; j++) img[j] = prev[j];
       }
       return frms;
@@ -65803,7 +66119,7 @@ __export(daily_draft_exports, {
 import { spawn as spawn15, execFile as execFile29 } from "node:child_process";
 import { mkdtemp as mkdtemp9, readFile as readFile7, rm as rm12, writeFile as writeFile9 } from "node:fs/promises";
 import { tmpdir as tmpdir11 } from "node:os";
-import { join as join42 } from "node:path";
+import { join as join43 } from "node:path";
 import { promisify as promisify26 } from "node:util";
 function run5(executable, args, input3, cwd, env, signal) {
   return new Promise((resolve4, reject) => {
@@ -65862,7 +66178,7 @@ var init_daily_draft = __esm({
           claudeEnvironment(),
           signal
         );
-      const out = join42(cwd, "draft.txt");
+      const out = join43(cwd, "draft.txt");
       await run5(
         executable,
         ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never", "-C", cwd, "-o", out, "-"],
@@ -65875,7 +66191,7 @@ var init_daily_draft = __esm({
     };
     macResumeReader = async (name2, bytes, folder) => {
       if (/\.docx$/i.test(name2)) return wordText(bytes);
-      const path2 = join42(folder, "resume.pdf");
+      const path2 = join43(folder, "resume.pdf");
       await writeFile9(path2, bytes, { mode: 384 });
       const { stdout } = await execute20(
         "/usr/bin/osascript",
@@ -65914,7 +66230,7 @@ var init_daily_draft = __esm({
         const agents2 = this.agents();
         if (command.action === "status") return { agents: agents2.map((id2) => ({ id: id2, name: agentNames[id2] })) };
         if (!agents2.length) throw new Error("Connect Claude Code or Codex in Settings to draft with AI.");
-        const folder = await mkdtemp9(join42(tmpdir11(), "yottamod-draft-"));
+        const folder = await mkdtemp9(join43(tmpdir11(), "yottamod-draft-"));
         try {
           let resume = "";
           try {
@@ -66025,7 +66341,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.28";
+var appVersion = "0.6.29";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -66144,8 +66460,8 @@ init_storage();
 init_coordination();
 import { randomBytes as randomBytes9 } from "node:crypto";
 import { createServer as createServer7 } from "node:net";
-import { chmodSync as chmodSync5, existsSync as existsSync24, lstatSync as lstatSync9, readFileSync as readFileSync20, unlinkSync as unlinkSync7, writeFileSync as writeFileSync11 } from "node:fs";
-import { join as join51 } from "node:path";
+import { chmodSync as chmodSync5, existsSync as existsSync24, lstatSync as lstatSync9, readFileSync as readFileSync21, unlinkSync as unlinkSync7, writeFileSync as writeFileSync12 } from "node:fs";
+import { join as join52 } from "node:path";
 
 // packages/dashboard/launch.ts
 init_windows_contract();
@@ -66242,6 +66558,7 @@ function dashboardBuild(file3) {
 import { fileURLToPath as fileURLToPath7 } from "node:url";
 
 // packages/dashboard/server.ts
+init_model_observations();
 init_providers();
 
 // node_modules/zod/v3/helpers/util.js
@@ -77847,11 +78164,11 @@ async function localFilesClient(folders) {
 
 // packages/chat/local-databases.ts
 import { execFile as execFile3, spawn as spawn4 } from "node:child_process";
-import { randomUUID as randomUUID5 } from "node:crypto";
+import { randomUUID as randomUUID6 } from "node:crypto";
 import { open as open2, opendir, realpath as realpath3, stat as stat4 } from "node:fs/promises";
 import { createConnection as createConnection2 } from "node:net";
-import { homedir as homedir5 } from "node:os";
-import { basename as basename4, extname, isAbsolute as isAbsolute6, join as join11 } from "node:path";
+import { homedir as homedir7 } from "node:os";
+import { basename as basename4, extname, isAbsolute as isAbsolute6, join as join13 } from "node:path";
 import { promisify as promisify4 } from "node:util";
 
 // node_modules/pg/esm/index.mjs
@@ -78209,8 +78526,8 @@ async function resolveSqlite(path2) {
   }
   return real;
 }
-function databaseSearchRoots(projectRoots, home = homedir5()) {
-  return [.../* @__PURE__ */ new Set([...projectRoots, ...["Developer", "Projects", "projects", "code", "Code", "software", "src", "repos", "dev", "Documents", "Desktop"].map((name2) => join11(home, name2))])];
+function databaseSearchRoots(projectRoots, home = homedir7()) {
+  return [.../* @__PURE__ */ new Set([...projectRoots, ...["Developer", "Projects", "projects", "code", "Code", "software", "src", "repos", "dev", "Documents", "Desktop"].map((name2) => join13(home, name2))])];
 }
 var skipped = /* @__PURE__ */ new Set(["node_modules", "Library", "Applications", "Pictures", "Music", "Movies", "vendor", "target", "build", "dist", "Pods", "DerivedData", "venv", "__pycache__", "tmp", "temp", "cache", "caches", "coverage"]);
 var databaseExtensions = /* @__PURE__ */ new Set([".sqlite", ".sqlite3", ".db", ".db3"]);
@@ -78227,7 +78544,7 @@ async function findSqliteFiles(roots, options = {}) {
     try {
       for await (const entry4 of dir) {
         if (entry4.name.startsWith(".")) continue;
-        const path2 = join11(folder, entry4.name);
+        const path2 = join13(folder, entry4.name);
         if (entry4.isDirectory() && !skipped.has(entry4.name) && !entry4.name.endsWith(".app") && !entry4.name.startsWith("miniflare")) children.push(path2);
         else if (entry4.isFile() && databaseExtensions.has(extname(entry4.name).toLowerCase())) {
           const real = await resolveSqlite(path2).catch(() => void 0);
@@ -78376,7 +78693,7 @@ function addLocalDatabase(store, database) {
 function removeLocalDatabase(store, id2) {
   return saveDatabases(store, localDatabases(store).filter((database) => database.id !== id2));
 }
-var newDatabaseId = () => randomUUID5();
+var newDatabaseId = () => randomUUID6();
 function saveDatabases(store, databases) {
   if (databases.length) store.db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?, ?)").run(databasesKey, JSON.stringify(databases));
   else store.db.prepare("DELETE FROM settings WHERE key=?").run(databasesKey);
@@ -78561,6 +78878,7 @@ function chatUsageMetadata(agent, usage) {
     ...input3 !== void 0 && { input_tokens: input3 },
     ...input3 !== void 0 && cached4 !== void 0 && cached4 <= input3 && { cached_input_tokens: cached4 },
     ...outputTokens !== void 0 && { output_tokens: outputTokens },
+    ...usage.reasoningTokens !== void 0 && { reasoning_tokens: usage.reasoningTokens },
     ...written !== void 0 && { cache_creation_tokens: written },
     ...estimatedCostUsd !== void 0 && estimatedCostUsd <= 1e6 && { cost_usd: estimatedCostUsd, cost_basis: "estimated" }
   };
@@ -79434,14 +79752,14 @@ init_attachments();
 import { execFile as execFile6 } from "node:child_process";
 import { accessSync as accessSync2, constants as constants2 } from "node:fs";
 import { mkdir, mkdtemp as mkdtemp2, realpath as realpath4, rename as rename2, rm as rm3, symlink, writeFile as writeFile3 } from "node:fs/promises";
-import { homedir as homedir11, tmpdir as tmpdir4 } from "node:os";
-import { join as join17 } from "node:path";
+import { homedir as homedir13, tmpdir as tmpdir4 } from "node:os";
+import { join as join19 } from "node:path";
 import { promisify as promisify7 } from "node:util";
 import { setTimeout as delay2 } from "node:timers/promises";
 var execute5 = promisify7(execFile6);
-var directory = () => join17(homedir11(), ".local/share/yottamod/antigravity");
+var directory = () => join19(homedir13(), ".local/share/yottamod/antigravity");
 var systemPath = "/usr/bin:/bin:/usr/sbin:/sbin";
-var environment2 = () => ({ HOME: homedir11(), PATH: systemPath });
+var environment2 = () => ({ HOME: homedir13(), PATH: systemPath });
 var report = external_exports.object({ status: external_exports.literal("SUCCESS"), command: external_exports.object({ name: external_exports.literal("usage"), data: external_exports.object({
   groups: external_exports.array(external_exports.object({ name: external_exports.string().max(100), buckets: external_exports.array(external_exports.object({
     name: external_exports.string().max(100),
@@ -79451,7 +79769,7 @@ var report = external_exports.object({ status: external_exports.literal("SUCCESS
   })) }))
 }) }) });
 function findExecutable2() {
-  return [directory(), join17(homedir11(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join17(dir, "agy")).find((file3) => {
+  return [directory(), join19(homedir13(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join19(dir, "agy")).find((file3) => {
     try {
       accessSync2(file3, constants2.X_OK);
       return true;
@@ -79464,9 +79782,9 @@ async function installAntigravity(replace = false) {
   if (findExecutable2() && !replace) return;
   if (process.platform !== "darwin") throw Error("Automatic installation requires macOS.");
   await mkdir(directory(), { recursive: true, mode: 448 });
-  const stage = await mkdtemp2(join17(directory(), "install-"));
+  const stage = await mkdtemp2(join19(directory(), "install-"));
   try {
-    const script3 = join17(stage, "install.sh");
+    const script3 = join19(stage, "install.sh");
     const options = { cwd: stage, env: { HOME: stage, PATH: systemPath }, timeout: 18e4 };
     await execute5("/usr/bin/curl", [
       "--fail",
@@ -79479,8 +79797,8 @@ async function installAntigravity(replace = false) {
       script3,
       "https://antigravity.google/cli/install.sh"
     ], options);
-    await execute5("/bin/bash", [script3, "--dir", join17(stage, "bin")], options);
-    await rename2(join17(stage, "bin/agy"), join17(directory(), "agy"));
+    await execute5("/bin/bash", [script3, "--dir", join19(stage, "bin")], options);
+    await rename2(join19(stage, "bin/agy"), join19(directory(), "agy"));
   } finally {
     await rm3(stage, { recursive: true, force: true });
   }
@@ -79535,9 +79853,9 @@ var AntigravityChatAgent = class {
     const status = await this.status(signal);
     if (status === "ready") return;
     if (!authorize || status !== "signed-out" || !this.executable) throw Error("Check your Antigravity sign-in.");
-    const setup = join17(directory(), "setup");
+    const setup = join19(directory(), "setup");
     await mkdir(setup, { recursive: true, mode: 448 });
-    const launcher = join17(setup, "Sign in to Antigravity.command");
+    const launcher = join19(setup, "Sign in to Antigravity.command");
     const quote2 = (path2) => "'" + path2.replaceAll("'", "'\\''") + "'";
     await writeFile3(launcher, "#!/bin/sh\ncd " + quote2(setup) + " && exec " + quote2(this.executable) + "\n", { mode: 448 });
     await execute5("/usr/bin/open", ["-a", "Terminal", launcher], { signal, timeout: 3e4 });
@@ -79561,16 +79879,16 @@ var AntigravityChatAgent = class {
     const controller = new AbortController();
     const { signal } = controller;
     const done = (async () => {
-      const temp = await realpath4(await mkdtemp2(join17(tmpdir4(), "yottamod-agy-")));
+      const temp = await realpath4(await mkdtemp2(join19(tmpdir4(), "yottamod-agy-")));
       try {
         if (!this.executable) throw Error("CLI unavailable");
         const prompt = [input3.prompt, ...(input3.attachments ?? []).map((file3) => {
           if (file3.kind !== "text") throw Error("Unsupported attachment");
           return attachmentText(file3);
         })].join("\n\n");
-        await mkdir(join17(temp, "Library"));
-        await symlink(join17(homedir11(), "Library/Keychains"), join17(temp, "Library/Keychains"));
-        const work = join17(temp, "workspace");
+        await mkdir(join19(temp, "Library"));
+        await symlink(join19(homedir13(), "Library/Keychains"), join19(temp, "Library/Keychains"));
+        const work = join19(temp, "workspace");
         await mkdir(work);
         const deny = ["read_file", "write_file", "command", "mcp", "read_url", "execute_url"].map((action) => action + "(*)");
         const policy = '(version 1)(allow default)(deny file-write*)(allow file-write* (subpath (param "TEMP")) (literal "/dev/null"))';
@@ -79632,22 +79950,22 @@ init_attachments();
 import { execFile as execFile12 } from "node:child_process";
 import { accessSync as accessSync6, constants as constants6 } from "node:fs";
 import { access, mkdir as mkdir4, mkdtemp as mkdtemp6, readlink, rename as rename4, rm as rm9, writeFile as writeFile6 } from "node:fs/promises";
-import { homedir as homedir18, tmpdir as tmpdir7 } from "node:os";
-import { delimiter as delimiter5, dirname as dirname7, isAbsolute as isAbsolute10, join as join28 } from "node:path";
+import { homedir as homedir20, tmpdir as tmpdir7 } from "node:os";
+import { delimiter as delimiter5, dirname as dirname7, isAbsolute as isAbsolute10, join as join30 } from "node:path";
 import { promisify as promisify12 } from "node:util";
 var execute9 = promisify12(execFile12);
 function managedCursorDirectory() {
-  return join28(homedir18(), ".local/share/yottamod/cursor-agent");
+  return join30(homedir20(), ".local/share/yottamod/cursor-agent");
 }
 function cursorExecutable() {
   const directories = [
-    join28(homedir18(), ".local/bin"),
+    join30(homedir20(), ".local/bin"),
     "/opt/homebrew/bin",
     "/usr/local/bin",
     ...(process.env.PATH ?? "").split(delimiter5).filter(isAbsolute10),
     managedCursorDirectory()
   ];
-  return directories.map((directory3) => join28(directory3, "cursor-agent")).find((path2) => {
+  return directories.map((directory3) => join30(directory3, "cursor-agent")).find((path2) => {
     try {
       accessSync6(path2, constants6.X_OK);
       return true;
@@ -79660,9 +79978,9 @@ async function installCursorAgent(replace = false) {
   if (cursorExecutable() && !replace) return;
   const destination2 = managedCursorDirectory();
   await mkdir4(dirname7(destination2), { recursive: true, mode: 448 });
-  const stage = await mkdtemp6(join28(dirname7(destination2), ".cursor-install-"));
+  const stage = await mkdtemp6(join30(dirname7(destination2), ".cursor-install-"));
   try {
-    const script3 = join28(stage, "install.sh");
+    const script3 = join30(stage, "install.sh");
     const response2 = await fetch("https://cursor.com/install", { signal: AbortSignal.timeout(3e4) });
     if (!response2.ok || new URL(response2.url).protocol !== "https:") throw Error("Installer download failed");
     await writeFile6(script3, new Uint8Array(await response2.arrayBuffer()), { mode: 384 });
@@ -79672,8 +79990,8 @@ async function installCursorAgent(replace = false) {
       SHELL: "/bin/bash",
       NO_COLOR: "1"
     }, timeout: 24e4, maxBuffer: 4 * 1024 * 1024 });
-    const executable = await readlink(join28(stage, ".local/bin/cursor-agent"));
-    if (!executable.startsWith(join28(stage, ".local/share/cursor-agent/versions/")) || !/^[-.a-zA-Z0-9]+\/cursor-agent$/.test(executable.slice(join28(stage, ".local/share/cursor-agent/versions/").length)))
+    const executable = await readlink(join30(stage, ".local/bin/cursor-agent"));
+    if (!executable.startsWith(join30(stage, ".local/share/cursor-agent/versions/")) || !/^[-.a-zA-Z0-9]+\/cursor-agent$/.test(executable.slice(join30(stage, ".local/share/cursor-agent/versions/").length)))
       throw Error("Unexpected installer layout");
     await access(executable, constants6.X_OK);
     try {
@@ -79707,12 +80025,12 @@ var CursorChatAgent = class {
   provider = "cursor";
   /** Accounts saved before managed profiles use Cursor's default sign-in (home is the user's home folder). */
   get configDirectory() {
-    return this.configOverride ?? (this.account && this.account.home !== homedir18() ? this.account.home : void 0);
+    return this.configOverride ?? (this.account && this.account.home !== homedir20() ? this.account.home : void 0);
   }
   async login(signal) {
     if (!this.executable) return;
     const { stdout } = await execute9(this.executable, ["status", "--format", "json"], {
-      cwd: homedir18(),
+      cwd: homedir20(),
       env: environment3(this.configDirectory),
       signal,
       timeout: 15e3,
@@ -79732,13 +80050,13 @@ var CursorChatAgent = class {
   async connect(signal, authorize = false) {
     const existing = await this.login(signal);
     if (existing || !authorize || !this.executable) return existing;
-    await execute9(this.executable, ["login"], { cwd: homedir18(), env: environment3(this.configDirectory), signal, timeout: 18e4, maxBuffer: 65536 });
+    await execute9(this.executable, ["login"], { cwd: homedir20(), env: environment3(this.configDirectory), signal, timeout: 18e4, maxBuffer: 65536 });
     return this.login(signal);
   }
   async accountUsage(signal) {
     if (!this.executable || !this.account) throw Error("Cursor account unavailable");
     const { stdout } = await execute9(this.executable, ["about", "--format", "json"], {
-      cwd: homedir18(),
+      cwd: homedir20(),
       env: environment3(this.configDirectory),
       signal,
       timeout: 1e4,
@@ -79778,9 +80096,9 @@ var CursorChatAgent = class {
           if (file3.kind !== "text") throw Error("Unsupported Cursor attachment");
           return attachmentText(file3);
         })].join("\n\n");
-        dataDirectory = await mkdtemp6(join28(tmpdir7(), "yottamod-cursor-"));
+        dataDirectory = await mkdtemp6(join30(tmpdir7(), "yottamod-cursor-"));
         signal.throwIfAborted();
-        const env = { ...environment3(this.configDirectory), CURSOR_DATA_DIR: dataDirectory, CURSOR_AGENT_STORE_DIR: join28(dataDirectory, "store") };
+        const env = { ...environment3(this.configDirectory), CURSOR_DATA_DIR: dataDirectory, CURSOR_AGENT_STORE_DIR: join30(dataDirectory, "store") };
         const response2 = execute9(this.executable, ["--mode", "ask", "--print", "--output-format", "json"], {
           cwd: input3.cwd,
           env,
@@ -79820,15 +80138,15 @@ init_attachments();
 import { execFile as execFile13 } from "node:child_process";
 import { accessSync as accessSync7, constants as constants7 } from "node:fs";
 import { mkdir as mkdir5, mkdtemp as mkdtemp7, realpath as realpath5, rm as rm10, writeFile as writeFile7 } from "node:fs/promises";
-import { homedir as homedir19, tmpdir as tmpdir8 } from "node:os";
-import { join as join29 } from "node:path";
+import { homedir as homedir21, tmpdir as tmpdir8 } from "node:os";
+import { join as join31 } from "node:path";
 import { setTimeout as delay3 } from "node:timers/promises";
 import { promisify as promisify13 } from "node:util";
 var execute10 = promisify13(execFile13);
-var root = () => join29(homedir19(), ".local/share/yottamod/muse");
-var environment4 = () => ({ HOME: homedir19(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin" });
+var root = () => join31(homedir21(), ".local/share/yottamod/muse");
+var environment4 = () => ({ HOME: homedir21(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin" });
 function findExecutable3() {
-  return [join29(root(), "bin"), join29(homedir19(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join29(dir, "muse")).find((path2) => {
+  return [join31(root(), "bin"), join31(homedir21(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join31(dir, "muse")).find((path2) => {
     try {
       accessSync7(path2, constants7.X_OK);
       return true;
@@ -79840,15 +80158,15 @@ function findExecutable3() {
 async function installMuse(signal) {
   if (process.platform !== "darwin") throw Error("Automatic Muse installation requires macOS.");
   await mkdir5(root(), { recursive: true, mode: 448 });
-  const stage = await mkdtemp7(join29(root(), "install-"));
+  const stage = await mkdtemp7(join31(root(), "install-"));
   try {
-    const bin = join29(stage, "bin");
+    const bin = join31(stage, "bin");
     const options = { cwd: stage, env: { ...environment4(), HOME: stage, MUSE_INSTALL_DIR: bin }, signal, timeout: 18e4 };
-    const script3 = join29(stage, "install.sh");
+    const script3 = join31(stage, "install.sh");
     await execute10("/usr/bin/curl", ["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "-o", script3, "https://dev.meta.ai/install.sh"], options);
     await execute10("/bin/bash", [script3], options);
-    await execute10(join29(bin, "muse"), ["--version"], options);
-    await replaceDirectory(bin, join29(root(), "bin"));
+    await execute10(join31(bin, "muse"), ["--version"], options);
+    await replaceDirectory(bin, join31(root(), "bin"));
   } catch {
     throw Error("Muse installation did not finish. Check your connection and retry.");
   } finally {
@@ -79879,7 +80197,7 @@ var MuseChatAgent = class _MuseChatAgent {
   provider = "muse";
   async status(signal) {
     if (!this.executable) return "missing";
-    const workspace = await mkdtemp7(join29(tmpdir8(), "yottamod-muse-check-"));
+    const workspace = await mkdtemp7(join31(tmpdir8(), "yottamod-muse-check-"));
     try {
       const { stdout } = await execute10(this.executable, ["exec", "--provider", "meta", "--list-models", "--no-session-log"], {
         cwd: workspace,
@@ -79903,7 +80221,7 @@ var MuseChatAgent = class _MuseChatAgent {
     if (status === "ready") return;
     if (!authorize || !agent.executable || status !== "signed-out") throw Error("Check your Muse sign-in and try again.");
     await mkdir5(root(), { recursive: true, mode: 448 });
-    const launcher = join29(root(), "Sign in to Muse.command");
+    const launcher = join31(root(), "Sign in to Muse.command");
     const quote2 = (path2) => "'" + path2.replaceAll("'", "'\\''") + "'";
     await writeFile7(launcher, "#!/bin/sh\ncd " + quote2(root()) + " && exec " + quote2(agent.executable) + " login\n", { mode: 448 });
     await execute10("/usr/bin/open", ["-a", "Terminal", launcher], { signal, timeout: 3e4 });
@@ -79956,7 +80274,7 @@ var MuseChatAgent = class _MuseChatAgent {
   start(input3, notify) {
     const controller = new AbortController();
     const done = (async () => {
-      const work = await realpath5(await mkdtemp7(join29(tmpdir8(), "yottamod-muse-")));
+      const work = await realpath5(await mkdtemp7(join31(tmpdir8(), "yottamod-muse-")));
       try {
         if (!this.executable) throw Error();
         const prompt = [input3.prompt, ...(input3.attachments ?? []).map((file3) => {
@@ -80019,14 +80337,14 @@ import { execFile as execFile14, spawn as spawn11 } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
 import { accessSync as accessSync8, constants as constants8 } from "node:fs";
 import { mkdir as mkdir6, mkdtemp as mkdtemp8, rename as rename5, rm as rm11, writeFile as writeFile8 } from "node:fs/promises";
-import { homedir as homedir20, tmpdir as tmpdir9 } from "node:os";
-import { join as join30 } from "node:path";
+import { homedir as homedir22, tmpdir as tmpdir9 } from "node:os";
+import { join as join32 } from "node:path";
 import { createInterface as createInterface5 } from "node:readline";
 import { setTimeout as delay4 } from "node:timers/promises";
 import { promisify as promisify14 } from "node:util";
 var execute11 = promisify14(execFile14);
-var directory2 = () => join30(homedir20(), ".local/share/yottamod/opencode");
-var environment5 = () => ({ HOME: homedir20(), PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" });
+var directory2 = () => join32(homedir22(), ".local/share/yottamod/opencode");
+var environment5 = () => ({ HOME: homedir22(), PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" });
 var openCodeModel = external_exports.string().max(200).regex(/^opencode(?:-go)?\/[\w.-]+(?:\/[\w.-]+)*$/);
 var catalogSchema = external_exports.array(external_exports.object({
   providerID: external_exports.string(),
@@ -80056,7 +80374,7 @@ function requestFailure(status, error62) {
   return "OpenCode declined this request without a recognized reason. Try again or choose another account.";
 }
 function findExecutable4() {
-  return [directory2(), join30(homedir20(), ".opencode/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join30(dir, "opencode")).find((file3) => {
+  return [directory2(), join32(homedir22(), ".opencode/bin"), "/opt/homebrew/bin", "/usr/local/bin"].map((dir) => join32(dir, "opencode")).find((file3) => {
     try {
       accessSync8(file3, constants8.X_OK);
       return true;
@@ -80067,9 +80385,9 @@ function findExecutable4() {
 }
 async function installOpenCode() {
   await mkdir6(directory2(), { recursive: true, mode: 448 });
-  const stage = await mkdtemp8(join30(directory2(), "install-"));
+  const stage = await mkdtemp8(join32(directory2(), "install-"));
   try {
-    const script3 = join30(stage, "install.sh");
+    const script3 = join32(stage, "install.sh");
     const options = { cwd: stage, env: { HOME: stage, PATH: "/usr/bin:/bin:/usr/sbin:/sbin" }, timeout: 18e4 };
     await execute11("/usr/bin/curl", [
       "--fail",
@@ -80083,9 +80401,9 @@ async function installOpenCode() {
       "https://opencode.ai/v2/install"
     ], options);
     await execute11("/bin/bash", [script3, "--no-modify-path"], options);
-    const binary2 = join30(stage, ".opencode/bin/opencode");
+    const binary2 = join32(stage, ".opencode/bin/opencode");
     await execute11(binary2, ["--version"], options);
-    await rename5(binary2, join30(directory2(), "opencode"));
+    await rename5(binary2, join32(directory2(), "opencode"));
   } finally {
     await rm11(stage, { recursive: true, force: true });
   }
@@ -80111,7 +80429,7 @@ var OpenCodeChatAgent = class {
   async openLogin() {
     if (!this.executable) throw Error("Install OpenCode first.");
     await mkdir6(directory2(), { recursive: true, mode: 448 });
-    const launcher = join30(directory2(), "Sign in to OpenCode.command");
+    const launcher = join32(directory2(), "Sign in to OpenCode.command");
     const quote2 = (path2) => "'" + path2.replaceAll("'", "'\\''") + "'";
     await writeFile8(launcher, "#!/bin/sh\ncd " + quote2(directory2()) + " && exec " + quote2(this.executable) + " auth login opencode --standalone\n", { mode: 448 });
     await execute11("/usr/bin/open", ["-a", "Terminal", launcher], { timeout: 15e3 });
@@ -80137,7 +80455,7 @@ var OpenCodeChatAgent = class {
       }
       if (!origin) throw new OpenCodeFailure("OpenCode did not start.");
       const headers = { Authorization: "Basic " + Buffer.from("opencode:" + password).toString("base64") };
-      const location = new URLSearchParams({ "location[directory]": join30(homedir20(), ".config/opencode") });
+      const location = new URLSearchParams({ "location[directory]": join32(homedir22(), ".config/opencode") });
       const deadline = Date.now() + 15e3;
       for (; ; ) {
         const catalog = await fetch(origin + "/api/model?" + location, { headers, signal, redirect: "error" });
@@ -80266,9 +80584,9 @@ var chatAgentClasses = {
 // packages/catalog/provider-versions.ts
 init_providers();
 import { execFile as execFile15 } from "node:child_process";
-import { readFileSync as readFileSync12, realpathSync as realpathSync8 } from "node:fs";
-import { dirname as dirname8, join as join31 } from "node:path";
-import { homedir as homedir21, tmpdir as tmpdir10 } from "node:os";
+import { readFileSync as readFileSync14, realpathSync as realpathSync8 } from "node:fs";
+import { dirname as dirname8, join as join33 } from "node:path";
+import { homedir as homedir23, tmpdir as tmpdir10 } from "node:os";
 import { promisify as promisify15 } from "node:util";
 
 // packages/catalog/provider-releases.ts
@@ -80327,7 +80645,7 @@ async function latestVersion(release3, request) {
   }
 }
 var readVersion = async (executable) => (await execute12(executable, ["--version"], { cwd: tmpdir10(), timeout: 15e3, maxBuffer: 65536 })).stdout;
-var readSettings = (channel) => readFileSync12(join31(process.env[channel.home] || join31(homedir21(), channel.folder), channel.file), "utf8");
+var readSettings = (channel) => readFileSync14(join33(process.env[channel.home] || join33(homedir23(), channel.folder), channel.file), "utf8");
 function releaseSource(id2, executable, settings) {
   const provider4 = aiProvider(id2);
   if (!("stableChannel" in provider4) || updateMethod(id2, executable).kind !== "command") return provider4.release;
@@ -80417,19 +80735,19 @@ init_claude_trust();
 
 // packages/chat/claude-chrome.ts
 import { existsSync as existsSync14, readdirSync as readdirSync7 } from "node:fs";
-import { homedir as homedir22 } from "node:os";
-import { join as join32 } from "node:path";
+import { homedir as homedir24 } from "node:os";
+import { join as join34 } from "node:path";
 var claudeChromeExtensionId = "fcoeoabgfenejglbffodgkkbkcdhcgfn";
 var claudeChromeInstallUrl = "https://chromewebstore.google.com/detail/claude/" + claudeChromeExtensionId;
-function chromeUserData(platform = process.platform, home = homedir22(), env = process.env) {
-  if (platform === "darwin") return join32(home, "Library", "Application Support", "Google", "Chrome");
-  if (platform === "win32") return env.LOCALAPPDATA ? join32(env.LOCALAPPDATA, "Google", "Chrome", "User Data") : void 0;
-  return join32(home, ".config", "google-chrome");
+function chromeUserData(platform = process.platform, home = homedir24(), env = process.env) {
+  if (platform === "darwin") return join34(home, "Library", "Application Support", "Google", "Chrome");
+  if (platform === "win32") return env.LOCALAPPDATA ? join34(env.LOCALAPPDATA, "Google", "Chrome", "User Data") : void 0;
+  return join34(home, ".config", "google-chrome");
 }
 function claudeChromeInstalled(userData = chromeUserData()) {
   if (!userData) return false;
   try {
-    return readdirSync7(userData, { withFileTypes: true }).filter((entry4) => entry4.isDirectory() && (entry4.name === "Default" || /^Profile \d+$/.test(entry4.name))).some((entry4) => existsSync14(join32(userData, entry4.name, "Extensions", claudeChromeExtensionId)));
+    return readdirSync7(userData, { withFileTypes: true }).filter((entry4) => entry4.isDirectory() && (entry4.name === "Default" || /^Profile \d+$/.test(entry4.name))).some((entry4) => existsSync14(join34(userData, entry4.name, "Extensions", claudeChromeExtensionId)));
   } catch {
     return false;
   }
@@ -80727,6 +81045,60 @@ async function copilotMonthlyUsage(login, token2, request = fetch, now = /* @__P
   };
 }
 
+// packages/core/spend-pattern.ts
+var sources = ["reported", "agent", "list"];
+var empty = () => ({ reported: null, agent: null, list: null });
+var median = (values) => {
+  const sorted = values.slice().sort((a, b) => a - b);
+  return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2;
+};
+var dayIndex = (date6) => (/* @__PURE__ */ new Date(date6 + "T00:00:00Z")).getUTCDay();
+function spendPattern(timeZone) {
+  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const days2 = /* @__PURE__ */ new Map();
+  function record3(timestamp, basis, amount) {
+    const date6 = format.format(Date.parse(timestamp));
+    const row = days2.get(date6) ?? { ...empty(), date: date6, reports: 0, priced: 0 };
+    row.reports++;
+    if (amount != null) {
+      row.priced++;
+      row[basis] = (row[basis] ?? 0) + amount;
+    }
+    days2.set(date6, row);
+  }
+  function summarize(now) {
+    const today = format.format(now);
+    const history = [...days2.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const complete = history.filter((d) => d.date < today && d.reports === d.priced);
+    const remaining = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate() - Number(today.slice(-2));
+    const parts4 = empty();
+    const anomalies = [];
+    const recent = complete.slice(-14);
+    const continuous = complete.length >= 15 && recent.every((d, i2) => Date.parse(today) - Date.parse(d.date) === (14 - i2) * 864e5);
+    for (const key6 of sources) {
+      const known = complete.filter((d) => d[key6] !== null);
+      for (let i2 = 7; i2 < known.length; i2++) {
+        const d = known[i2], baseline = known.slice(i2 - 7, i2).map((day6) => day6[key6]);
+        const typical2 = median(baseline), deviation = median(baseline.map((v) => Math.abs(v - typical2)));
+        if (d[key6] > typical2 + Math.max(1, typical2, 3 * deviation))
+          anomalies.push({ date: d.date, basis: key6, amount: d[key6], typical: typical2 });
+      }
+      if (!continuous || recent.some((d) => d[key6] === null)) continue;
+      const typical = median(recent.map((d) => d[key6]));
+      const cap = typical + Math.max(1, typical, 3 * median(recent.map((d) => Math.abs(d[key6] - typical))));
+      const weekday2 = (n2) => median(recent.filter((d) => dayIndex(d.date) === n2).map((d) => Math.min(cap, d[key6])));
+      const observed = history.reduce((n2, d) => n2 + (d[key6] ?? 0), 0);
+      const todayAmount = days2.get(today)?.[key6];
+      let future = todayAmount == null ? 0 : Math.max(0, weekday2(dayIndex(today)) - todayAmount);
+      for (let i2 = 1; i2 <= remaining; i2++) future += weekday2((dayIndex(today) + i2) % 7);
+      parts4[key6] = observed + future;
+    }
+    anomalies.sort((a, b) => a.date.localeCompare(b.date));
+    return { parts: parts4, history, anomalies, completeDays: complete.length };
+  }
+  return { record: record3, summarize };
+}
+
 // packages/core/dashboard.ts
 init_zod();
 init_events();
@@ -80829,7 +81201,7 @@ function timeBreakdown(editor, agents2, projectNames) {
 // packages/core/tasks.ts
 init_zod();
 init_events();
-import { randomUUID as randomUUID15 } from "node:crypto";
+import { randomUUID as randomUUID16 } from "node:crypto";
 var identity2 = external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_.:/@+-]+$/);
 var taskRecordSchema = external_exports.object({
   projectId: external_exports.uuid(),
@@ -80894,8 +81266,8 @@ var TaskLedger = class {
         if (logical?.logical_id !== ownLogical?.logical_id) throw new Error("Evidence outside logical project");
         this.store.db.prepare("INSERT OR REPLACE INTO task_events VALUES (?,?,?)").run(data.taskId, eventId, data.confidence);
       }
-      if (data.kind === "attempt") data.attemptId ??= randomUUID15();
-      const record3 = { id: randomUUID15(), timestamp: (/* @__PURE__ */ new Date()).toISOString(), ...data };
+      if (data.kind === "attempt") data.attemptId ??= randomUUID16();
+      const record3 = { id: randomUUID16(), timestamp: (/* @__PURE__ */ new Date()).toISOString(), ...data };
       this.store.db.prepare("INSERT INTO task_records VALUES (?,?,?,?,?)").run(record3.id, data.taskId, data.kind, record3.timestamp, JSON.stringify(record3));
       return record3;
     });
@@ -80936,9 +81308,9 @@ init_zod();
 init_coordination();
 init_events();
 init_usage();
-import { randomUUID as randomUUID16, createHash as createHash10 } from "node:crypto";
+import { randomUUID as randomUUID17, createHash as createHash11 } from "node:crypto";
 var adjustmentSchema = external_exports.object({ id: external_exports.uuid(), revision: external_exports.string().regex(/^[a-f0-9]{64}$/), action: external_exports.enum(["correct", "void"]), reason: external_exports.enum(["entry_error", "duplicate", "billing_adjustment", "other"]), replacement: expenseSchema.omit({ projectId: true, source: true }).optional() }).strict();
-var expenseRevision = (value) => createHash10("sha256").update(JSON.stringify(value)).digest("hex");
+var expenseRevision = (value) => createHash11("sha256").update(JSON.stringify(value)).digest("hex");
 function expenseHistory(store, projectId) {
   store.project(projectId);
   if (!store.db.prepare("SELECT name FROM sqlite_master WHERE name='expense_history'").get())
@@ -81205,14 +81577,16 @@ var count = (value) => {
   const n2 = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
   return Number.isFinite(n2) && n2 >= 0 ? n2 : null;
 };
-function priceComparisons(store, projectIds, since, until) {
-  const estimate = catalogEstimator(new PricingCatalog(store));
+function priceComparisons(store, projectIds, since, until, includeCatalog = false) {
+  const catalog = new PricingCatalog(store);
+  const estimate = catalogEstimator(catalog);
+  const alternatives = includeCatalog ? catalog.records().filter((m) => m.verification === "official" && !m.stale && !m.conflictingSources && m.availability === "listed" && m.modalities.includes("text") && (!m.effectiveFrom || m.effectiveFrom <= until) && (!m.effectiveUntil || m.effectiveUntil > until)) : [];
   const reports = [];
   for (const id2 of projectIds)
     for (const e of store.events(id2, since, until, ["usage_reported"])) {
       if (e.type !== "usage_reported" || !e.model || ["synthetic", "validation"].includes(e.activityKind ?? "")) continue;
       const m = e.metadata, input3 = count(m.input_tokens), output2 = count(m.output_tokens);
-      const cached4 = m.cached_input_tokens === void 0 ? 0 : count(m.cached_input_tokens);
+      const cached4 = count(m.cached_input_tokens);
       if (input3 === null || output2 === null || cached4 === null || cached4 > input3 || m.cache_creation_tokens) continue;
       reports.push({ agent: e.provider, provider: billingProvider(e.provider), model: e.model, timestamp: e.timestamp, input: input3, cached: cached4, output: output2 });
     }
@@ -81228,15 +81602,18 @@ function priceComparisons(store, projectIds, since, until) {
   const comparisons = [];
   for (const agent of new Set(reports.map((r) => r.agent))) {
     const own2 = reports.filter((r) => r.agent === agent), models = [...new Set(own2.map((r) => r.model))];
-    if (models.length < 2) continue;
+    const unused = alternatives.filter((m) => m.provider === own2[0].provider && !models.some((id2) => id2 === m.model || m.aliases.includes(id2)));
+    const candidates = includeCatalog ? unused.map((m) => m.model) : models;
+    if (!candidates.length) continue;
     for (const model of models) {
       const used = own2.filter((r) => r.model === model);
       if (used.length < minReports) continue;
       let best = null;
-      for (const other of models.filter((m) => m !== model)) {
+      for (const other of candidates.filter((m) => m !== model)) {
         let currentUsd = 0, alternativeUsd = 0, alternativeUncachedUsd = 0, priced = true;
         for (const r of used) {
-          const a = price(r, model), b = price(r, other), c = price(r, other, 0);
+          const example = includeCatalog ? { ...r, timestamp: until } : r;
+          const a = price(example, model), b = price(example, other), c = price(example, other, 0);
           if (a === null || b === null || c === null) {
             priced = false;
             break;
@@ -81249,7 +81626,15 @@ function priceComparisons(store, projectIds, since, until) {
           best = { model: other, currentUsd, alternativeUsd, alternativeUncachedUsd };
       }
       if (!best || best.currentUsd - best.alternativeUsd < minDifferenceUsd || best.alternativeUsd > best.currentUsd * maxAlternativeShare) continue;
+      const entry4 = unused.find((m) => m.model === best.model);
       comparisons.push({
+        ...entry4 && {
+          catalogOnly: true,
+          contextTokens: entry4.contextTokens,
+          reasoning: entry4.reasoning,
+          source: entry4.source,
+          retrievedAt: entry4.retrievedAt
+        },
         agent,
         model,
         alternative: best.model,
@@ -81286,7 +81671,7 @@ function projectMonthlySpend(amount, through, timeZone, recordedSince) {
 }
 var ratio = (top, bottom) => top !== null && bottom ? top / bottom : null;
 function firstUsageReport(store, projectIds) {
-  const query = store.db.prepare("SELECT timestamp FROM events WHERE project_id=? AND type='usage_reported' ORDER BY timestamp LIMIT 1");
+  const query = store.db.prepare("SELECT timestamp FROM events WHERE project_id=? AND type='usage_reported' AND coalesce(json_extract(payload,'$.activityKind'),'') NOT IN ('synthetic','validation') ORDER BY timestamp LIMIT 1");
   let first = null;
   for (const id2 of projectIds) {
     const row = query.get(id2);
@@ -81301,16 +81686,17 @@ function efficiencySummary(store, projectIds, options = {}) {
   const year = Number(today.year), month = Number(today.month) - 1;
   const first = (offset) => new Date(Date.UTC(year, month - offset, 1)).toISOString().slice(0, 10);
   const spending = new SpendingIntelligence(store), projects = store.projects().filter((p2) => projectIds.includes(p2.id));
-  const activeProviders2 = store.db.prepare(`SELECT DISTINCT provider FROM events WHERE project_id=? AND timestamp>=? AND timestamp<=? AND (? OR timestamp<?)
+  const activeProviders2 = store.db.prepare(`SELECT DISTINCT provider FROM events WHERE project_id=? AND timestamp>=? AND timestamp<=?
     AND type<>'editor_interval' AND coalesce(json_extract(payload,'$.activityKind'),'') NOT IN ('synthetic','validation')`);
+  const pattern4 = spendPattern(timeZone), earlier = spendPattern(timeZone);
   const months = Array.from({ length: count2 }, (_, i2) => count2 - 1 - i2).map((offset) => {
     const since = new Date(localBoundary(first(offset), timeZone)).toISOString();
-    const until = new Date(offset === 0 ? now : localBoundary(first(offset - 1), timeZone)).toISOString();
-    const reports = projects.map((p2) => spending.report(p2.id, since, until));
+    const until = new Date(offset === 0 ? now : localBoundary(first(offset - 1), timeZone) - 1).toISOString();
+    const reports = projects.map((p2) => spending.report(p2.id, since, until, "development", void 0, offset === 0 ? pattern4.record : earlier.record));
     const add = (get2) => reports.some((r) => get2(r) !== null) ? reports.reduce((n2, r) => n2 + (get2(r) ?? 0), 0) : null;
     const events = projects.flatMap((p2) => store.events(p2.id, since, until, ["commit_observed"])).filter((e) => (offset === 0 || e.timestamp < until) && !["synthetic", "validation"].includes(e.activityKind ?? ""));
     const commits = new Set(events.filter((e) => e.type === "commit_observed").map((e) => e.projectId + ":" + String(e.metadata.commit))).size;
-    const activeAgents = [...new Set(projects.flatMap((p2) => activeProviders2.all(p2.id, since, until, offset === 0 ? 1 : 0, until).map((row) => String(row.provider))))].sort();
+    const activeAgents = [...new Set(projects.flatMap((p2) => activeProviders2.all(p2.id, since, until).map((row) => String(row.provider))))].sort();
     const finishedTasks = projects.reduce((n2, p2) => n2 + store.outcomes(p2.id, 1e4, since, until).filter((o) => o.status === "verified" || o.status === "reported").length, 0);
     const models = /* @__PURE__ */ new Map();
     for (const row of reports.flatMap((r) => r.breakdowns.model)) {
@@ -81335,6 +81721,8 @@ function efficiencySummary(store, projectIds, options = {}) {
       since,
       until,
       current: offset === 0,
+      countedAgentUsd: add((r) => r.totals.countedAgentUsd),
+      countedListUsd: add((r) => r.totals.countedListUsd),
       spendUsd,
       reportedUsd,
       agentEstimateUsd: add((r) => r.totals.reportedEstimateUsd),
@@ -81361,19 +81749,34 @@ function efficiencySummary(store, projectIds, options = {}) {
     const key6 = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     const start = new Date(Date.parse(key6 + "T00:00:00Z") + offsetDays * 864e5).toISOString().slice(0, 10);
     const end = new Date(Date.parse(start + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
-    const since = new Date(localBoundary(start, timeZone)).toISOString(), until = new Date(offsetDays === 0 ? now : localBoundary(end, timeZone)).toISOString();
-    const totals = projects.map((p2) => spending.report(p2.id, since, until).totals.bestUsd);
-    return { since, until, spendUsd: totals.some((v) => v !== null) ? totals.reduce((n2, v) => n2 + (v ?? 0), 0) : null };
+    const since = new Date(localBoundary(start, timeZone)).toISOString(), until = new Date(offsetDays === 0 ? now : localBoundary(end, timeZone) - 1).toISOString();
+    const reports = projects.map((p2) => spending.report(p2.id, since, until).totals);
+    const totals = reports.map((r) => r.bestUsd);
+    return {
+      since,
+      until,
+      usageReports: reports.reduce((n2, r) => n2 + r.reports, 0),
+      pricedReports: reports.reduce((n2, r) => n2 + r.bestReports, 0),
+      estimates: reports.some((r) => r.countedAgentUsd != null || r.countedListUsd != null),
+      spendUsd: totals.some((v) => v !== null) ? totals.reduce((n2, v) => n2 + (v ?? 0), 0) : null
+    };
   };
   const todaySpend = day6(0), yesterday = day6(-1);
   const recordedSince = firstUsageReport(store, projects.map((p2) => p2.id));
-  const forecastUsd = projectMonthlySpend(current2.spendUsd, current2.until, timeZone, recordedSince);
+  const observations = pattern4.summarize(now);
+  const comparisonDays = [...earlier.summarize(now).history, ...observations.history];
+  const projection = spendingProjection(current2, observations.parts, timeZone, recordedSince);
+  const { forecastUsd, forecastParts } = projection;
   const previousComplete = recordedSince !== null && Date.parse(recordedSince) <= Date.parse(previous.since) + 864e5;
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
   return {
     timeZone,
     generatedAt: new Date(now).toISOString(),
     projects: projects.map((p2) => ({ id: p2.id, name: p2.name })),
+    forecastParts,
+    observations,
+    comparisonDays,
+    forecastMethods: projection.methods,
     months,
     current: current2,
     previous,
@@ -81381,6 +81784,7 @@ function efficiencySummary(store, projectIds, options = {}) {
     today: todaySpend,
     yesterday,
     // Hypothetical list-price comparisons on the same usage; no claim that the other model could have done the work.
+    catalogComparisons: priceComparisons(store, projects.map((p2) => p2.id), current2.since, current2.until, true),
     priceComparisons: priceComparisons(store, projects.map((p2) => p2.id), current2.since, current2.until),
     // Retired Dec 2026: it judged short replies as easy work. Always empty; read priceComparisons instead.
     modelFit: [],
@@ -81393,6 +81797,17 @@ function efficiencySummary(store, projectIds, options = {}) {
     inputPerOutputChange: change2(current2.inputPerOutput, previous.inputPerOutput),
     note: "Spend is per usage report: the reported charge, else the agent estimate, else the API-equivalent estimate at list prices; reportedShare is the part that is reported charges. Plans and subscriptions are not included. Null means unknown, not zero. forecastChange is null unless last month was recorded from its first day (previousComplete; recordedSince is the first usage report). Commits and finished tasks are only those YottaMod recorded; spend per commit is not a productivity score. Cache hit rate counts only reports with both input and cached counts. priceComparisons price the same recorded usage on another model the agent also ran, at catalog list rates: a hypothetical API-equivalent scenario, not savings, not a bill and not evidence that the other model could have done the same work (suitability is unknown). alternativeUsd assumes the same cache reuse and alternativeUncachedUsd none, so the other model's price is a range. They never change spend totals or the forecast; on a plan the difference is allowance, not dollars. modelFit is retired and always empty."
   };
+}
+function spendingProjection(current2, pattern4, timeZone, start) {
+  const methods = Object.entries(pattern4).filter(([, value]) => value !== null).map(([key6]) => key6);
+  const linear = (value) => projectMonthlySpend(value, current2.until, timeZone, start);
+  const forecastParts = {
+    reported: pattern4.reported ?? linear(current2.reportedUsd),
+    agent: pattern4.agent ?? linear(current2.countedAgentUsd),
+    list: pattern4.list ?? linear(current2.countedListUsd)
+  };
+  const values = Object.values(forecastParts).filter((v) => v !== null);
+  return { methods, forecastParts, forecastUsd: values.length ? values.reduce((n2, v) => n2 + v, 0) : null };
 }
 
 // packages/dashboard/spend-summary.ts
@@ -81416,7 +81831,7 @@ function summarizeAgentSpend(dashboard, recordedSince) {
     const estimateReports = rows2.reduce((total2, row) => total2 + row.estimateReports, 0);
     const pricedReports = rows2.reduce((total2, row) => total2 + row.pricedReports, 0);
     const actualUsd = sum("actualRequestUsd"), reportedEstimateUsd = sum("reportedEstimateUsd"), equivalentUsd = sum("apiEquivalentUsd");
-    const basis = actualReports === reports ? "reported charges" : estimateReports === reports ? "agent estimate" : pricedReports === reports ? "API-equivalent estimate" : null;
+    const basis = !reports ? null : actualReports === reports ? "reported charges" : estimateReports === reports ? "agent estimate" : pricedReports === reports ? "API-equivalent estimate" : null;
     const canForecast = dashboard.filters.period === "month" && new Set(rows2.flatMap((row) => row.observedDays)).size >= 3;
     const forecastUsd = canForecast ? projectMonthlySpend(
       basis === "reported charges" ? actualUsd : basis === "agent estimate" ? reportedEstimateUsd : basis ? equivalentUsd : null,
@@ -81426,7 +81841,7 @@ function summarizeAgentSpend(dashboard, recordedSince) {
     ) : null;
     const input3 = rows2.reduce((total2, row) => total2 + (row.inputTokens ?? 0), 0);
     const cached4 = rows2.reduce((total2, row) => total2 + (row.cachedInputTokens ?? 0), 0);
-    const tokenRows = rows2.filter((row) => row.inputTokens !== null && row.cachedInputTokens !== null);
+    const tokenRows = rows2.filter((row) => row.cacheReports === row.reports && row.inputTokens != null && row.cachedInputTokens != null);
     return {
       agent,
       actualUsd,
@@ -81498,8 +81913,8 @@ function repairResumedCosts(store) {
 init_paths();
 init_providers();
 import { execFile as execFile16 } from "node:child_process";
-import { existsSync as existsSync16, readFileSync as readFileSync13, readdirSync as readdirSync8, statSync as statSync6 } from "node:fs";
-import { join as join33 } from "node:path";
+import { existsSync as existsSync16, readFileSync as readFileSync15, readdirSync as readdirSync8, statSync as statSync6 } from "node:fs";
+import { join as join35 } from "node:path";
 var SURVIVAL_MIN_AGE_DAYS = 7;
 var SURVIVAL_MIN_LINES = 50;
 var MAX_COMMITS = 5e3;
@@ -81529,9 +81944,9 @@ function gitIn(root2) {
   });
 }
 function emptyGitRepository(root2) {
-  const git2 = join33(root2, ".git");
+  const git2 = join35(root2, ".git");
   try {
-    return statSync6(git2).isDirectory() && existsSync16(join33(git2, "refs", "heads")) && !readdirSync8(join33(git2, "refs", "heads")).length && !existsSync16(join33(git2, "packed-refs")) && !existsSync16(join33(git2, "reftable")) && readFileSync13(join33(git2, "HEAD"), "utf8").startsWith("ref: refs/heads/");
+    return statSync6(git2).isDirectory() && existsSync16(join35(git2, "refs", "heads")) && !readdirSync8(join35(git2, "refs", "heads")).length && !existsSync16(join35(git2, "packed-refs")) && !existsSync16(join35(git2, "reftable")) && readFileSync15(join35(git2, "HEAD"), "utf8").startsWith("ref: refs/heads/");
   } catch {
     return false;
   }
@@ -81825,7 +82240,7 @@ async function codeAuthorship(store, projectIds, options) {
 
 // packages/core/impact-profile.ts
 init_zod();
-import { randomUUID as randomUUID17 } from "node:crypto";
+import { randomUUID as randomUUID18 } from "node:crypto";
 var key5 = "impact_report";
 function cleanText(value, max2) {
   return value.normalize("NFC").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f‪-‮⁦-⁩]/g, "").replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max2);
@@ -81862,7 +82277,7 @@ function saveImpactProfile(store, input3, now = Date.now()) {
   const next = impactProfileSchema.parse(input3), before = loadImpactProfile(store);
   const words2 = (a) => JSON.stringify([a.title, a.context, a.action, a.result, a.skills, a.evidence]);
   const accomplishments = next.accomplishments.filter((a) => a.title || a.action || a.result).map((a) => {
-    const id2 = a.id ?? randomUUID17().slice(0, 8), old = before.accomplishments.find((b) => b.id === id2);
+    const id2 = a.id ?? randomUUID18().slice(0, 8), old = before.accomplishments.find((b) => b.id === id2);
     return { ...a, id: id2, updatedAt: old && words2(old) === words2(a) ? old.updatedAt : new Date(now).toISOString() };
   });
   const profile = { ...next, accomplishments };
@@ -82062,6 +82477,10 @@ function spendSection(d) {
   const usd4 = sumOf(totals, (t) => t.bestUsd), reportedUsd = sumOf(totals, (t) => t.actualRequestUsd);
   const cacheIn = sumOf(d.costs, (c) => c.cache.inputTokens), cached4 = sumOf(d.costs, (c) => c.cache.cachedInputTokens);
   return {
+    countedAgentUsd: sumOf(totals, (t) => t.countedAgentUsd),
+    countedListUsd: sumOf(totals, (t) => t.countedListUsd),
+    reasoningTokens: sumOf(totals, (t) => t.reasoningTokens),
+    cacheWriteTokens: sumOf(totals, (t) => t.cacheWriteTokens),
     usd: usd4,
     reportedUsd,
     reportedShare: usd4 ? (reportedUsd ?? 0) / usd4 : null,
@@ -82286,6 +82705,11 @@ function reportCsv(r) {
   if (r.spend) {
     add("spend", "total", "", "spend", round(r.spend.usd), "usd");
     add("spend", "total", "", "reported charges", round(r.spend.reportedUsd), "usd");
+    add("spend", "total", "", "agent estimates included", round(r.spend.countedAgentUsd), "usd");
+    add("spend", "total", "", "list-price estimates included", round(r.spend.countedListUsd), "usd");
+    add("spend", "total", "", "unpriced reports", r.spend.reports - r.spend.pricedReports, "count");
+    add("spend", "total", "", "reasoning tokens", r.spend.reasoningTokens, "tokens");
+    add("spend", "total", "", "cache write tokens", r.spend.cacheWriteTokens, "tokens");
     add("spend", "total", "", "usage reports", r.spend.reports, "count");
     add("spend", "total", "", "input tokens", r.spend.inputTokens, "tokens");
     add("spend", "total", "", "cached input tokens", r.spend.cachedInputTokens, "tokens");
@@ -82836,9 +83260,50 @@ async function reportPdf(r) {
 // packages/dashboard/server.ts
 init_attachments();
 
+// packages/chat/service.ts
+init_model_observations();
+
+// packages/chat/workload.ts
+function routingWorkload(store, project, accounts, now = Date.now(), category) {
+  const bindings = store.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='chat_account_bindings'").get();
+  if (accounts.length && !bindings) return;
+  const scope = bindings ? `AND ${accounts.length ? "" : "NOT"} EXISTS (
+    SELECT 1 FROM chat_account_bindings b WHERE b.project_id=e.project_id AND b.session_id=e.session_id
+    ${accounts.length ? "AND b.account_id IN (SELECT value FROM json_each(?))" : ""})` : "";
+  const rows2 = store.db.prepare(`SELECT json_extract(payload,'$.metadata.input_tokens') AS input,
+      json_extract(payload,'$.metadata.cached_input_tokens') AS cached,
+      json_extract(payload,'$.metadata.output_tokens') AS output,
+      (SELECT json_extract(r.payload,'$.category') FROM task_records r
+        WHERE r.task_id=json_extract(e.payload,'$.metadata.task_id') AND r.kind='advisor_classification'
+        ORDER BY r.timestamp DESC, r.rowid DESC LIMIT 1) AS category
+    FROM events e WHERE project_id=? AND timestamp>=? AND timestamp<=? AND type='usage_reported'
+    AND COALESCE(json_extract(payload,'$.activityKind'),'') NOT IN ('synthetic','validation')
+    ${scope} ORDER BY timestamp DESC, id LIMIT 200`).all(
+    project,
+    new Date(now - 30 * 864e5).toISOString(),
+    new Date(now).toISOString(),
+    ...accounts.length ? [JSON.stringify(accounts)] : []
+  );
+  const reports = rows2.flatMap(({ input: input4, cached: cached5, output: output3, category: category2 }) => {
+    if (typeof input4 !== "number" || typeof cached5 !== "number" || typeof output3 !== "number" || ![input4, cached5, output3].every((n2) => Number.isSafeInteger(n2) && n2 >= 0 && n2 <= 1e8) || cached5 > input4 || input4 + output3 === 0) return [];
+    return [{ input: input4, cached: cached5, output: output3, category: category2 }];
+  }).sort((a, b) => a.input + a.output - (b.input + b.output));
+  if (reports.length < 5) return;
+  const matching = category ? reports.filter((r) => r.category === category) : [];
+  const sample = matching.length >= 5 ? matching : reports;
+  const { input: input3, cached: cached4, output: output2 } = sample[Math.floor(sample.length / 2)];
+  return { scenario: { input: input3, cached: cached4, output: output2 }, count: sample.length, ...sample === matching && { category } };
+}
+function outcomeCaution(samples) {
+  if (samples.length < 5 || samples.filter((s) => s.status === "verified").length < 3 || samples.some((s) => !s.completeUsage || !["verified", "reported", "failed"].includes(s.status))) return null;
+  const repeated = samples.filter((s) => s.attempts > 1).length;
+  const flagged = samples.filter((s) => s.status === "failed" || s.reworkRecords > 0 || s.testFailures > 0 && s.attempts > 1).length;
+  return { total: samples.length, repeated, flagged, caution: flagged >= 2 && flagged / samples.length >= 0.3 };
+}
+
 // packages/chat/github-review.ts
 import { execFile as execFile17 } from "node:child_process";
-import { randomUUID as randomUUID18 } from "node:crypto";
+import { randomUUID as randomUUID19 } from "node:crypto";
 import { promisify as promisify16 } from "node:util";
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/completable.js
@@ -85972,7 +86437,7 @@ var GitHubConnection = class {
         interval: external_exports.number().positive().default(5)
       }).parse(await this.oauth("device/code", { client_id: clientId }));
       if (!permitted()) throw Error("GitHub connection setup expired.");
-      const id2 = randomUUID18(), interval = grant.interval * 1e3;
+      const id2 = randomUUID19(), interval = grant.interval * 1e3;
       await open4();
       this.pending = {
         id: id2,
@@ -86085,7 +86550,7 @@ var GitHubConnection = class {
       const token2 = credential.shape.token.parse(value);
       const { login } = external_exports.object({ login: external_exports.string().min(1) }).parse(await this.api(token2, "/user"));
       if (!permitted()) throw Error("GitHub connection setup expired.");
-      const id2 = saved3?.login === login ? saved3.id : randomUUID18();
+      const id2 = saved3?.login === login ? saved3.id : randomUUID19();
       await this.storage.save({ id: id2, login, token: token2, ...renew });
       this.unreachable.clear();
       return { id: id2, login };
@@ -86128,7 +86593,7 @@ var GitHubReviewTools = class {
   connection;
   id;
   urls;
-  path = "/github/run/" + randomUUID18();
+  path = "/github/run/" + randomUUID19();
   reviewed = /* @__PURE__ */ new Map();
   submitted = /* @__PURE__ */ new Set();
   endpoint(url2) {
@@ -86198,14 +86663,14 @@ init_providers();
 
 // packages/chat/notion.ts
 import { execFile as execFile19 } from "node:child_process";
-import { randomUUID as randomUUID20 } from "node:crypto";
+import { randomUUID as randomUUID21 } from "node:crypto";
 import { promisify as promisify18 } from "node:util";
 init_accounts();
 
 // packages/chat/hosted-mcp.ts
 init_zod();
 import { execFile as execFile18 } from "node:child_process";
-import { randomUUID as randomUUID19 } from "node:crypto";
+import { randomUUID as randomUUID20 } from "node:crypto";
 import { createServer as createServer4 } from "node:http";
 import { promisify as promisify17 } from "node:util";
 init_accounts();
@@ -86391,13 +86856,13 @@ var HostedMcpConnection = class {
   }
   async lookupAccount(grantId) {
     const configured = "identity" in this.plugin ? this.plugin.identity : void 0;
-    const sources = [...Array.isArray(configured) ? configured : configured ? [configured] : []];
+    const sources2 = [...Array.isArray(configured) ? configured : configured ? [configured] : []];
     const record3 = await this.platform.read();
     if (record3?.grantId !== grantId) return void 0;
     const claims = idTokenClaims(record3.tokens?.id_token);
     const fromToken = claims && accountLabel({ email: claims.email, name: claims.name ?? claims.preferred_username });
     if (fromToken) return fromToken;
-    for (const source2 of sources.filter((item2) => "url" in item2)) {
+    for (const source2 of sources2.filter((item2) => "url" in item2)) {
       const token2 = record3.tokens?.access_token;
       if (!token2) break;
       try {
@@ -86407,7 +86872,7 @@ var HostedMcpConnection = class {
       } catch {
       }
     }
-    const tools8 = sources.filter((item2) => "tool" in item2);
+    const tools8 = sources2.filter((item2) => "tool" in item2);
     const clients = await this.open(grantId);
     try {
       return await toolAccount(clients, tools8);
@@ -86512,7 +86977,7 @@ var HostedMcpConnection = class {
     });
   }
   async connect(origin, permitted) {
-    const state = randomUUID19();
+    const state = randomUUID20();
     this.lastFailure = void 0;
     const fixed = "redirect" in this.plugin ? new URL(this.plugin.redirect) : void 0;
     const redirect2 = fixed?.href ?? origin + "/" + this.plugin.id + "/callback";
@@ -86521,7 +86986,7 @@ var HostedMcpConnection = class {
     let destination2;
     const registered = this.platform.client ? await this.platform.client() : void 0;
     if ("clientService" in this.plugin && !registered) throw Error(`${this.plugin.name} needs its sign-in client first.`);
-    const record3 = { grantId: randomUUID19(), redirect: redirect2, client: registered ?? (old?.redirect === redirect2 ? old.client : void 0) };
+    const record3 = { grantId: randomUUID20(), redirect: redirect2, client: registered ?? (old?.redirect === redirect2 ? old.client : void 0) };
     const oauth = provider2(record3, state, (url2) => {
       destination2 = url2;
     }, () => this.mutate(async () => {
@@ -86656,7 +87121,7 @@ var HostedMcpTools = class _HostedMcpTools {
   tools;
   others;
   first;
-  path = "/plugin/run/" + randomUUID19();
+  path = "/plugin/run/" + randomUUID20();
   async close() {
     await Promise.all(this.clients.map((client) => client.close()));
   }
@@ -86787,11 +87252,11 @@ function idTokenClaims(token2) {
 }
 var whoamiName = /^(?:[a-z]+[_-])?(?:whoami|who_am_i|get_?me|get_?current_?user|get_?user_?info|get_?self|get_?(?:[a-z]+_)?account_?info)$/i;
 var asOrganization = (label4) => label4.replace(/^as /, "to ");
-async function toolAccount(clients, sources) {
+async function toolAccount(clients, sources2) {
   for (const client of clients) {
     const tools8 = (await client.listTools()).tools;
     const picks = [
-      ...sources.flatMap((source2) => tools8.filter((tool3) => tool3.name === source2.tool).map((tool3) => ({ tool: tool3, args: source2.args ?? {}, organization: source2.organization }))),
+      ...sources2.flatMap((source2) => tools8.filter((tool3) => tool3.name === source2.tool).map((tool3) => ({ tool: tool3, args: source2.args ?? {}, organization: source2.organization }))),
       ...tools8.filter((tool3) => whoamiName.test(tool3.name) && !tool3.inputSchema?.required?.length).map((tool3) => ({ tool: tool3, args: {}, organization: false }))
     ];
     for (const { tool: tool3, args, organization } of picks) {
@@ -86900,11 +87365,11 @@ var NotionConnection = class {
     return record3?.tokens && record3.grantId;
   }
   async connect(origin, permitted) {
-    const state = randomUUID20();
+    const state = randomUUID21();
     const redirect2 = origin + "/notion/callback";
     const old = await this.platform.read();
     let destination2;
-    const record3 = { grantId: randomUUID20(), redirect: redirect2, client: old?.redirect === redirect2 ? old.client : void 0 };
+    const record3 = { grantId: randomUUID21(), redirect: redirect2, client: old?.redirect === redirect2 ? old.client : void 0 };
     const oauth = provider3(record3, state, (url2) => {
       destination2 = url2;
     }, () => this.mutate(async () => {
@@ -86980,7 +87445,7 @@ var NotionConnection = class {
 };
 
 // packages/chat/notion-tools.ts
-import { randomUUID as randomUUID21 } from "node:crypto";
+import { randomUUID as randomUUID22 } from "node:crypto";
 init_zod();
 var readNames = ["notion-search", "notion-fetch"];
 var update = "notion-update-page";
@@ -86996,7 +87461,7 @@ var NotionTools = class _NotionTools {
   }
   client;
   tools;
-  path = "/notion/run/" + randomUUID21();
+  path = "/notion/run/" + randomUUID22();
   async close() {
     await this.client.close();
   }
@@ -87063,7 +87528,7 @@ var NotionTools = class _NotionTools {
 
 // packages/chat/admin.ts
 import { execFile as execFile20 } from "node:child_process";
-import { createHash as createHash11, randomBytes as randomBytes3 } from "node:crypto";
+import { createHash as createHash12, randomBytes as randomBytes3 } from "node:crypto";
 import { promisify as promisify19 } from "node:util";
 init_zod();
 
@@ -87317,7 +87782,7 @@ var AdminAccess = class {
     return { ...this.changing && this.now() - this.changing.at < signInWindow ? { changesPending: true } : {}, ...this.changeFailure ? { changesProblem: this.changeFailure } : {} };
   }
   async google(purpose) {
-    const verifier = randomBytes3(32).toString("base64url"), challenge = createHash11("sha256").update(verifier).digest("base64url");
+    const verifier = randomBytes3(32).toString("base64url"), challenge = createHash12("sha256").update(verifier).digest("base64url");
     const started = { verifier, nonce: randomBytes3(16).toString("hex"), at: this.now() };
     const url2 = (this.options.api ?? remoteApi) + "/api/account/v1/oauth/google/start?for=" + purpose + "&challenge=" + challenge;
     await (this.options.open ?? (async (target) => {
@@ -87756,7 +88221,7 @@ async function discordClient(token2, fetcher = fetch) {
 
 // packages/chat/hosted-accounts.ts
 init_zod();
-import { randomUUID as randomUUID22 } from "node:crypto";
+import { randomUUID as randomUUID23 } from "node:crypto";
 var accountsKey = "hosted_plugin_accounts_v1";
 var maxExtraAccounts = 9;
 var saved2 = external_exports.record(external_exports.string(), external_exports.array(external_exports.uuid()).max(maxExtraAccounts));
@@ -87800,7 +88265,7 @@ var HostedAccounts = class {
     if (!takesAccounts(id2)) throw Error("This plugin connects one account.");
     const all2 = this.read(), slots = all2[id2] ?? [];
     if (slots.length >= maxExtraAccounts) throw Error(`You can connect up to ${maxExtraAccounts + 1} accounts.`);
-    const slot = randomUUID22();
+    const slot = randomUUID23();
     this.write({ ...all2, [id2]: [...slots, slot] });
     return slot;
   }
@@ -87865,7 +88330,7 @@ async function openHostedPlugin(primary, extras) {
 }
 
 // packages/chat/browser-tools.ts
-import { randomUUID as randomUUID23 } from "node:crypto";
+import { randomUUID as randomUUID24 } from "node:crypto";
 init_zod();
 var address = external_exports.string().max(2048).url().refine((url2) => /^https?:\/\//i.test(url2));
 var ref = external_exports.number().int().min(0).max(999);
@@ -87896,7 +88361,7 @@ function signedOutGitHub(command, request) {
   return host === "github.com" || host.endsWith(".github.com");
 }
 var BrowserTools = class {
-  path = "/browser/run/" + randomUUID23();
+  path = "/browser/run/" + randomUUID24();
   async handle(req, res, perform) {
     const server = new Server({ name: "yottamod-browser", version: "1" }, { capabilities: { tools: {} } });
     server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: tools7 }));
@@ -87926,12 +88391,12 @@ init_claude_keychain();
 init_attachments();
 import { realpathSync as realpathSync10, statSync as statSync8 } from "node:fs";
 import { basename as basename7 } from "node:path";
-import { createHash as createHash12, randomUUID as randomUUID24 } from "node:crypto";
+import { createHash as createHash13, randomUUID as randomUUID25 } from "node:crypto";
 
 // packages/chat/response-files.ts
 init_attachments();
 init_documents();
-import { constants as constants10, closeSync as closeSync3, fstatSync, openSync as openSync3, readSync, realpathSync as realpathSync9, statSync as statSync7 } from "node:fs";
+import { constants as constants10, closeSync as closeSync4, fstatSync, openSync as openSync4, readSync, realpathSync as realpathSync9, statSync as statSync7 } from "node:fs";
 import { basename as basename5, extname as extname2, isAbsolute as isAbsolute11, relative as relative3, resolve as resolve3, sep as sep4 } from "node:path";
 
 // packages/chat/text-pdf.ts
@@ -88037,7 +88502,7 @@ function responseFiles(output2, root2) {
     }
     if (marker) {
       const name2 = /^file\s+(.+?)\s*$/.exec(marker[2])?.[1];
-      const type = name2 && mediaType(name2);
+      const type = name2 && (mediaType(name2) ?? (/\.(csv|tsv|json|jsonl|xml|ya?ml|toml|js|jsx|ts|tsx|py|swift|cs|go|rs|sql|css|sh|java|cpp|c)$/i.test(name2) ? "text/plain" : void 0));
       if (!name2 || !validName(name2) || !type || type.startsWith("image/") && type !== "image/svg+xml") {
         fence = marker[1];
         visible.push(line);
@@ -88071,7 +88536,7 @@ async function responseFileBytes(file3) {
   }
   const unavailable = () => Error("This file changed or is unavailable. Ask the agent to return it again.");
   if (realpathSync9(file3.path) !== file3.path) throw unavailable();
-  const fd2 = openSync3(file3.path, constants10.O_RDONLY | constants10.O_NOFOLLOW | constants10.O_NONBLOCK);
+  const fd2 = openSync4(file3.path, constants10.O_RDONLY | constants10.O_NOFOLLOW | constants10.O_NONBLOCK);
   try {
     const matches = () => {
       const s = fstatSync(fd2);
@@ -88092,14 +88557,14 @@ async function responseFileBytes(file3) {
     }
     return bytes;
   } finally {
-    closeSync3(fd2);
+    closeSync4(fd2);
   }
 }
 
 // packages/chat/native-commands.ts
 import { readdir as readdir4, readFile as readFile6, stat as stat5 } from "node:fs/promises";
-import { homedir as homedir23 } from "node:os";
-import { basename as basename6, dirname as dirname9, join as join34 } from "node:path";
+import { homedir as homedir25 } from "node:os";
+import { basename as basename6, dirname as dirname9, join as join36 } from "node:path";
 var nameRule = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 var maxCommands = 120;
 var maxFileBytes = 64 * 1024;
@@ -88128,10 +88593,10 @@ async function commandFiles(folder, where) {
   for (const file3 of files.filter((file4) => file4.endsWith(".md")).sort().slice(0, maxCommands)) {
     const name2 = basename6(file3, ".md");
     if (!nameRule.test(name2)) continue;
-    const text9 = await small(join34(folder, file3));
+    const text9 = await small(join36(folder, file3));
     if (text9 === void 0) continue;
     const { fields, body } = frontMatter(text9);
-    found.push({ name: name2, kind: "command", about: about(fields, body), file: join34(folder, file3), where });
+    found.push({ name: name2, kind: "command", about: about(fields, body), file: join36(folder, file3), where });
   }
   return found;
 }
@@ -88139,7 +88604,7 @@ async function skillFolders(folder, where) {
   const entries = await readdir4(folder, { withFileTypes: true }).catch(() => []);
   const found = [];
   for (const entry4 of entries.filter((entry5) => entry5.isDirectory() || entry5.isSymbolicLink()).slice(0, maxCommands)) {
-    const file3 = join34(folder, entry4.name, "SKILL.md"), text9 = await small(file3);
+    const file3 = join36(folder, entry4.name, "SKILL.md"), text9 = await small(file3);
     if (text9 === void 0) continue;
     const { fields, body } = frontMatter(text9);
     const name2 = nameRule.test(fields.name ?? "") ? fields.name : entry4.name;
@@ -88149,17 +88614,17 @@ async function skillFolders(folder, where) {
   return found;
 }
 async function nativeCommands(cwd, homes = {}) {
-  const home = homedir23();
-  const claude2 = [.../* @__PURE__ */ new Set([process.env.CLAUDE_CONFIG_DIR || join34(home, ".claude"), ...homes.claude ?? []])];
-  const codex = [.../* @__PURE__ */ new Set([process.env.CODEX_HOME || join34(home, ".codex"), ...homes.codex ?? []])];
+  const home = homedir25();
+  const claude2 = [.../* @__PURE__ */ new Set([process.env.CLAUDE_CONFIG_DIR || join36(home, ".claude"), ...homes.claude ?? []])];
+  const codex = [.../* @__PURE__ */ new Set([process.env.CODEX_HOME || join36(home, ".codex"), ...homes.codex ?? []])];
   const lists = await Promise.all([
-    commandFiles(join34(cwd, ".claude", "commands"), "project"),
-    ...[".claude", ".agents", ".codex"].map((folder) => skillFolders(join34(cwd, folder, "skills"), "project")),
-    ...claude2.map((folder) => commandFiles(join34(folder, "commands"), "personal")),
-    ...claude2.map((folder) => skillFolders(join34(folder, "skills"), "personal")),
-    ...codex.map((folder) => commandFiles(join34(folder, "prompts"), "personal")),
-    ...codex.map((folder) => skillFolders(join34(folder, "skills"), "personal")),
-    skillFolders(join34(home, ".agents", "skills"), "personal")
+    commandFiles(join36(cwd, ".claude", "commands"), "project"),
+    ...[".claude", ".agents", ".codex"].map((folder) => skillFolders(join36(cwd, folder, "skills"), "project")),
+    ...claude2.map((folder) => commandFiles(join36(folder, "commands"), "personal")),
+    ...claude2.map((folder) => skillFolders(join36(folder, "skills"), "personal")),
+    ...codex.map((folder) => commandFiles(join36(folder, "prompts"), "personal")),
+    ...codex.map((folder) => skillFolders(join36(folder, "skills"), "personal")),
+    skillFolders(join36(home, ".agents", "skills"), "personal")
   ]);
   const seen = /* @__PURE__ */ new Set(), all2 = [];
   for (const command of lists.flat()) {
@@ -88261,7 +88726,7 @@ var blockedBy = (account) => {
   return account && (account.provider ?? "openai") === "openai" && codexBlocked(account.home) ? { host: "chatgpt.com" } : void 0;
 };
 function folderKey(folder) {
-  return createHash12("sha256").update(JSON.stringify([folder.root, String(folder.device), String(folder.inode)])).digest("hex");
+  return createHash13("sha256").update(JSON.stringify([folder.root, String(folder.device), String(folder.inode)])).digest("hex");
 }
 var toolApprovalWaitMs = 5 * 6e4;
 function sameFolder(a, b) {
@@ -88388,6 +88853,12 @@ var ChatService = class {
     while (this.modelDiscovery.size > 32) this.modelDiscovery.delete(this.modelDiscovery.keys().next().value);
     void result2.then((models) => {
       entry4.expiresAt = Date.now() + (models.length ? 3e5 : 6e4);
+      if (!account || !models.length || !this.permitted(projectId, epoch) || this.modelDiscovery.get(key6) !== entry4 || !chatAccounts(this.store).some((a) => a.id === account.id && a.identity === account.identity)) return;
+      const report2 = this.accountLimits?.(account);
+      const age = Date.now() - Date.parse(report2?.checkedAt ?? "");
+      const access3 = report2?.status === "reported" && age >= 0 && age <= 12e4 ? report2.blocked || report2.ordinaryUsageAllowed === false ? "restricted" : report2.ordinaryUsageAllowed ? "allowed" : null : null;
+      observeModels(this.store, projectId, account.id, models, access3);
+    }).catch(() => {
     });
     return result2;
   }
@@ -88508,7 +88979,7 @@ var ChatService = class {
           evidenceIds: past.slice(0, 20).map((r) => r.id),
           note: "Explicit reports associated with the selected configuration. Selection does not prove which model actually executed, and outcomes do not establish model causation."
         },
-        id: randomUUID24(),
+        id: randomUUID25(),
         costRank: covered ? 0 : m.access === "api" && m.scenarioEstimateUsd !== null ? 1 : 2,
         allowanceNote: covered ? "The supplied token scenario fits the recent, declared included-token balance. This does not establish the cost of the complete task." : "Incremental task cost is unknown. Plan inclusion and allowance snapshots do not guarantee a complete agent run is covered."
       };
@@ -88520,7 +88991,7 @@ var ChatService = class {
     for (const p2 of this.plans.values()) p2.prompt = "";
     this.plans.clear();
     const plan2 = {
-      id: randomUUID24(),
+      id: randomUUID25(),
       projectId,
       prompt: data.prompt,
       permissions: data.permissions,
@@ -88567,7 +89038,7 @@ var ChatService = class {
       const choice = p2.choices.find((c) => c.id === data.choiceId), agent = this.agents.find((a) => a.id === choice?.agent);
       if (!choice || !agent) throw new Error("Review selection required");
       return this.launchRun({
-        id: randomUUID24(),
+        id: randomUUID25(),
         projectId,
         epoch: p2.epoch,
         cwd: this.store.project(projectId).root,
@@ -88611,7 +89082,8 @@ var ChatService = class {
       const model = advisorCandidate(candidate, config3.models);
       return [modelKey2(model), model];
     })).values()];
-    const scenario = { input: 4e3, cached: 0, output: 1e3 };
+    const workload = routingWorkload(this.store, projectId, accounts?.map((a) => a.id) ?? [], Date.now(), taskCategory(prompt));
+    const scenario = workload?.scenario ?? { input: 4e3, cached: 0, output: 1e3 };
     const evidence = new ModelAdvisor(this.store).recommend(projectId, {
       description: prompt,
       complexity: request.complexity,
@@ -88628,14 +89100,15 @@ var ChatService = class {
       const report2 = candidate.account && limits.get(candidate.account.id);
       if (candidate.pickOnly && candidate.model !== requestedModel || !fit && !candidate.bestAvailable && candidate.access !== "authenticated-default" && candidate.model !== requestedModel || automatic && (report2?.restricted || (report2?.used ?? 0) >= 100)) return [];
       const samples = fit?.history.basis === "personal_observations_no_causal_ranking" ? fit.history.samples.map((sample) => sample.actualRequestUsd) : [];
-      const observed = samples.length && samples.every((value) => value !== null) ? samples.reduce((sum, value) => sum + value, 0) / samples.length : null;
-      const covered = !candidate.account && fit?.access === "subscription" && fit.subscriptionConfigured && fit.allowances.some((allowance) => allowance.unit === "tokens" && allowance.remainingAtObservation >= scenario.input + scenario.output && now - Date.parse(allowance.asOf) >= 0 && now - Date.parse(allowance.asOf) <= 864e5);
+      const observed = samples.length >= 3 && samples.every((value) => value !== null) ? samples.reduce((sum, value) => sum + value, 0) / samples.length : null;
+      const covered = !!workload && !candidate.account && fit?.access === "subscription" && fit.subscriptionConfigured && fit.allowances.some((allowance) => allowance.unit === "tokens" && allowance.remainingAtObservation >= scenario.input + scenario.output && now - Date.parse(allowance.asOf) >= 0 && now - Date.parse(allowance.asOf) <= 864e5);
       return [{
         candidate,
         fit,
         tier: tier[tiers2.get(key6)],
         observed,
         covered: Boolean(covered),
+        used: report2?.used,
         nearLimit: automatic && report2?.used != null && report2.used >= 95,
         hasHeadroom: automatic && report2?.used != null && report2.used < 95,
         subscriptionCapacity: Boolean(report2?.plan && report2.used != null && report2.used < 95),
@@ -88648,13 +89121,16 @@ var ChatService = class {
     const eligible = requestedModel ? choices.filter((choice) => choice.candidate.model === requestedModel) : choices;
     const adequate = eligible.filter((choice) => choice.fit);
     const viable = adequate.length ? adequate : eligible;
+    const outcomes = viable.map((choice) => outcomeCaution(choice.fit?.history.samples ?? []));
+    const compareOutcomes = !requestedModel && ["balanced", "capability"].includes(config3.preferences.prioritize) && outcomes.every(Boolean) && outcomes.some((o) => o?.caution) && outcomes.some((o) => !o?.caution);
+    const history = new Map(viable.map((choice, i2) => [choice, outcomes[i2]]));
     const compareObserved = viable.length > 1 && viable.every((choice) => choice.observed !== null);
     const comparePublished = viable.length > 1 && viable.every((choice) => choice.fit?.scenarioEstimateUsd != null);
     const prioritizeCapability = config3.preferences.prioritize === "capability";
     const prioritizeSubscription = config3.preferences.prioritize === "subscription";
     const price = (choice) => choice.fit?.scenarioEstimateUsd ?? Infinity;
     const best = viable.sort(
-      (a, b) => Number(a.nearLimit) - Number(b.nearLimit) || Number(b.preferred) - Number(a.preferred) || (prioritizeCapability ? b.tier - a.tier : 0) || Number(b.covered) - Number(a.covered) || (prioritizeSubscription ? Number(b.subscriptionCapacity) - Number(a.subscriptionCapacity) : 0) || (compareObserved ? a.observed - b.observed : 0) || (comparePublished && price(a) !== price(b) ? price(a) - price(b) : 0) || (adequate.length ? a.tier - b.tier : b.tier - a.tier) || Number(b.hasHeadroom) - Number(a.hasHeadroom) || (price(a) === price(b) ? 0 : price(a) - price(b))
+      (a, b) => Number(a.nearLimit) - Number(b.nearLimit) || (automatic && config3.preferences.prioritize === "preserve" && a.used != null && b.used != null ? a.used - b.used : 0) || Number(b.preferred) - Number(a.preferred) || (prioritizeCapability ? b.tier - a.tier : 0) || Number(b.covered) - Number(a.covered) || (prioritizeSubscription ? Number(b.subscriptionCapacity) - Number(a.subscriptionCapacity) : 0) || (config3.preferences.prioritize === "balanced" ? Number(b.hasHeadroom) - Number(a.hasHeadroom) : 0) || (compareOutcomes ? Number(history.get(a)?.caution) - Number(history.get(b)?.caution) : 0) || (compareObserved ? a.observed - b.observed : 0) || (comparePublished && price(a) !== price(b) ? price(a) - price(b) : 0) || (adequate.length ? a.tier - b.tier : b.tier - a.tier) || Number(b.hasHeadroom) - Number(a.hasHeadroom) || (price(a) === price(b) ? 0 : price(a) - price(b))
     )[0];
     const interpretation = evidence.interpretation;
     if (!best) return { availableModels, newModels, route: void 0, account: void 0, fit: void 0, interpretation };
@@ -88662,12 +89138,21 @@ var ChatService = class {
     const reason = requestedModel ? "You selected this model for this message." : !best.fit ? selected.bestAvailable ? "Selected an available model with limited capability information for this task." : "This signed-in agent\u2019s default is available, with limited capability information for this task." : [
       request.reason,
       best.covered ? "The comparison fits a declared included-token balance." : compareObserved ? "Compared reported charges on similar recorded tasks." : comparePublished ? "Compared token rates for equal usage." : void 0,
+      best.covered || comparePublished && !compareObserved ? (workload ? "Median-sized request among " + workload.count + " complete " + (workload.category ?? "project") + " reports in the last 30 days" : "Illustrative request only") + " (" + scenario.input + " input, " + scenario.cached + " cached, " + scenario.output + " output). API rates are not a bill." : void 0,
+      compareOutcomes ? "Compared project history for similar tasks. This model had " + history.get(best).flagged + " tasks with failure, correction or repeated attempts with failed tests out of " + history.get(best).total + ". Task history does not establish model quality." : void 0,
       best.hasHeadroom ? "The account has room in its reported usage window." : void 0
     ].filter(Boolean).join(" ");
+    const effort = effortFor(selected.efforts, interpretation.complexity);
+    const declared = config3.models.some((m) => m.agent === selected.agent.id && m.provider === selected.agent.provider && m.model === selected.model);
+    const capability = declared ? "Configured capability." : catalogModel(selected.agent, selected.model) ? "Capability from the bundled catalog." : familyModel(selected.agent, selected.model) ? "Capability inferred from the model family." : "Capability unknown.";
     const route = {
       ...selected,
-      effort: effortFor(selected.efforts, interpretation.complexity),
-      reason,
+      effort,
+      reason: [
+        reason,
+        capability,
+        effort ? "Suggested " + effort + " effort for " + interpretation.complexity + " work from the agent\u2019s supported levels." : ""
+      ].filter(Boolean).join(" "),
       accountId: account?.id
     };
     return { availableModels, newModels, route, account, fit: best.fit, interpretation };
@@ -88919,7 +89404,7 @@ var ChatService = class {
       };
       const timer = setTimeout(() => done({ ok: false, text: "The browser panel did not answer." }), 45e3);
       run6.browserDone = done;
-      run6.browserStep = { ...command, id: randomUUID24() };
+      run6.browserStep = { ...command, id: randomUUID25() };
       this.publish(run6);
     });
   }
@@ -88942,7 +89427,7 @@ var ChatService = class {
       };
       const timer = setTimeout(() => done({ ok: false, text: "The teleprompter didn\u2019t open. It opens only while this chat is open in the YottaMod app on the user\u2019s Mac. Ask them to open it there and try again." }), 3e4);
       run6.teleprompterDone = done;
-      run6.teleprompterStep = { ...command, id: randomUUID24() };
+      run6.teleprompterStep = { ...command, id: randomUUID25() };
       this.publish(run6);
     });
   }
@@ -89009,7 +89494,7 @@ var ChatService = class {
           finish2(true);
           return;
         }
-        id2 = prefix + randomUUID24();
+        id2 = prefix + randomUUID25();
         timer = setTimeout(() => finish2(false), toolApprovalWaitMs);
         run6.toolDecision = finish2;
         run6.approval = { id: id2, description, ...rule && { rule } };
@@ -89326,7 +89811,7 @@ var ChatService = class {
         evidenceIds: []
       });
       const classification = {
-        id: randomUUID24(),
+        id: randomUUID25(),
         timestamp: (/* @__PURE__ */ new Date()).toISOString(),
         taskId: task2.id,
         source: input3.route ? "yottamod" : "user",
@@ -89640,7 +90125,7 @@ var ChatService = class {
         const since = new Date(now - (r.elapsedMs ?? 0) - 1e3).toISOString();
         if (this.store.events(r.projectId, since, new Date(now + 1e3).toISOString()).some((event) => event.type === "usage_reported" && event.provider === r.agent && event.metadata.provenance === "hook" && (r.nativeSession?.agent !== r.agent || event.sessionId === r.nativeSession.id))) return;
         this.store.ingest({
-          id: randomUUID24(),
+          id: randomUUID25(),
           timestamp: new Date(now).toISOString(),
           projectId: r.projectId,
           provider: r.agent,
@@ -89660,7 +90145,7 @@ var ChatService = class {
       this.guard(r.projectId, r.epoch);
       this.store.ingest(
         {
-          id: randomUUID24(),
+          id: randomUUID25(),
           timestamp: (/* @__PURE__ */ new Date()).toISOString(),
           projectId: r.projectId,
           provider: r.agent,
@@ -90589,110 +91074,17 @@ async function synchronizeCatalog(store, {
 
 // packages/licensing/service.ts
 init_zod();
-import { createHash as createHash15, randomUUID as randomUUID25 } from "node:crypto";
+import { createHash as createHash15, randomUUID as randomUUID26 } from "node:crypto";
 
 // packages/licensing/store.ts
+init_windows_store();
+init_storage_error();
+init_storage_error();
 import { execFileSync as execFileSync3 } from "node:child_process";
 import { existsSync as existsSync17 } from "node:fs";
-import { join as join36 } from "node:path";
-import { homedir as homedir25 } from "node:os";
+import { join as join37 } from "node:path";
+import { homedir as homedir26 } from "node:os";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
-
-// packages/licensing/windows-store.ts
-import { execFileSync as execFileSync2 } from "node:child_process";
-import { createHash as createHash13 } from "node:crypto";
-import { closeSync as closeSync4, mkdirSync as mkdirSync6, openSync as openSync4, readFileSync as readFileSync14, renameSync as renameSync4, unlinkSync as unlinkSync5, writeFileSync as writeFileSync5, lstatSync as lstatSync8 } from "node:fs";
-import { homedir as homedir24 } from "node:os";
-import { join as join35 } from "node:path";
-
-// packages/licensing/storage-error.ts
-var LicenseStorageError = class extends Error {
-  constructor(reason, message3) {
-    super(message3);
-    this.reason = reason;
-    this.name = "LicenseStorageError";
-  }
-  reason;
-};
-var storageReason = (error62) => error62 instanceof LicenseStorageError ? error62.reason : void 0;
-
-// packages/licensing/windows-store.ts
-var dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
-var powershell = (mode, data) => {
-  const root2 = process.env.SystemRoot || "C:\\Windows";
-  const out = execFileSync2(
-    join35(root2, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
-    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dpapi(mode)],
-    { input: data.toString("base64"), encoding: "utf8", timeout: 15e3, maxBuffer: 262144, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }
-  );
-  return Buffer.from(out.trim(), "base64");
-};
-var WindowsLicenseStore = class _WindowsLicenseStore {
-  constructor(directory3 = join35(process.env.LOCALAPPDATA || join35(homedir24(), "AppData", "Local"), "YottaMod", "license"), cipher = powershell) {
-    this.directory = directory3;
-    this.cipher = cipher;
-  }
-  directory;
-  cipher;
-  get file() {
-    return join35(this.directory, "state.dpapi");
-  }
-  raw() {
-    try {
-      const info = lstatSync8(this.file);
-      if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw new Error("Unsafe license file");
-      return readFileSync14(this.file);
-    } catch (error62) {
-      if (error62.code === "ENOENT") return null;
-      throw error62;
-    }
-  }
-  static revision(raw) {
-    return raw ? createHash13("sha256").update(raw).digest("hex") : "empty";
-  }
-  /** The last decrypted state by its ciphertext's hash. Each decrypt starts PowerShell and blocks the dashboard for about a
-   * second; reading on every request made every click wait (Xavier, Dec 20 2026). A changed file decrypts again. */
-  last;
-  read() {
-    const raw = this.raw();
-    const revision2 = _WindowsLicenseStore.revision(raw);
-    try {
-      if (!raw) return { revision: revision2, value: null };
-      if (this.last?.revision !== revision2) this.last = { revision: revision2, json: this.cipher("Unprotect", raw).toString("utf8") };
-      return { revision: revision2, value: JSON.parse(this.last.json) };
-    } catch {
-      this.last = void 0;
-      throw new LicenseStorageError("windows", "YottaMod license storage is unavailable. Existing history is unchanged.");
-    }
-  }
-  compareAndSwap(revision2, value) {
-    mkdirSync6(this.directory, { recursive: true });
-    const lock = join35(this.directory, "state.lock");
-    let fd2;
-    try {
-      fd2 = openSync4(lock, "wx");
-    } catch (error62) {
-      if (error62.code !== "EEXIST") throw error62;
-      try {
-        if (Date.now() - lstatSync8(lock).mtimeMs > 6e4) unlinkSync5(lock);
-      } catch {
-      }
-      return false;
-    }
-    try {
-      if (_WindowsLicenseStore.revision(this.raw()) !== revision2) return false;
-      const temporary = this.file + "." + process.pid + ".tmp";
-      writeFileSync5(temporary, this.cipher("Protect", Buffer.from(JSON.stringify(value), "utf8")));
-      renameSync4(temporary, this.file);
-      return true;
-    } finally {
-      closeSync4(fd2);
-      unlinkSync5(lock);
-    }
-  }
-};
-
-// packages/licensing/store.ts
 var KeychainLicenseStore = class {
   /** bridgePath is for tests only; the installed app finds the helper inside its own bundle. */
   constructor(bridgePath2, timeout2 = 5e3) {
@@ -90703,7 +91095,7 @@ var KeychainLicenseStore = class {
   timeout;
   bridge() {
     if (process.platform !== "darwin") throw new Error("Secure license storage requires macOS Keychain");
-    const candidates = this.bridgePath ? [this.bridgePath] : [fileURLToPath3(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join36(homedir25(), "Applications/YottaMod.app")].map((p2) => join36(p2, "Contents/MacOS/YottaModLicenseBridge"))];
+    const candidates = this.bridgePath ? [this.bridgePath] : [fileURLToPath3(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join37(homedir26(), "Applications/YottaMod.app")].map((p2) => join37(p2, "Contents/MacOS/YottaModLicenseBridge"))];
     const path2 = candidates.find(existsSync17);
     if (!path2) throw new LicenseStorageError("updating", "Install the native YottaMod app to use secure licensing");
     return path2;
@@ -90920,7 +91312,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.28", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.29", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys3;
@@ -90936,7 +91328,7 @@ var LicenseService = class {
   previewUntil;
   update(change2) {
     for (let i2 = 0; i2 < 3; i2++) {
-      const snapshot3 = this.secure.read(), state = snapshot3.value === null ? { version: 1, deviceId: randomUUID25() } : stateSchema2.parse(snapshot3.value), next = stateSchema2.parse(change2(state));
+      const snapshot3 = this.secure.read(), state = snapshot3.value === null ? { version: 1, deviceId: randomUUID26() } : stateSchema2.parse(snapshot3.value), next = stateSchema2.parse(change2(state));
       if (this.secure.compareAndSwap(snapshot3.revision, next)) return next;
     }
     throw new Error("License state changed. Retry the action.");
@@ -91593,9 +91985,9 @@ init_accounts();
 
 // packages/native/crash-reports.ts
 init_zod();
-import { mkdirSync as mkdirSync7, readFileSync as readFileSync15, readdirSync as readdirSync9, statSync as statSync9, unlinkSync as unlinkSync6, writeFileSync as writeFileSync6 } from "node:fs";
-import { homedir as homedir26, release as release2 } from "node:os";
-import { join as join37 } from "node:path";
+import { mkdirSync as mkdirSync8, readFileSync as readFileSync16, readdirSync as readdirSync9, statSync as statSync9, unlinkSync as unlinkSync6, writeFileSync as writeFileSync7 } from "node:fs";
+import { homedir as homedir27, release as release2 } from "node:os";
+import { join as join38 } from "node:path";
 var name = external_exports.string().regex(/^[A-Za-z_$][\w$ .-]{0,59}$/);
 var frame = external_exports.string().regex(/^[\w$.<>#:+\-[\] ()~*&,@]{1,160}$/);
 var crashReport = external_exports.object({
@@ -91630,8 +92022,8 @@ function errorCrash(part2, error62) {
     ...code.success && code.data ? { code: code.data } : {}
   };
 }
-function crashFolder(platform = process.platform, env = process.env, home = homedir26()) {
-  return platform === "win32" ? join37(env.LOCALAPPDATA || join37(home, "AppData", "Local"), "YottaMod", "crashes") : join37(home, "Library", "Caches", "YottaMod", "Crashes");
+function crashFolder(platform = process.platform, env = process.env, home = homedir27()) {
+  return platform === "win32" ? join38(env.LOCALAPPDATA || join38(home, "AppData", "Local"), "YottaMod", "crashes") : join38(home, "Library", "Caches", "YottaMod", "Crashes");
 }
 var waitingLimit = 20;
 function recordCrash(what, version3, folder = crashFolder()) {
@@ -91645,9 +92037,9 @@ function recordCrash(what, version3, folder = crashFolder()) {
       ...what
     });
     if (!report2.success) return;
-    mkdirSync7(folder, { recursive: true, mode: 448 });
+    mkdirSync8(folder, { recursive: true, mode: 448 });
     if (readdirSync9(folder).length >= waitingLimit) return;
-    writeFileSync6(join37(folder, `${Date.now()}-${process.pid}.json`), JSON.stringify(report2.data), { flag: "wx", mode: 384 });
+    writeFileSync7(join38(folder, `${Date.now()}-${process.pid}.json`), JSON.stringify(report2.data), { flag: "wx", mode: 384 });
   } catch {
   }
 }
@@ -91694,18 +92086,18 @@ function waitingCrashes(source2) {
     }
   };
   for (const file3 of list2(folder).filter((file4) => /^\d+-\d+\.json$/.test(file4)).sort()) {
-    const path2 = join37(folder, file3);
+    const path2 = join38(folder, file3);
     try {
-      found.push({ report: crashReport.parse(JSON.parse(readFileSync15(path2, "utf8"))), done: () => forget(path2), at: 0 });
+      found.push({ report: crashReport.parse(JSON.parse(readFileSync16(path2, "utf8"))), done: () => forget(path2), at: 0 });
     } catch {
       forget(path2);
     }
   }
   if (source2.macFolder) for (const file3 of list2(source2.macFolder).filter((file4) => /^(YottaMod|node)[\w-]*[\w.-]*\.ips$/.test(file4))) {
     try {
-      const path2 = join37(source2.macFolder, file3), info = statSync9(path2);
+      const path2 = join38(source2.macFolder, file3), info = statSync9(path2);
       if (!info.isFile() || info.size > 5e6 || info.mtimeMs <= source2.since) continue;
-      const report2 = macCrash(readFileSync15(path2, "utf8"));
+      const report2 = macCrash(readFileSync16(path2, "utf8"));
       if (report2) found.push({ report: report2.version === "0.0.0" ? { ...report2, version: source2.version } : report2, done: () => {
       }, at: info.mtimeMs });
     } catch {
@@ -91716,7 +92108,7 @@ function waitingCrashes(source2) {
 function discardCrashes(folder = crashFolder()) {
   for (const { done } of waitingCrashes({ folder, since: Infinity, version: "0.0.0" })) done();
 }
-var macDiagnostics = (home = homedir26()) => join37(home, "Library", "Logs", "DiagnosticReports");
+var macDiagnostics = (home = homedir27()) => join38(home, "Library", "Logs", "DiagnosticReports");
 
 // packages/dashboard/crash-sender.ts
 var seenKey = "crash_reports_seen";
@@ -92864,8 +93256,9 @@ function spendPulse(store, projectIds, options = {}) {
   const c = localCalendar(now, timeZone), at = (day6) => new Date(localBoundary(day6, timeZone)).toISOString();
   const spending = new SpendingIntelligence(store), projects = store.projects().filter((p2) => projectIds.includes(p2.id));
   const nowIso = new Date(now).toISOString();
-  const window3 = (since, until) => {
-    const reports = projects.map((p2) => spending.report(p2.id, since, until));
+  const pattern4 = spendPattern(timeZone);
+  const window3 = (since, until, monthly = false) => {
+    const reports = projects.map((p2) => spending.report(p2.id, since, until, "development", void 0, monthly ? pattern4.record : void 0));
     const priced = reports.filter((r) => r.totals.bestUsd !== null);
     const spendUsd = priced.length ? priced.reduce((n2, r) => n2 + (r.totals.bestUsd ?? 0), 0) : null;
     const leaders = (key6, name2) => {
@@ -92873,17 +93266,31 @@ function spendPulse(store, projectIds, options = {}) {
       for (const row of reports.flatMap((r) => r.breakdowns[key6])) if (row.bestUsd) totals.set(row.id, (totals.get(row.id) ?? 0) + row.bestUsd);
       return [...totals].filter(([, usd4]) => usd4 > 0).sort((a, b) => b[1] - a[1]).map(([id2, spendUsd2]) => ({ id: id2, name: name2(id2), spendUsd: spendUsd2 }));
     };
-    return { since, until, spendUsd, agents: leaders("agent", agentName2), models: leaders("model", modelName2) };
+    const sum = (key6) => reports.some((r) => r.totals[key6] != null) ? reports.reduce((n2, r) => n2 + (r.totals[key6] ?? 0), 0) : null;
+    const estimates = reports.some((r) => r.totals.countedAgentUsd !== null || r.totals.countedListUsd !== null);
+    const incomplete = reports.some((r) => r.totals.bestReports < r.totals.reports || r.coverage.unmatchedRequests > 0);
+    const basis = [estimates ? "includes estimates" : "", incomplete ? "partial coverage" : ""].filter(Boolean).join(", ");
+    return {
+      since,
+      until,
+      spendUsd,
+      basis,
+      reportedUsd: sum("actualRequestUsd"),
+      countedAgentUsd: sum("countedAgentUsd"),
+      countedListUsd: sum("countedListUsd"),
+      agents: leaders("agent", agentName2),
+      models: leaders("model", modelName2)
+    };
   };
   const today = window3(at(c.today), nowIso);
   const yesterday = window3(at(shift(c.today, -1)), at(c.today));
   const lastWeek = window3(at(shift(c.monday, -7)), at(c.monday));
   const weekBefore = window3(at(shift(c.monday, -14)), at(shift(c.monday, -7)));
-  const month = window3(at(c.monthStart), nowIso);
+  const month = window3(at(c.monthStart), nowIso, true);
   const lastMonth = window3(at(c.lastMonthStart), at(c.monthStart));
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
-  const forecastUsd = projectMonthlySpend(month.spendUsd, nowIso, timeZone, firstUsageReport(store, projects.map((p2) => p2.id)));
-  const plain4 = ({ since, until, spendUsd }) => ({ since, until, spendUsd });
+  const { forecastUsd } = spendingProjection(month, pattern4.summarize(now).parts, timeZone, firstUsageReport(store, projects.map((p2) => p2.id)));
+  const plain4 = ({ since, until, spendUsd, basis }) => ({ since, until, spendUsd, ...basis && { basis } });
   return {
     timeZone,
     generatedAt: nowIso,
@@ -92923,7 +93330,7 @@ function dueNotifications(pulse, limits, prefs, delivered, now = Date.parse(puls
       key: "week:" + c.monday,
       title: "Your week in AI",
       view: "overview",
-      body: `${usd3(w.spendUsd)} last week${change2}.${w.topModel ? ` Most spend went to ${w.topModel.name}.` : ""}`
+      body: `${usd3(w.spendUsd)} last week${change2}.${w.topModel ? ` Most spend went to ${w.topModel.name}.` : ""}${w.basis ? " Usage " + w.basis + "." : ""}`
     });
   }
   if (prefs.monthly && c.today === c.monthStart && c.hour >= 9 && pulse.lastMonth.spendUsd) {
@@ -92932,7 +93339,7 @@ function dueNotifications(pulse, limits, prefs, delivered, now = Date.parse(puls
       key: "month:" + m.month,
       title: `Your ${monthLong(m.month)} in AI`,
       view: "overview",
-      body: `${usd3(m.spendUsd)} in ${monthLong(m.month)}${m.topAgent ? `, most of it on ${m.topAgent.name}` : ""}. Open Overview for your month in review.`
+      body: `${usd3(m.spendUsd)} in ${monthLong(m.month)}${m.topAgent ? `, most of it on ${m.topAgent.name}` : ""}.${m.basis ? " Usage " + m.basis + "." : ""} Open Overview for your month in review.`
     });
   }
   if (prefs.limits) for (const l of limits) {
@@ -92950,7 +93357,7 @@ function dueNotifications(pulse, limits, prefs, delivered, now = Date.parse(puls
 function menuBarTitle(pulse, figure) {
   if (figure === "off") return "";
   const value = figure === "today" ? pulse.today.spendUsd : pulse.month.spendUsd;
-  return value === null ? "" : usd3(value);
+  return value === null ? "" : (pulse[figure].basis ? "\u2248" : "") + usd3(value);
 }
 
 // packages/dashboard/spend-pulse-server.ts
@@ -93016,6 +93423,8 @@ function pulseSource(store, projectIds, accounts, ttlMs = 6e4) {
       return {
         menuBar: prefs.menuBar,
         title: menuBarTitle(p2, prefs.menuBar),
+        todayBasis: p2.today.basis,
+        monthBasis: p2.month.basis,
         todayUsd: p2.today.spendUsd,
         yesterdayUsd: p2.yesterday.spendUsd,
         monthUsd: p2.month.spendUsd,
@@ -93037,28 +93446,28 @@ function pulseSource(store, projectIds, accounts, ttlMs = 6e4) {
 }
 
 // packages/editor/installed.ts
-import { existsSync as existsSync18, readFileSync as readFileSync16, statSync as statSync10 } from "node:fs";
-import { homedir as homedir27 } from "node:os";
-import { join as join38 } from "node:path";
+import { existsSync as existsSync18, readFileSync as readFileSync17, statSync as statSync10 } from "node:fs";
+import { homedir as homedir28 } from "node:os";
+import { join as join39 } from "node:path";
 var identifiers = ["yottamod.yottamod", "xavluiz.yottamod", "xavluiz.devledger"];
 function installedIn(directory3) {
-  const registry3 = join38(directory3, "extensions.json");
+  const registry3 = join39(directory3, "extensions.json");
   try {
     if (!existsSync18(registry3) || statSync10(registry3).size > 4194304) return false;
-    const entries = JSON.parse(readFileSync16(registry3, "utf8"));
+    const entries = JSON.parse(readFileSync17(registry3, "utf8"));
     if (!Array.isArray(entries)) return false;
     return entries.some((entry4) => {
       const id2 = String(entry4?.identifier?.id ?? "").toLowerCase(), location = entry4?.relativeLocation;
-      return identifiers.includes(id2) && typeof location === "string" && location.startsWith(id2 + "-") && !/[\\/]/.test(location) && existsSync18(join38(directory3, location, "package.json"));
+      return identifiers.includes(id2) && typeof location === "string" && location.startsWith(id2 + "-") && !/[\\/]/.test(location) && existsSync18(join39(directory3, location, "package.json"));
     });
   } catch {
     return false;
   }
 }
-function editorExtensions(home = homedir27()) {
+function editorExtensions(home = homedir28()) {
   return {
-    vscode: [".vscode", ".vscode-insiders"].some((d) => installedIn(join38(home, d, "extensions"))),
-    cursor: [".cursor", ".cursor-ide"].some((d) => installedIn(join38(home, d, "extensions")))
+    vscode: [".vscode", ".vscode-insiders"].some((d) => installedIn(join39(home, d, "extensions"))),
+    cursor: [".cursor", ".cursor-ide"].some((d) => installedIn(join39(home, d, "extensions")))
   };
 }
 
@@ -93091,10 +93500,10 @@ init_spending();
 init_advisor();
 import { execFile as execFile31 } from "node:child_process";
 import { promisify as promisify28 } from "node:util";
-import { mkdirSync as mkdirSync13, rmSync as rmSync10, statSync as statSync12, writeFileSync as writeFileSync10 } from "node:fs";
-import { basename as basename8, join as join50 } from "node:path";
-import { homedir as homedir30 } from "node:os";
-import { createHash as createHash23, randomUUID as randomUUID31 } from "node:crypto";
+import { mkdirSync as mkdirSync14, rmSync as rmSync11, statSync as statSync12, writeFileSync as writeFileSync11 } from "node:fs";
+import { basename as basename8, join as join51 } from "node:path";
+import { homedir as homedir31 } from "node:os";
+import { createHash as createHash23, randomUUID as randomUUID32 } from "node:crypto";
 import { createServer as createServer6 } from "node:http";
 import { randomBytes as randomBytes8, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 
@@ -93103,7 +93512,7 @@ init_zod();
 init_advisor();
 init_coordination();
 init_spending();
-import { randomUUID as randomUUID26 } from "node:crypto";
+import { randomUUID as randomUUID27 } from "node:crypto";
 var createAdvisorTaskSchema = external_exports.object({ request: advisorInputSchema, selected: external_exports.object({ provider: external_exports.string().max(40), agent: external_exports.string().max(200), model: external_exports.string().max(200) }).strict(), confirm: external_exports.literal(true), memoryIds: external_exports.array(external_exports.uuid()).max(20).default([]), evidenceIds: external_exports.array(external_exports.string().max(200)).max(20).default([]) }).strict();
 function createAdvisorTask(store, projectId, input3, discovery) {
   const data = createAdvisorTaskSchema.parse(input3);
@@ -93121,14 +93530,14 @@ function createAdvisorTask(store, projectId, input3, discovery) {
       if (!store.db.prepare("SELECT id FROM events WHERE id=? AND project_id=?").get(id3, projectId))
         throw new Error("Evidence outside project");
     for (const memoryId of data.memoryIds) if (!store.db.prepare("SELECT id FROM decisions WHERE id=? AND project_id=?").get(memoryId, projectId)) throw new Error("Memory outside project");
-    const timestamp = (/* @__PURE__ */ new Date()).toISOString(), id2 = randomUUID26();
+    const timestamp = (/* @__PURE__ */ new Date()).toISOString(), id2 = randomUUID27();
     const outcome = { id: id2, project_id: projectId, session_id: null, title: `${result2.interpretation.category} task \xB7 ${result2.interpretation.complexity}`, status: "unfinished", source: "user", evidence_ids: JSON.stringify(data.evidenceIds), created_at: timestamp };
     store.db.prepare("INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)").run(id2, projectId, null, outcome.title, outcome.status, "user", outcome.evidence_ids, timestamp);
     store.db.prepare("INSERT INTO tasks VALUES (?,?)").run(id2, projectId);
-    store.db.prepare("INSERT INTO task_history VALUES (?,?,?,?)").run(randomUUID26(), id2, timestamp, JSON.stringify({ ...outcome, provider: null, plannedAgent: selected.agent, attribution: "planned_not_observed" }));
+    store.db.prepare("INSERT INTO task_history VALUES (?,?,?,?)").run(randomUUID27(), id2, timestamp, JSON.stringify({ ...outcome, provider: null, plannedAgent: selected.agent, attribution: "planned_not_observed" }));
     const records = [{ kind: "advisor_classification", category: result2.interpretation.category, complexity: result2.interpretation.complexity }, { kind: "advisor_plan", memoryIds: data.memoryIds, plannedProvider: selected.provider, plannedAgent: selected.agent, plannedModel: selected.model, plannedReasoningEffort: selected.reasoningEffort, category: result2.interpretation.category, complexity: result2.interpretation.complexity }];
     for (const r of records) {
-      const record3 = { id: randomUUID26(), timestamp, taskId: id2, source: "user", confidence: "reported", evidenceIds: data.evidenceIds, ...r };
+      const record3 = { id: randomUUID27(), timestamp, taskId: id2, source: "user", confidence: "reported", evidenceIds: data.evidenceIds, ...r };
       store.db.prepare("INSERT INTO task_records VALUES (?,?,?,?,?)").run(record3.id, id2, record3.kind, timestamp, JSON.stringify(record3));
     }
     for (const eventId of data.evidenceIds)
@@ -93148,7 +93557,7 @@ init_backups();
 init_zod();
 init_intelligence();
 import { readdirSync as readdirSync10, existsSync as existsSync19 } from "node:fs";
-import { join as join39 } from "node:path";
+import { join as join40 } from "node:path";
 function toolOutcomeCoverage(events) {
   const completed = events.filter((e) => e.type === "tool_completed" || e.type === "tool_failed");
   const known = completed.filter((e) => e.type === "tool_failed" || ["success", "failure"].includes(String(e.metadata.outcome))).length;
@@ -93204,10 +93613,10 @@ var Intelligence = class {
       const values = events.filter((e) => e.metadata.cost_basis === basis && e.metadata.cost_usd !== void 0);
       return values.length ? values.reduce((total2, e) => total2 + Number(e.metadata.cost_usd), 0) : null;
     };
-    const sources = includeSources ? {
+    const sources2 = includeSources ? {
       tokenSources: [...new Set(events.filter((e) => e.metadata.input_tokens !== void 0 || e.metadata.output_tokens !== void 0).map((e) => e.provider))]
     } : {};
-    return { window: window3, availability: events.length ? "reported_partial" : "unavailable", inputTokens: sum("input_tokens"), cachedInputTokens: sum("cached_input_tokens"), outputTokens: sum("output_tokens"), ...sources, actualCostUsd: costs("actual"), estimatedCostUsd: costs("estimated"), reportCount: events.length, evidence: events.slice(-5).map((e) => ({ eventId: e.id, timestamp: e.timestamp, confidence: e.confidence })), note: "Missing reports are not zero usage. Cached tokens are included in input tokens. No pricing is inferred." };
+    return { window: window3, availability: events.length ? "reported_partial" : "unavailable", inputTokens: sum("input_tokens"), cachedInputTokens: sum("cached_input_tokens"), outputTokens: sum("output_tokens"), ...sources2, actualCostUsd: costs("actual"), estimatedCostUsd: costs("estimated"), reportCount: events.length, evidence: events.slice(-5).map((e) => ({ eventId: e.id, timestamp: e.timestamp, confidence: e.confidence })), note: "Missing reports are not zero usage. Cached tokens are included in input tokens. No pricing is inferred." };
   }
   summary(query = {}) {
     const window3 = range(query);
@@ -93274,7 +93683,7 @@ var Intelligence = class {
     return { window: window3, availability: events.length ? "partial" : "insufficient_data", toolOutcomeCoverage: toolOutcomeCoverage(events), recurringToolFailures: [...failures.values()].filter((f) => f.count > 1).sort((a, b) => b.count - a.count).slice(0, query.limit ?? 30), failedTestReports: events.filter((e) => e.type === "test_result_observed" && e.metadata.result === "failed").length, recommendations: failures.size ? ["Inspect the cited failures before repeating the same approach."] : [], limitations: ["No productivity scores, rework inference, human time, task complexity, or model rankings are computed. Cost per outcome is unavailable without complete scoped usage and verified outcomes.", "Text-only tool responses do not reveal reliable exit status, and some failed tools produce no PostToolUse callback. No failure rate is inferred."] };
   }
   health() {
-    const queue = join39(this.store.dataDir, "queue");
+    const queue = join40(this.store.dataDir, "queue");
     return { ...this.store.health(), pendingQueueFiles: existsSync19(queue) ? readdirSync10(queue).length : 0, networkExport: false, rawContentCollection: false, hookActivation: "not_observable_from_database", usage: "only_explicit_or_identified_attempt_reports", completeness: "best_effort_not_a_complete_audit_log" };
   }
 };
@@ -93786,10 +94195,10 @@ var InboxProviderClient = class {
 init_zod();
 import { execFile as execFile24, spawn as spawn13 } from "node:child_process";
 import { createHash as createHash20, randomBytes as randomBytes5 } from "node:crypto";
-import { existsSync as existsSync20, readFileSync as readFileSync17 } from "node:fs";
+import { existsSync as existsSync20, readFileSync as readFileSync18 } from "node:fs";
 import { createServer as createServer5 } from "node:http";
-import { homedir as homedir28 } from "node:os";
-import { join as join40 } from "node:path";
+import { homedir as homedir29 } from "node:os";
+import { join as join41 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 import { promisify as promisify22 } from "node:util";
 var defaultRedirect = new URL("http://localhost:47843/slack/callback");
@@ -93799,7 +94208,7 @@ var slackClientId = external_exports.string().trim().regex(/^\d{3,25}\.\d{3,25}$
 function bundledSlackClientId() {
   const resource = new URL("../slack-client-id.txt", import.meta.url);
   if (!existsSync20(resource)) return void 0;
-  const result2 = slackClientId.safeParse(readFileSync17(resource, "utf8"));
+  const result2 = slackClientId.safeParse(readFileSync18(resource, "utf8"));
   return result2.data;
 }
 var tokenSchema = external_exports.object({
@@ -93811,7 +94220,7 @@ var tokenSchema = external_exports.object({
 function keychain2(action, account, value) {
   const bridge4 = [
     fileURLToPath4(new URL("../../MacOS/YottaModSlackBridge", import.meta.url)),
-    join40(homedir28(), "Applications/YottaMod.app/Contents/MacOS/YottaModSlackBridge"),
+    join41(homedir29(), "Applications/YottaMod.app/Contents/MacOS/YottaModSlackBridge"),
     "/Applications/YottaMod.app/Contents/MacOS/YottaModSlackBridge"
   ].find(existsSync20);
   if (process.platform !== "darwin" || !bridge4) throw new Error("Slack authorization requires the YottaMod Mac app.");
@@ -95011,6 +95420,13 @@ function syncOverviewCardHeights() {
 
 // packages/dashboard/overview-view.ts
 var overviewViewCss = `
+.suggestion-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#overview-suggestion-list h3{font-size:16px;font-weight:550;margin:14px 0 4px}
+#overview-suggestion-list small{display:block;color:var(--muted);margin:3px 0 6px}
+#overview-suggestion-list p{margin:0 0 8px;line-height:1.55}
+#overview-suggestion-list>div+div{border-top:1px solid var(--line);margin-top:14px}
+#overview-metrics .metric>p{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#overview-metrics .metric>p button{flex:none;margin-block:-5px;min-height:26px;width:26px;padding:5px}
 #overview .chart{height:clamp(150px,16vw,245px)}
 #plan-outlook .allowance-meter p{margin:5px 0;font-size:13px}
 #plan-outlook .allowance-meter{border-top:1px solid var(--line);padding-top:12px}
@@ -95027,13 +95443,22 @@ var overviewViewScript = String.raw`
 // most commits, nothing reverted. Spend is matched to the model named in the commits; a commit with no model can't count.
 const VALUE_MIN_COMMITS = 5, VALUE_MIN_AGED_LINES = 200, VALUE_MIN_KEPT = 0.8, VALUE_MIN_TESTS = 0.5, VALUE_EARLY_COMMITS = 3;
 function modelKey(id) {
-    return String(id || '').toLowerCase().replace(/^.*\//, '').replace(/[^a-z0-9]+/g, '-').replace(/-\d{8}$/, '').replace(/^-|-$/g, '');
+    const raw = String(id || '').trim().toLowerCase();
+    if (!raw) return '';
+    const split = raw.lastIndexOf('/');
+    const name = raw.slice(split + 1).replace(/\s+/g, '-');
+    const provider = split >= 0 ? raw.slice(0, split) :
+        /^claude-/.test(name) ? 'anthropic' : /^gpt-/.test(name) ? 'openai' : '';
+    // Only fold display spellings of known model families. Keep other namespaces and variants distinct.
+    const canonical = provider === 'anthropic' && /^claude-(opus|sonnet|haiku)-/.test(name)
+        ? name.replace(/-(\d+)\.(\d+)/, '-$1-$2') : name;
+    return provider + '/' + canonical;
 }
 // Spend per model this period, keyed by modelKey, with the display id kept for the fallback card.
 function overviewModelSpend(d) {
     const spend = new Map();
     for (const row of (d.costs || []).flatMap(c => c.breakdowns?.model || [])) {
-        const key = modelKey(row.id);
+        const key = modelKey(row.canonicalId || row.id);
         if (!key || row.bestUsd == null) continue;
         const item = spend.get(key) || { id: String(row.id).replace(/^.*\//, ''), usd: 0 };
         item.usd += row.bestUsd;
@@ -95045,15 +95470,24 @@ function overviewModelSpend(d) {
 // commits so far before that (cost per line added, labeled "Early read"), and when no commit names its model, the
 // model this period's spend went to. Only when there is no spend and no AI commit does it count commits (zero is real).
 function bestValueModel(d) {
-    const label = 'Best value model', pct = value => Math.round(value) + '%';
+    // Prefer a task sample over code volume. Pick the largest evidence set, never
+    // the cheapest outcome from unrelated task categories.
+    const sample = (d.costs || []).flatMap(c => (c.taskEvidence || []).map(r=>({...r,project:c.projectId})))
+        .filter(r=>r.category !== 'unknown' && r.verified >= 3 && r.priced >= 5 && r.priced === r.verified+r.reported)
+        .sort((a,b)=>b.priced-a.priced || b.verified-a.verified)[0];
+    if (sample) {
+        const project = d.projects?.find(p=>p.id===sample.project);
+        return ['Charges per completed task',dollars(sample.charges/sample.priced),
+            (d.projects?.length>1 && project ? project.name+' · ' : '') + sample.model + ' · ' + sample.category +
+            ' · ' + sample.priced + ' completed (' + sample.verified + ' verified) · ' + sample.failed + ' failed separately'];
+    }
+    const label = 'Lowest cost per line', pct = value => Math.round(value) + '%';
     const evidence = typeof query === 'function' && authorshipKey !== query().toString() ? undefined : authorship?.evidence;
     const spend = overviewModelSpend(d);
     const costOf = model => {
         const key = modelKey(model);
         if (!key) return null;
-        let total = null;
-        for (const [id, item] of spend) if (id === key || id.startsWith(key + '-') || key.startsWith(id + '-')) total = (total || 0) + item.usd;
-        return total;
+        return spend.get(key)?.usd ?? null;
     };
     const money = usd => usd < 0.01 ? 'under $0.01' : '$' + usd.toFixed(2);
     const tests = row => 'tests in ' + row.testCommits + ' of ' + row.commits + ' commits';
@@ -95064,14 +95498,14 @@ function bestValueModel(d) {
         .map(item => ({ ...item, perLine: item.usd / item.row.keptLines })).sort((a, b) => a.perLine - b.perLine);
     if (full.length) {
         const { row, perLine } = full[0];
-        return [label, row.label, money(perLine) + ' per line still in use · ' + pct(100 * row.keptLines / row.agedLines) + ' kept · ' + tests(row)];
+        return [full.length>1 ? label : 'Cost per retained line', row.label, money(perLine) + ' per line still in use · ' + pct(100 * row.keptLines / row.agedLines) + ' kept · ' + tests(row)];
     }
     const early = priced.filter(({ row }) => row.commits >= VALUE_EARLY_COMMITS && row.lines > 0 && !row.reverted)
         .map(item => ({ ...item, perLine: item.usd / item.row.lines })).sort((a, b) => a.perLine - b.perLine);
     if (early.length) {
         const { row, perLine } = early[0];
         const kept = row.agedLines >= 50 ? ' · ' + pct(100 * row.keptLines / row.agedLines) + ' kept' : '';
-        return [label, row.label, 'Early read · ' + money(perLine) + ' per line added' + kept + ' · ' + tests(row)];
+        return [early.length>1 ? label : 'Cost per added line', row.label, 'Early read · ' + money(perLine) + ' per line added' + kept + ' · ' + tests(row)];
     }
     const top = [...spend.values()].sort((a, b) => b.usd - a.usd)[0];
     const total = [...spend.values()].reduce((n, item) => n + item.usd, 0);
@@ -95085,6 +95519,93 @@ function bestValueModel(d) {
 }
 // Where the period's spend went (Xavier, Dec 21 2026). It replaced "Usage at API rates", which repeats the spend headline
 // now that every report is priced. With one project there is nothing to compare, so the card shows tokens instead.
+const hiddenSuggestions = new Map();
+function overviewSuggestions(d, closest, readings = []) {
+    const section = $('overview-suggestions'), list = $('overview-suggestion-list');
+    if (!section || !list) return;
+    list.replaceChildren();
+    function suggest(key, title, detail, sectionName) {
+        const kind = key.split('-')[0];
+        const scope = JSON.stringify([d.projects?.map(p=>p.id).sort(),key]);
+        if (hiddenSuggestions.get(scope) > Date.now()) return;
+        const row = el('div'), actions = el('div');
+        actions.className = 'suggestion-actions';
+        const button = (icon, label, click) => {
+            const control = actionButton(icon, label);
+            if (icon === 'file' || icon === 'check') {
+                control.className = 'icon-label text-button';
+                control.append(el('span',icon==='file' ? 'Review evidence' : label.startsWith('Review') ? 'Review routing' : 'Track change'));
+            }
+            control.onclick = click;
+            actions.append(control);
+        };
+        const hide = until => {
+            hiddenSuggestions.set(scope, until);
+            const next = row.nextElementSibling || row.previousElementSibling;
+            row.remove();
+            (next?.querySelector('button') || $('inspect-usage'))?.focus();
+            section.hidden = !list.children.length;
+        };
+        button('file','Review evidence',()=>openUsageEvidence(sectionName || ({limit:'Reported account limits',spend:'Optimization history',cache:'Token coverage'})[kind]));
+        if (kind === 'limit' && canSetRouting() && state.config.preferences.prioritize !== 'preserve')
+            button('check','Review routing',()=>openUsageEvidence('Routing','preserve'));
+        if (canSetRouting()) button('check','Track change',async event => {
+            event.currentTarget.disabled = true;
+            const trigger = event.currentTarget;
+            try { await trackChange(kind); }
+            catch {
+                const message = el('p','Could not save this change. Refresh and try again.');
+                message.setAttribute('role','alert');
+                row.append(message);
+            } finally { trigger.disabled = false; }
+        });
+        button('calendar', 'Snooze for one hour', () => hide(Date.now() + 3600000));
+        button('close', 'Dismiss for this session', () => hide(Infinity));
+        const basis = kind === 'cache' ? 'Observed change · Cause unknown' :
+            kind === 'limit' ? 'Provider report · Capacity can change' :
+            kind === 'spend' ? 'Observed spike · Check the billing scope' :
+            key.startsWith('model-review-') || key.startsWith('model-effort-') ? 'Local task sample · Limited evidence' :
+            sectionName === 'Account availability changes' ? 'Picker observation · Access may change' : 'Hypothetical · API prices';
+        row.append(el('h3', title), el('small', basis), el('p', detail), actions);
+        list.append(row);
+    }
+    const reasoning = (d.costs || []).flatMap(c=>c.breakdowns?.model || []).find(r=>r.routineReasoningReports>=5);
+    if (reasoning) suggest('model-effort-'+reasoning.id,'Review reasoning effort for routine tasks',
+        reasoning.routineReasoningReports + ' reports for ' + reasoning.id + ' in the selected period each included at least 1,000 reasoning tokens on routine tasks. Try one lower supported effort level on your next similar task and compare results. Lower usage is possible, quality is untested.', 'Token coverage');
+    const spike = state.efficiency?.observations?.anomalies?.at(-1);
+    if (spike) suggest('spend-' + spike.date + spike.basis,'Review the increase on ' + spike.date,
+        ({reported:'Reported charges',agent:'Agent estimates',list:'List-price estimates'})[spike.basis] +
+        ' reached ' + dollars(spike.amount) + ' versus a median of ' + dollars(spike.typical) +
+        ' across seven earlier priced days. Check model mix and request counts before changing your budget.');
+    const change = (state.modelChanges || []).find(c=>c.kind==='listed' && Date.now()-Date.parse(c.at)<7*86400000 &&
+        !state.modelChanges.some(m=>m.kind==='missing' && m.account===c.account && m.model===c.model && m.at>=c.at));
+    if (change) suggest('model-' + change.account + change.model, 'Try ' + change.model + ' on a routine task',
+        change.account + ' listed this model on ' + new Date(change.at).toLocaleDateString() +
+        '. Select that account in a new chat and check the model picker. Subscription coverage and quality are unverified.', 'Account availability changes');
+    const repeated = (d.costs || []).flatMap(c=>c.taskEvidence || []).find(r=>r.reworked>=2 && r.verified+r.reported+r.failed>=5);
+    if (repeated) suggest('model-review-' + repeated.model,'Review corrections on ' + repeated.category + ' tasks',
+        repeated.reworked + ' of ' + (repeated.verified+repeated.reported+repeated.failed) + ' recorded tasks with ' + repeated.model +
+        ' had corrections or remediation. Try a smaller first step and run the relevant checks early. Task difficulty may explain the pattern.', 'Recorded task outcomes');
+    const comparison = state.efficiency?.catalogComparisons?.[0];
+    if (comparison) suggest('model-' + comparison.model, 'Compare ' + comparison.alternative + ' for routine work',
+        comparison.usageReports + ' reports on ' + comparison.model + ' this month. At current list prices the same usage would cost ' +
+        dollars(comparison.alternativeUsd) + ' with the same reuse or ' + dollars(comparison.alternativeUncachedUsd) +
+        ' without reuse, versus ' + dollars(comparison.currentUsd) + '. Hypothetical only. Access and suitability are unknown.', 'Workload comparisons');
+    const drop = d.cacheDrop;
+    if (drop) suggest('cache-' + drop.provider, 'Check whether you can reuse context',
+        usageSourceLabel(drop.provider) + ' reused ' + Math.round(drop.recent * 100) + '% of input in the last day versus ' +
+        Math.round(drop.usual * 100) + '% over the preceding 14 days. At least 50 recent and 200 earlier reports include both counts. ' +
+        'Continuing related work in one chat may reduce repeated input. Different tasks can also explain the change.');
+    const alternative = closest?.fresh && readings.filter(r => r.id !== closest.id && r.provider === closest.provider &&
+        r.ready && r.left >= 50 && r.window.durationMinutes === closest.window.durationMinutes).sort((a,b)=>b.left-a.left)[0];
+    if (closest?.fresh && closest.left <= 10) suggest('limit-' + closest.id + closest.window.resetsAt,
+        'Preserve the remaining allowance on ' + closest.name, Math.round(closest.left) +
+        '% left in the reported ' + limitLabel(closest.window) + ' window. ' +
+        (closest.window.resetsAt ? 'Resets ' + new Date(closest.window.resetsAt).toLocaleString() + '. ' : '') +
+        (alternative ? 'For a new chat, consider ' + alternative.name + ' with ' + Math.round(alternative.left) +
+        '% left in its reported window. Check the model and billing scope first.' : 'Consider waiting before starting a large task. Its usage is unknown.'));
+    section.hidden = !list.children.length;
+}
 function busiestProject(d) {
     const rows = (d.costs || []).filter(c => c.totals.bestUsd > 0).sort((a, b) => b.totals.bestUsd - a.totals.bestUsd);
     if (rows.length < 2) return null;
@@ -95102,10 +95623,14 @@ function renderOverviewHighlights() {
     for (const row of profileUsageRows || []) {
         const account = names.get(row.id), usage = row.usage;
         if (!account || usage?.status !== 'reported') continue;
-        const windows = (usage.windows || []).filter(w => !w.resetsAt || Date.parse(w.resetsAt) > now);
+        const windows = (usage.windows || []).filter(w => Number.isFinite(w.usedPercent) && w.usedPercent >= 0 &&
+            (!w.resetsAt || Date.parse(w.resetsAt) > now));
         if (!windows.length) continue;
         const tightest = windows.reduce((a, b) => b.usedPercent > a.usedPercent ? b : a);
-        readings.push({ name: account.name, window: tightest, left: Math.max(0, 100 - tightest.usedPercent) });
+        const age = now - Date.parse(usage.checkedAt);
+        const fresh = age >= 0 && age <= 120000 && !usage.previousLimits && tightest.durationMinutes && Date.parse(tightest.resetsAt)>now;
+        const ready = fresh && account.provider && account.automaticRouting === true && !usage.blocked && usage.ordinaryUsageAllowed !== false;
+        readings.push({ id: account.id, name: account.name, provider:account.provider, ready, fresh, window: tightest, left: Math.max(0, 100 - tightest.usedPercent) });
     }
     const pct = value => Math.round(value) + '%';
     // Short and relative, so the note fits under the number: "resets in 2 hours", "resets in 5 days".
@@ -95117,20 +95642,29 @@ function renderOverviewHighlights() {
             : Math.round(until / 86400000) + ' days');
     };
     const closest = readings.length ? readings.reduce((a, b) => b.left < a.left ? b : a) : null;
+    overviewSuggestions(d, closest, readings);
     // Never empty (Xavier, Dec 16 2026): each card falls back to the nearest real number, never a dash.
     // The month and its forecast lead Overview in the spend headline above (Dec 18 2026); this card is today's.
     const today = e?.today?.spendUsd, yesterday = e?.yesterday?.spendUsd;
-    const spendCard = ['Spend today', dollars(today ?? 0), yesterday != null ? dollars(yesterday) + ' yesterday' : 'Nothing priced yesterday'];
+    const daily = (value,day) => value == null ? (day?.usageReports === 0 ? 'No reports' : 'Unknown') :
+        (day?.estimates ? '≈' : '') + dollars(value) + (day?.pricedReports < day?.usageReports ? ' (partial)' : '');
+    const spendCard = ['Spend today',daily(today,e?.today),yesterday != null ? daily(yesterday,e?.yesterday) + ' yesterday' : 'Nothing priced yesterday'];
     const accounts = (state.chatAccounts || []).length;
-    const tokens = (d.usage.inputTokens ?? 0) + (d.usage.outputTokens ?? 0);
+    const usage = d.usage;
+    const tokens = [usage.inputTokens, usage.outputTokens].filter(Number.isFinite);
+    const paired = (d.costs || []).map(c => c.cache).filter(c => c?.inputTokens > 0 && c.cachedInputTokens != null);
+    const cache = paired.length ? pct(100 * paired.reduce((n,c) => n + c.cachedInputTokens, 0) /
+        paired.reduce((n,c) => n + c.inputTokens, 0)) + ' reused · reports with both counts' : 'Cache reuse unknown';
     metrics('overview-metrics', [
         spendCard,
         closest
             ? ['Closest to its limit', pct(closest.left) + ' left', closest.name + ' · ' + limitLabel(closest.window) + resets(closest.window)]
             : ['Accounts connected', String(accounts), accounts ? 'Plan limits show here once an account reports them' : 'Connect an account to see its limits'],
         bestValueModel(d),
-        busiestProject(d) || ['Tokens used', count(tokens), !d.usage.reports ? 'No usage reports in this period'
-            : d.usage.inputTokens ? pct(100 * (d.usage.cachedInputTokens ?? 0) / d.usage.inputTokens) + ' of input reused from cache' : 'Input and output together'],
+        busiestProject(d) || ['Tokens used', !usage.reports ? 'No activity reported' :
+            !tokens.length ? 'Unknown' : count(tokens.reduce((n,t) => n + t, 0)) +
+            (tokens.length < 2 || usage.completeReports < usage.reports ? ' (partial)' : ''),
+            !usage.reports ? 'No usage reports in this period' : cache],
     ]);
 }
 let overviewChartMode = 'tokens';
@@ -96474,6 +97008,229 @@ async function loadLicenseRemote() {
 if ($('license-remote-state')) setTimeout(() => void loadLicenseRemote(), 1300);
 `;
 
+// packages/dashboard/optimization-view.ts
+var optimizationHtml = `
+<button id="inspect-usage" class="text-button icon-label" type="button" aria-haspopup="dialog">${actionIcon("file")}<span>Usage details and optimization history</span></button>
+<dialog id="usage-details" class="dialog-lg" aria-labelledby="usage-details-heading">
+${dialogCorner("usage-details-close")}
+<h2 id="usage-details-heading">Usage details</h2>
+<div id="usage-evidence"></div>
+<div id="routing-choice">
+<h3 id="routing-project"></h3>
+<label>Automatic routing preference<select id="routing-priority" data-icon="model">
+<option value="economy">Economy</option><option value="balanced">Balanced</option>
+<option value="capability">Quality</option><option value="subscription">Subscription first</option>
+<option value="preserve">Preserve limits</option></select></label>
+<p>Manual selection in Chat takes priority. Available models, account restrictions and the task\u2019s requirements still apply.</p>
+<div class="dialog-actions"><button id="routing-save" type="button" class="primary icon-label">${actionIcon("check")}<span>Save preference</span></button></div>
+</div>
+<p id="optimization-status" role="status"></p>
+</dialog>`;
+var optimizationCss = `
+#usage-details[open]{margin:0 0 0 auto;max-height:100dvh;height:100dvh;overflow:auto;overscroll-behavior:contain;border-radius:0}
+#usage-details h3{scroll-margin-top:24px;font-size:17px;margin:24px 0 8px}
+#usage-details p{font-size:14px;line-height:1.55;margin:6px 0}
+#usage-details table{width:100%;font-size:13px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#usage-details :is(th,td){text-align:right;border-bottom:1px solid var(--line);padding:8px 5px;white-space:nowrap}
+#usage-details tr>:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:120px}
+.usage-scroll{overflow:auto}
+#inspect-usage{margin-top:12px}
+`;
+var optimizationScript = String.raw`
+function canSetRouting() {
+    return !state.paused && !remoteBrowser() && state.config?.preferences &&
+        state.dashboard.projects.length === 1 && state.dashboard.projects[0].id === state.project.id;
+}
+function comparisonWindows(history,date,today) {
+    const elapsed = Math.floor((Date.parse(today)-Date.parse(date))/86400000)-1;
+    const rows = history.filter(r=>r.reports > 0 && r.reports === r.priced);
+    const side = (sign,span) => rows.filter(r => {
+        const delta = sign * (Date.parse(r.date)-Date.parse(date))/86400000;
+        return delta > 0 && delta <= span;
+    });
+    const windows = [3,7,14,28].filter(span=>span<=elapsed)
+        .map(span=>({span,before:side(-1,span),after:side(1,span)}))
+        .filter(w=>w.before.length===w.span && w.after.length===w.span);
+    return {elapsed,windows};
+}
+function openUsageEvidence(sectionName, proposedPriority) {
+    const dialog = $('usage-details'), host = $('usage-evidence');
+    const d = state.dashboard, e = state.efficiency;
+    host.replaceChildren();
+    let target;
+    const heading = text => {
+        const title = el('h3',text);
+        host.append(title);
+        if (sectionName === text && !target) target = title;
+    };
+    const note = text => host.append(el('p', text));
+    function table(columns, rows) {
+        if (!rows.length) return;
+        const box = el('div'), grid = el('table');
+        box.className = 'usage-scroll';
+        box.tabIndex = 0;
+        box.setAttribute('role','region');
+        box.setAttribute('aria-label',columns[0] + ' details');
+        for (const [i,values] of [columns,...rows].entries()) {
+            const row = el('tr');
+            for (const [j,value] of values.entries()) {
+                const cell = el(i && j ? 'td' : 'th',String(value ?? 'Unknown'));
+                if (!i || !j) cell.setAttribute('scope', i ? 'row' : 'col');
+                row.append(cell);
+            }
+            grid.append(row);
+        }
+        box.append(grid);
+        host.append(box);
+    }
+    note('Selected period · ' + d.window.since.slice(0,10) + ' to ' + d.window.until.slice(0,10) + ' UTC');
+    note('Each report contributes its reported charge, otherwise its agent estimate, otherwise its API list price. Unpriced reports are excluded. Plans and manually entered expenses are separate.');
+    const stats = r => !r.reports ? ['—','—','—','No reports'] : [dollars(r.actualRequestUsd), dollars(r.countedAgentUsd), dollars(r.countedListUsd), r.bestReports + '/' + r.reports];
+    table(['Project','Charges','Agent estimate','List estimate','Priced'],d.costs.map(c =>
+        [d.projects.find(p=>p.id===c.projectId)?.name || 'Unknown', ...stats(c.totals)]));
+    if (!d.costs.some(c=>c.totals.reports)) note('No usage reports in this selection. Try a wider date range or check collection settings.');
+    const limits = typeof profileUsageRows === 'undefined' ? [] : profileUsageRows.flatMap(row=>{
+        const account = state.chatAccounts?.find(a=>a.id===row.id);
+        if (!account || row.usage?.status !== 'reported') return [];
+        return (row.usage.windows || []).filter(w=>Number.isFinite(w.usedPercent)).map(w=>[account.name,limitLabel(w),
+            Math.round(w.usedPercent)+'%',w.resetsAt ? new Date(w.resetsAt).toLocaleString() : 'Unknown']);
+    });
+    if (limits.length) {
+        heading('Reported account limits');
+        table(['Account','Window','Used','Resets'],limits);
+        note('Reported windows can overlap. A remaining percentage does not guarantee access to a specific model.');
+    }
+    const comparisons = [...(e?.catalogComparisons || []),...(e?.priceComparisons || [])];
+    if (comparisons.length) {
+        heading('Workload comparisons');
+        table(['Observed model','Reports','List estimate','Alternative','Same reuse','No reuse'],comparisons.map(r=>
+            [r.model,r.usageReports,dollars(r.currentUsd),r.alternative,dollars(r.alternativeUsd),dollars(r.alternativeUncachedUsd)]));
+        note('This month’s observed tokens at current API rates. Access, task success and subscription coverage are unverified.');
+    }
+    for (const c of d.costs) {
+        const project = d.projects.find(p=>p.id===c.projectId)?.name || 'Project';
+        if (!c.totals.reports) continue;
+        if (d.costs.length > 1) heading(project);
+        for (const [key,label] of [['account','Account'],['provider','Provider'],['model','Model'],['category','Task category']]) {
+            table([label,'Charges','Agent estimate','List estimate','Priced'],(c.breakdowns[key] || []).map(r =>
+                [r.id === 'unallocated' ? 'Unattributed' : r.id,...stats(r)]));
+        }
+        heading('Token coverage');
+        table(['Model','Input','Cached','Write','Output','Reasoning','With reasoning data'],c.breakdowns.model.map(r =>
+            [r.id,r.inputTokens,r.cachedInputTokens,r.cacheWriteTokens,r.outputTokens,r.reasoningTokens,r.reasoningReports + "/" + r.reports]));
+        if (c.breakdowns.model.length) note('Reported counts may be partial. Cached input and reasoning can already be included in totals.');
+        const prices = new Map();
+        for (const estimate of c.pricing?.estimates || []) {
+            const p = estimate.provenance || {};
+            const source = p.kind === 'manual_override' ? 'Manual override' : p.kind === 'agent_estimate' ? 'Agent estimate' : p.sourceId || 'Catalog';
+            const row = [estimate.model, source, p.effectiveFrom?.slice(0,10) || 'Unknown',p.retrievedAt?.slice(0,10) || 'Unknown'];
+            prices.set(JSON.stringify(row),row);
+        }
+        if (prices.size) {
+            table(['Pricing evidence','Source','Effective from','Retrieved'],[...prices.values()]);
+            note((c.pricing.provenanceTruncated ? 'First 100 priced reports only. ' : '') + 'Unknown effective dates cannot establish the historical price.');
+        }
+        if (c.taskEvidence?.length) {
+            heading('Recorded task outcomes');
+            note('Single-model observations in this period only. Charge averages need five completed tasks with reported charges on every observed request. Other work may be missing.');
+            table(['Model and category','Verified','Reported','Failed','Charges per completion'],c.taskEvidence.map(r =>
+                [r.model + ' · ' + r.category,r.verified,r.reported,r.failed,r.priced >= 5 ? dollars(r.charges/r.priced) + ' (' + r.priced + ')' : 'Limited evidence']));
+            table(['Model and category','Multiple attempts','Reworked tasks','Tests passed','Tests failed'],c.taskEvidence.map(r =>
+                [r.model + ' · ' + r.category,r.repeated,r.reworked,r.passedTests,r.failedTests]));
+            note('Counts reflect linked records only. Multiple attempts can be intentional. Corrections and failed tests do not establish model fault.');
+        }
+    }
+    if (e?.forecastParts) {
+        heading('Month-end projection');
+        const m = e.current, f = e.forecastParts;
+        table(['Source','So far','Projected'],[
+            ['Reported charges',dollars(m.reportedUsd),dollars(f.reported)],
+            ['Agent estimates',dollars(m.countedAgentUsd),dollars(f.agent)],
+            ['API list estimates',dollars(m.countedListUsd),dollars(f.list)]]);
+        note(m.pricedReports+' of '+m.usageReports+' reports priced this month. Estimates are not extra charges.');
+    }
+    heading('Optimization history');
+    const observations = e?.observations;
+    if (observations) {
+        note('This month · ' + observations.completeDays + ' past days with all observed reports priced. ' +
+            (e.forecastMethods?.length ? 'Weekday projection for ' + e.forecastMethods.join(', ') + ' using two weeks with unusually high days capped. Other categories use elapsed time.' :
+            'Projections use elapsed recording time. Missing days and unusual activity reduce confidence.'));
+        const labels = {reported:'Reported charges',agent:'Agent estimate',list:'List estimate'};
+        table(['Unusual day','Source','Amount','Prior 7 observed days, median'],observations.anomalies.map(a=>[a.date,labels[a.basis],dollars(a.amount),dollars(a.typical)]));
+        if (canSetRouting()) {
+            const changes = state.config.preferences.experiments || [];
+            if (!changes.length) note('Start tracking a recommendation on Overview or save a routing change to compare recorded usage before and after it.');
+            for (const change of changes.slice().reverse()) {
+                const date = new Intl.DateTimeFormat('en-CA',{timeZone:e.timeZone}).format(Date.parse(change.started));
+                const today = new Intl.DateTimeFormat('en-CA',{timeZone:e.timeZone}).format(Date.parse(e.generatedAt));
+                const {elapsed,windows} = comparisonWindows(e.comparisonDays || observations.history,date,today);
+                note(date + ' · ' + ({routing:'Routing preference',cache:'Cache reuse',limit:'Plan capacity',model:'Model choice',spend:'Spending review'})[change.kind]);
+                if (elapsed < 3) { note('Waiting for three complete calendar days after this change.'); continue; }
+                if (!windows.length) { note('Incomplete coverage. At least three consecutive priced days are needed on each side.'); continue; }
+                const mean = (days,key) => {
+                    if (days.some(d=>d[key]==null)) return 'Unknown';
+                    const average = days.reduce((n,d)=>n+d[key],0)/days.length;
+                    return key === 'reports' ? average.toFixed(1) : dollars(average);
+                };
+                table(['Daily average','Window','Before','After'],windows.flatMap(({span,before,after})=>
+                    Object.entries({...labels,reports:'Usage reports'}).filter(([key])=>[...before,...after].some(d=>d[key]!=null))
+                        .map(([key,label])=>[label,span+' days',mean(before,key),mean(after,key)])));
+                note('Workload may have changed. These differences do not establish savings.');
+            }
+        } else note('Select a single active project locally to track changes.');
+        table(['Day','Charges','Agent estimate','List estimate','Priced'],observations.history.slice().reverse().map(r =>
+            [r.date,dollars(r.reported),dollars(r.agent),dollars(r.list),r.priced+'/'+r.reports]));
+    }
+    if (state.modelChanges?.length) {
+        heading('Account availability changes');
+        const changes = {listed:'Added to picker',missing:'No longer listed',manual:'Manual selection only',automatic:'Eligible for automatic selection',allowed:'Ordinary usage allowed',restricted:'Ordinary usage restricted'};
+        table(['Account','Model','Observed change','Observed locally'],state.modelChanges.map(c=>
+            [c.account,c.model || 'Account-wide',changes[c.kind],new Date(c.at).toLocaleString()]));
+        note('Compared with the previous successful picker or account report. An omission does not prove deprecation or loss of subscription access.');
+    }
+    if (state.catalogUpdates?.length) {
+        heading('Catalog changes');
+        note('First seen in the catalog does not establish a release date or access on your account.');
+        table(['Model','Change','Observed'],state.catalogUpdates.map(u=>[u.provider+'/'+u.model,
+          u.contextChange ? 'Context window '+(u.contextChange.from ?? 'unknown')+' → '+(u.contextChange.to ?? 'unknown') : u.kind.replaceAll('_',' '),u.retrievedAt.slice(0,10)]));
+    }
+    $('routing-choice').hidden = !canSetRouting();
+    $('optimization-status').textContent = '';
+    if (canSetRouting()) {
+        $('routing-project').textContent = 'Routing for ' + state.project.name;
+        $('routing-priority').value = proposedPriority || state.config.preferences.prioritize;
+        syncSelectPickers();
+        $('routing-save').onclick = async () => {
+            const value = $('routing-priority').value;
+            if (value === state.config.preferences.prioritize) return;
+            $('routing-save').disabled = true;
+            try {
+                await trackChange('routing',value);
+                $('optimization-status').textContent = 'Routing preference saved.';
+            } catch { $('optimization-status').textContent = 'Could not save. Refresh and try again.'; }
+            finally { $('routing-save').disabled = false; }
+        };
+    }
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    if (sectionName === 'Routing' && canSetRouting()) target = $('routing-project');
+    if (target) requestAnimationFrame(() => {
+        if (dialog.open && target.isConnected) target.scrollIntoView({block:'start'});
+    });
+}
+async function trackChange(kind,priority) {
+    if (!canSetRouting()) throw Error('Unavailable');
+    const config = structuredClone(state.config);
+    const changes = config.preferences.experiments || [];
+    if (priority) config.preferences.prioritize = priority;
+    config.preferences.experiments = [...changes,{kind,started:new Date().toISOString()}].slice(-20);
+    await api('config',{config,revision:state.revision});
+    await load(true);
+    openUsageEvidence('Optimization history');
+}
+$('inspect-usage').onclick = openUsageEvidence;
+`;
+
 // packages/dashboard/efficiency-view.ts
 var spendHeroHtml = `
 <article id="overview-spend-card" class="spend-hero">
@@ -96484,6 +97241,7 @@ var spendHeroHtml = `
 <p id="spend-month-forecast"></p>
 <div id="spend-month-services" class="spend-services" hidden></div>
 <p id="spend-month-basis" class="muted"></p>
+${optimizationHtml}
 </div>
 <div id="spend-month-chart" class="spend-month-chart"></div>
 </div>
@@ -96502,6 +97260,7 @@ var efficiencyHtml = `
 </article>
 `;
 var efficiencyCss = `
+${optimizationCss}
 .spend-month{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:end}
 .spend-month:has(>.spend-month-chart[hidden]){grid-template-columns:minmax(0,1fr)}
 .spend-month-text p{margin:6px 0;font-size:13px;line-height:1.55}
@@ -96555,6 +97314,7 @@ var efficiencyCss = `
 @media (max-width:860px){.spend-month,.spend-split{grid-template-columns:minmax(0,1fr)}}
 `;
 var efficiencyScript = String.raw`
+${optimizationScript}
 function dollars(v) {
     if (v == null) return 'Unknown';
     if (v > 0 && v < 0.01) return '<$0.01';
@@ -96773,13 +97533,13 @@ function renderSpendSplit(e) {
     });
     $('overview-idle').hidden = !idle.length;
     $('overview-idle').textContent = idle.length
-        ? 'Connected but not used this month: ' + idle.join(', ') + '. If you pay for a plan you no longer use, it may be worth cancelling. Use outside your tracked projects doesn’t show here.'
+        ? 'No activity recorded for these services in the selected projects this month: ' + idle.join(', ') + '. Check your plan before renewal. Activity elsewhere or missing usage reports can explain the gap.'
         : '';
 }
 // Same recorded usage priced on another model the agent also ran: a hypothetical list-price scenario,
 // never advice that the cheaper model would have done the work (YottaMod has no evidence of that).
 function renderModelFit(e) {
-    const host = $('overview-model-fit'), rows = e.priceComparisons || [];
+    const host = $('overview-model-fit'), rows = [...(e.priceComparisons || []), ...(e.catalogComparisons || [])];
     host.hidden = !rows.length;
     host.replaceChildren();
     if (!rows.length) return;
@@ -96788,7 +97548,12 @@ function renderModelFit(e) {
     const range = (low, high) => Math.abs(high - low) < 0.005 ? dollars(low) : dollars(low) + '–' + dollars(high);
     for (const h of rows) host.append(el('p', chatAgentName(h.agent) + ' sent ' + exact(h.usageReports) + ' usage report' + (h.usageReports === 1 ? '' : 's') +
         ' on ' + bare(h.model) + ' this month, about ' + dollars(h.currentUsd) + ' at list prices. The same tokens on ' + bare(h.alternative) +
-        ', which it also ran, would list at about ' + range(h.alternativeUsd, h.alternativeUncachedUsd) + '.'));
+        (h.catalogOnly ? ' at current rates would list at about ' : ', which it also ran, would list at about ') +
+        range(h.alternativeUsd, h.alternativeUncachedUsd) + '.' +
+        (h.catalogOnly ? ' No comparable use recorded this month. Account access unknown. Context window ' +
+          (h.contextTokens ? exact(h.contextTokens) + ' tokens' : 'unknown') + '. Reasoning ' +
+          (h.reasoning == null ? 'unknown' : h.reasoning ? 'supported' : 'unsupported') + '. Rates checked ' +
+          h.retrievedAt.slice(0, 10) + '.' : '')));
     host.append(el('small', 'Hypothetical, not savings: it prices the same tokens on both models and says nothing about whether the other model could have done the work. The range is with and without cache reuse. Not a bill; on a plan the difference is allowance.'));
 }
 const bareModel = model => model && model.includes('/') ? model.slice(model.indexOf('/') + 1) : model;
@@ -97312,10 +98077,11 @@ function renderAuthorship() {
 var appAppearanceCss = `
 :root{--warn-bg:#f5f9ff;--warn-line:#cfe0ff;--warn-ink:#1f3a68;--warn-body:#5d6b82;--warn-icon:#3b82f6;--warn-dot:#3b82f6;--warn-chip:#e3edff;--warn-count:#1d5bd6}
 html[data-theme=dark]{--warn-bg:#1a2231;--warn-line:#2c3a55;--warn-ink:#cad9f5;--warn-body:#9ba8bf;--warn-icon:#6ea0f7;--warn-dot:#6ea0f7;--warn-chip:#25324b;--warn-count:#8fb6fa}
-:root{--bg:#f7f6fb;--surface:#fff;--surface-raised:#f1eef8;--ink:#201c2c;--muted:#666174;--line:#e4dfed;--accent:#7540cf;--accent-soft:#eee6fb;--nav:#f0edf6;--shadow:0 3px 15px #26104405;--agent:#b99ae7;--chart:#9254e5;--sidebar:218px;--card-fill:linear-gradient(135deg,#fff,#faf9fd);--primary-fill:linear-gradient(115deg,#8751d8,#7441c8)}
-html[data-theme=dark]{--bg:#14141b;--surface:#23232d;--surface-raised:#2c2b38;--ink:#f2eff8;--muted:#b1adbf;--line:#373542;--accent:#bd92f5;--accent-soft:#38284c;--nav:#202028;--shadow:0 5px 20px #0000000c;--agent:#9b8bdb;--chart:#b46df4;--card-fill:linear-gradient(135deg,#292832,#202029);--primary-fill:linear-gradient(115deg,#9761e5,#8050cc)}
+:root{--bg:#ffffff;--surface:#fff;--surface-raised:#f1eef8;--ink:#201c2c;--muted:#666174;--line:#e4dfed;--accent:#7540cf;--accent-soft:#eee6fb;--nav:#f8f8fb;--shadow:0 3px 15px #26104405;--agent:#b99ae7;--chart:#9254e5;--sidebar:218px;--card-fill:#fff;--primary-fill:linear-gradient(115deg,#8751d8,#7441c8)}
+html[data-theme=dark]{--bg:#14141b;--surface:#23232d;--surface-raised:#2c2b38;--ink:#ffffff;--muted:#d1cedd;--line:#373542;--accent:#ceaaff;--accent-soft:#38284c;--nav:#202028;--shadow:0 5px 20px #0000000c;--agent:#9b8bdb;--chart:#b46df4;--card-fill:linear-gradient(135deg,#292832,#202029);--primary-fill:linear-gradient(115deg,#9761e5,#8050cc)}
 h1:focus-visible,h2[tabindex]:focus-visible{background:transparent}
 body{font-size:14px;line-height:1.5;background:var(--bg)}
+html:not([data-theme=dark]):is(:not([data-palette]),[data-palette=classic]) aside{background:var(--nav)}
 aside{background:linear-gradient(165deg,var(--nav),var(--bg));color:var(--ink);border-right:1px solid var(--line);padding:26px 8px 20px;--ym-brand-wordmark:var(--ink);--ym-brand-tagline:var(--muted)}
 .brand{padding:0 10px}
 /* Sidebar scrollbars are a thin bar that shows only while the pointer is over them (Xavier, Dec 16 2026: like Codex). */
@@ -97324,8 +98090,8 @@ aside{background:linear-gradient(165deg,var(--nav),var(--bg));color:var(--ink);b
 :is(aside,#chat-history-list)::-webkit-scrollbar-thumb{border-radius:3px;background:transparent}
 :is(aside,#chat-history-list):hover::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent)}.brand>svg{max-height:58px}.brand>svg.brand-full{width:auto;height:28px;max-height:28px;flex:0 1 auto}
 aside>nav{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;margin-top:12px}
-.workspace-nav-label{padding:9px 10px 2px;color:var(--muted);font-size:11px;font-weight:650}
-aside>nav button{font-size:13px;font-weight:500;padding:7px 10px;gap:10px;border-radius:0;color:var(--muted);min-height:36px}
+.workspace-nav-label{padding:9px 10px 2px;color:var(--muted);font-size:13px;font-weight:400}
+aside>nav button{font-size:14px;font-weight:400;padding:7px 10px;gap:10px;border-radius:0;color:var(--muted);min-height:36px}
 aside>nav button svg{width:19px;height:19px}
 aside>nav button:hover{background:transparent;color:var(--ink)}
 aside>nav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -97373,7 +98139,6 @@ var themeArt = {
   "default": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-ym-ys" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07061a"/><stop offset="1" stop-color="#1b1440"/></linearGradient><linearGradient id="ym-ym-yr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a500f9"/><stop offset="0.45" stop-color="#3626ef"/><stop offset="0.7" stop-color="#008be8"/><stop offset="1" stop-color="#00d8bf"/></linearGradient><filter id="ym-ym-yb"><feGaussianBlur stdDeviation="9"/></filter><filter id="ym-ym-yb2"><feGaussianBlur stdDeviation="2.5"/></filter></defs><rect width="320" height="180" fill="url(#ym-ym-ys)"/><g fill="#fff" opacity="0.8"><circle cx="145" cy="64" r="0.9"/><circle cx="145" cy="95" r="0.7"/><circle cx="63" cy="59" r="1.2"/><circle cx="195" cy="25" r="0.9"/><circle cx="99" cy="15" r="1.2"/><circle cx="201" cy="68" r="0.9"/><circle cx="303" cy="74" r="1.2"/><circle cx="206" cy="71" r="1.2"/><circle cx="25" cy="10" r="0.7"/><circle cx="191" cy="87" r="0.9"/><circle cx="142" cy="94" r="1.2"/><circle cx="78" cy="37" r="0.7"/><circle cx="210" cy="54" r="0.9"/><circle cx="131" cy="63" r="0.7"/><circle cx="224" cy="39" r="0.7"/><circle cx="164" cy="9" r="1.2"/><circle cx="242" cy="48" r="0.9"/><circle cx="125" cy="106" r="1.2"/><circle cx="6" cy="28" r="0.7"/><circle cx="151" cy="108" r="0.9"/><circle cx="135" cy="65" r="0.7"/><circle cx="246" cy="34" r="0.7"/><circle cx="102" cy="8" r="0.9"/><circle cx="239" cy="18" r="0.7"/><circle cx="224" cy="7" r="0.9"/><circle cx="251" cy="24" r="1.2"/><circle cx="64" cy="59" r="1.2"/><circle cx="243" cy="50" r="0.9"/><circle cx="42" cy="50" r="0.7"/><circle cx="6" cy="96" r="1.2"/><circle cx="100" cy="98" r="0.7"/><circle cx="64" cy="110" r="1.2"/><circle cx="204" cy="16" r="0.7"/><circle cx="72" cy="33" r="1.2"/></g><path d="M-20 110 C60 40 120 120 190 60 S300 30 340 70" fill="none" stroke="url(#ym-ym-yr)" stroke-width="26" stroke-linecap="round" opacity=".55" filter="url(#ym-ym-yb)"/><path d="M-20 126 C70 70 130 140 200 86 S300 60 340 96" fill="none" stroke="url(#ym-ym-yr)" stroke-width="10" stroke-linecap="round" opacity=".8" filter="url(#ym-ym-yb2)"/><path d="M0 150 Q20 150 20 148 Q60 145.77676943579894 60 145 Q100 143.65065654769145 100 146 Q140 148.3369318817709 140 146 Q180 144.47955633283857 180 144 Q220 143.06424153087343 220 146 Q260 148.4254562317612 260 153 Q300 156.6872806894035 300 156 Q340 154.80723762393293 340 155 L320 180 L0 180Z" fill="#120f24" opacity="1"/></svg>',
   "classic": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-classic-cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceeee"/><stop offset="1" stop-color="#fbfbfb"/></linearGradient><linearGradient id="ym-classic-cw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f6e76"/><stop offset="1" stop-color="#3fb0b6"/></linearGradient></defs><rect width="320" height="180" fill="url(#ym-classic-cs)"/><circle cx="232" cy="58" r="20" fill="#e3b266"/><path d="M0 104 C50 70 96 72 148 98 S258 112 320 78 V180 H0z" fill="#cfd3d3"/><path d="M0 128 C64 98 120 112 176 126 S276 132 320 108 V180 H0z" fill="#8e9494"/><path d="M0 146 C70 130 130 150 200 146 S290 140 320 144 V180 H0z" fill="url(#ym-classic-cw)"/><path d="M0 164 C60 152 130 170 210 162 S300 160 320 164 V180 H0z" fill="#242525"/></svg>',
   "ocean": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-ocean-os" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a36"/><stop offset="1" stop-color="#2a5fa8"/></linearGradient><radialGradient id="ym-ocean-og"><stop offset="0" stop-color="#cfe3ff" stop-opacity="0.45"/><stop offset="1" stop-color="#cfe3ff" stop-opacity="0"/></radialGradient><linearGradient id="ym-ocean-orf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf3ff"/><stop offset="1" stop-color="#eaf3ff00"/></linearGradient></defs><rect width="320" height="180" fill="url(#ym-ocean-os)"/><g fill="#fff" opacity="0.6"><circle cx="86" cy="50" r="1.2"/><circle cx="253" cy="63" r="1.2"/><circle cx="77" cy="15" r="0.7"/><circle cx="203" cy="18" r="0.7"/><circle cx="170" cy="20" r="0.9"/><circle cx="15" cy="14" r="1.2"/><circle cx="193" cy="7" r="0.9"/><circle cx="263" cy="11" r="0.9"/><circle cx="261" cy="54" r="0.7"/><circle cx="250" cy="22" r="0.7"/><circle cx="156" cy="54" r="1.2"/><circle cx="308" cy="49" r="0.9"/><circle cx="203" cy="48" r="0.9"/><circle cx="258" cy="57" r="0.9"/><circle cx="219" cy="41" r="1.2"/><circle cx="310" cy="34" r="1.2"/><circle cx="143" cy="17" r="0.7"/><circle cx="61" cy="29" r="0.9"/><circle cx="148" cy="45" r="0.9"/><circle cx="280" cy="43" r="1.2"/></g><circle cx="96" cy="50" r="40" fill="url(#ym-ocean-og)"/><circle cx="96" cy="50" r="15" fill="#eaf3ff"/><path d="M0 98 q20 -5 40 0 q20 -5 40 0 q20 -5 40 0 q20 -5 40 0 q20 -5 40 0 q20 -5 40 0 q20 -5 40 0 q20 -5 40 0 L320 180 L0 180Z" fill="#1b4f96" opacity="1"/><path d="M0 116 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 L320 180 L0 180Z" fill="#163f7c" opacity="1"/><path d="M0 136 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 L320 180 L0 180Z" fill="#10305f" opacity="1"/><path d="M0 156 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 q20 -6 40 0 L320 180 L0 180Z" fill="#0b2246" opacity="1"/><rect x="83" y="104" width="26" height="2" rx="1" fill="#eaf3ff" opacity="0.7"/><rect x="86" y="114" width="20" height="2" rx="1" fill="#eaf3ff" opacity="0.55"/><rect x="81" y="124" width="30" height="2" rx="1" fill="#eaf3ff" opacity="0.45"/><rect x="87" y="136" width="18" height="2" rx="1" fill="#eaf3ff" opacity="0.35"/><rect x="84" y="148" width="24" height="2" rx="1" fill="#eaf3ff" opacity="0.28"/><rect x="89" y="160" width="14" height="2" rx="1" fill="#eaf3ff" opacity="0.2"/></svg>',
-  "forest": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-forest-fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3cf"/><stop offset="1" stop-color="#eaf5ee"/></linearGradient><radialGradient id="ym-forest-fg"><stop offset="0" stop-color="#fff1b8" stop-opacity="0.7"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#ym-forest-fs)"/><circle cx="220" cy="62" r="46" fill="url(#ym-forest-fg)"/><circle cx="220" cy="62" r="14" fill="#fff6d8"/><path d="M46 59 L59 120 L33 120Z" fill="#5f9a7a"/><path d="M206 66 L217 120 L194 120Z" fill="#5f9a7a"/><path d="M63 56 L77 120 L50 120Z" fill="#5f9a7a"/><path d="M265 65 L276 120 L253 120Z" fill="#5f9a7a"/><path d="M162 73 L172 120 L152 120Z" fill="#5f9a7a"/><path d="M-9 69 L2 120 L-20 120Z" fill="#5f9a7a"/><path d="M189 78 L198 120 L180 120Z" fill="#5f9a7a"/><path d="M260 73 L270 120 L250 120Z" fill="#5f9a7a"/><path d="M69 79 L78 120 L60 120Z" fill="#5f9a7a"/><path d="M329 58 L342 120 L316 120Z" fill="#5f9a7a"/><path d="M288 62 L300 120 L275 120Z" fill="#5f9a7a"/><path d="M2 70 L12 120 L-9 120Z" fill="#5f9a7a"/><path d="M159 77 L168 120 L150 120Z" fill="#5f9a7a"/><path d="M314 69 L324 120 L303 120Z" fill="#5f9a7a"/><rect y="104" width="320" height="22" fill="#e9f3ec" opacity=".35"/><path d="M316 94 L327 150 L304 150Z" fill="#2f6b4c"/><path d="M-2 60 L17 150 L-21 150Z" fill="#2f6b4c"/><path d="M53 95 L64 150 L41 150Z" fill="#2f6b4c"/><path d="M211 86 L225 150 L198 150Z" fill="#2f6b4c"/><path d="M292 91 L305 150 L280 150Z" fill="#2f6b4c"/><path d="M316 87 L329 150 L303 150Z" fill="#2f6b4c"/><path d="M194 63 L213 150 L176 150Z" fill="#2f6b4c"/><path d="M223 63 L241 150 L205 150Z" fill="#2f6b4c"/><path d="M231 98 L242 150 L220 150Z" fill="#2f6b4c"/><path d="M290 76 L305 150 L274 150Z" fill="#2f6b4c"/><path d="M96 92 L108 150 L84 150Z" fill="#2f6b4c"/><path d="M279 77 L294 150 L264 150Z" fill="#2f6b4c"/><path d="M309 69 L326 150 L292 150Z" fill="#2f6b4c"/><path d="M317 77 L332 150 L302 150Z" fill="#2f6b4c"/><path d="M227 76 L243 150 L212 150Z" fill="#2f6b4c"/><path d="M78 62 L96 150 L59 150Z" fill="#2f6b4c"/><path d="M304 77 L327 184 L282 184Z" fill="#16402c"/><path d="M293 120 L307 184 L280 184Z" fill="#16402c"/><path d="M191 103 L208 184 L174 184Z" fill="#16402c"/><path d="M170 117 L184 184 L156 184Z" fill="#16402c"/><path d="M55 102 L73 184 L38 184Z" fill="#16402c"/><path d="M65 101 L83 184 L48 184Z" fill="#16402c"/><path d="M-2 120 L12 184 L-15 184Z" fill="#16402c"/><path d="M231 103 L248 184 L214 184Z" fill="#16402c"/><path d="M164 87 L185 184 L144 184Z" fill="#16402c"/><path d="M112 121 L125 184 L99 184Z" fill="#16402c"/><path d="M256 95 L275 184 L237 184Z" fill="#16402c"/><path d="M214 93 L233 184 L195 184Z" fill="#16402c"/><path d="M320 106 L336 184 L304 184Z" fill="#16402c"/><path d="M248 106 L265 184 L232 184Z" fill="#16402c"/></svg>',
   "rose": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-rose-rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2a52"/><stop offset="0.6" stop-color="#e57aa3"/><stop offset="1" stop-color="#ffc6b5"/></linearGradient><radialGradient id="ym-rose-rg"><stop offset="0" stop-color="#ffd0c0" stop-opacity="0.6"/><stop offset="1" stop-color="#ffd0c0" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#ym-rose-rs)"/><circle cx="160" cy="110" r="80" fill="url(#ym-rose-rg)"/><circle cx="160" cy="112" r="24" fill="#ffd3c4"/><path d="M0 118 Q20 118 20 115 Q60 111.41855639402323 60 118 Q100 124.25380726487019 100 124 Q140 122.74794314157906 140 118 Q180 113.59124246330958 180 116 Q220 117.91783156765494 220 118 Q260 117.09083916619728 260 119 Q300 120.72867350900974 300 122 Q340 123.19702032043924 340 117 L320 180 L0 180Z" fill="#e98fb2" opacity="1"/><path d="M0 136 Q20 136 20 140 Q60 143.296548350228 60 143 Q100 143.1652397929496 100 136 Q140 128.90482188362893 140 129 Q180 129.35795192254275 180 135 Q220 141.3679820500712 220 141 Q260 139.77551982509638 260 139 Q300 138.71568642304354 300 136 Q340 132.9301833214263 340 135 L320 180 L0 180Z" fill="#c9557f" opacity="1"/><path d="M0 156 Q20 156 20 154 Q60 152.3315047792865 60 154 Q100 156.61920915414333 100 155 Q140 154.1793723316731 140 156 Q180 157.45488054034672 180 158 Q220 157.76008425751274 220 154 Q260 149.91740402935739 260 150 Q300 149.18435188176824 300 155 Q340 160.72456714935043 340 157 L320 180 L0 180Z" fill="#8f2d56" opacity="1"/><ellipse cx="40" cy="40" rx="3" ry="1.8" fill="#ffd1e1" transform="rotate(30 40 40)" opacity=".85"/><ellipse cx="70" cy="70" rx="3" ry="1.8" fill="#ffd1e1" transform="rotate(-20 70 70)" opacity=".85"/><ellipse cx="250" cy="36" rx="3" ry="1.8" fill="#ffd1e1" transform="rotate(40 250 36)" opacity=".85"/><ellipse cx="280" cy="80" rx="3" ry="1.8" fill="#ffd1e1" transform="rotate(10 280 80)" opacity=".85"/><ellipse cx="210" cy="58" rx="3" ry="1.8" fill="#ffd1e1" transform="rotate(-30 210 58)" opacity=".85"/><ellipse cx="120" cy="30" rx="3" ry="1.8" fill="#ffd1e1" transform="rotate(20 120 30)" opacity=".85"/></svg>',
   "graphite": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-graphite-gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4350"/><stop offset="1" stop-color="#9aa4b2"/></linearGradient></defs><rect width="320" height="180" fill="url(#ym-graphite-gs)"/><circle cx="250" cy="48" r="11" fill="#e7ebf0" opacity=".9"/><rect x="-6" y="103" width="16" height="49" fill="#56606e"/><rect x="12" y="102" width="28" height="50" fill="#56606e"/><rect x="42" y="65" width="20" height="87" fill="#56606e"/><rect x="64" y="70" width="29" height="82" fill="#56606e"/><rect x="94" y="83" width="26" height="69" fill="#56606e"/><rect x="122" y="104" width="34" height="48" fill="#56606e"/><rect x="157" y="86" width="33" height="66" fill="#56606e"/><rect x="192" y="88" width="22" height="64" fill="#56606e"/><rect x="218" y="97" width="20" height="55" fill="#56606e"/><rect x="240" y="53" width="26" height="99" fill="#56606e"/><rect x="270" y="98" width="22" height="54" fill="#56606e"/><rect x="295" y="108" width="34" height="44" fill="#56606e"/><rect x="-6" y="125" width="17" height="57" fill="#2a2f37"/><rect x="-2" y="149" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="14" y="87" width="16" height="95" fill="#2a2f37"/><rect x="17" y="93" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="24" y="93" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="24" y="120" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="17" y="129" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="17" y="138" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="24" y="138" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="17" y="147" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="24" y="147" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="17" y="156" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="17" y="165" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="33" y="83" width="19" height="99" fill="#2a2f37"/><rect x="44" y="133" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="37" y="160" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="44" y="160" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="44" y="169" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="54" y="126" width="23" height="56" fill="#2a2f37"/><rect x="58" y="132" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="65" y="132" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="81" y="98" width="25" height="84" fill="#2a2f37"/><rect x="98" y="103" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="91" y="112" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="98" y="112" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="98" y="139" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="91" y="148" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="84" y="157" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="108" y="114" width="32" height="68" fill="#2a2f37"/><rect x="119" y="119" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="112" y="128" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="126" y="137" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="126" y="155" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="126" y="164" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="133" y="164" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="144" y="99" width="17" height="83" fill="#2a2f37"/><rect x="147" y="113" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="147" y="167" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="165" y="134" width="19" height="48" fill="#2a2f37"/><rect x="168" y="166" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="185" y="134" width="20" height="48" fill="#2a2f37"/><rect x="196" y="166" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="208" y="103" width="25" height="79" fill="#2a2f37"/><rect x="211" y="108" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="211" y="135" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="225" y="135" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="225" y="144" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="218" y="162" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="235" y="77" width="16" height="105" fill="#2a2f37"/><rect x="245" y="110" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="238" y="155" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="245" y="164" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="253" y="96" width="28" height="86" fill="#2a2f37"/><rect x="256" y="111" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="270" y="120" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="270" y="129" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="263" y="147" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="270" y="147" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="270" y="156" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="256" y="165" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="285" y="96" width="19" height="86" fill="#2a2f37"/><rect x="295" y="110" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="295" y="128" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="295" y="146" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="288" y="173" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="295" y="173" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="306" y="131" width="30" height="51" fill="#2a2f37"/><rect x="330" y="146" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="309" y="164" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="330" y="164" width="3" height="4" fill="#ffd98a" opacity=".85"/><rect x="323" y="173" width="3" height="4" fill="#ffd98a" opacity=".85"/></svg>',
   "evergreen": '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ym-ever-es" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1712"/><stop offset="1" stop-color="#1f4535"/></linearGradient><radialGradient id="ym-ever-eg"><stop offset="0" stop-color="#e8f1ff" stop-opacity="0.4"/><stop offset="1" stop-color="#e8f1ff" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="url(#ym-ever-es)"/><g fill="#fff" opacity="0.8"><circle cx="123" cy="23" r="0.7"/><circle cx="284" cy="35" r="1.2"/><circle cx="93" cy="26" r="1.2"/><circle cx="241" cy="7" r="0.7"/><circle cx="210" cy="68" r="0.9"/><circle cx="298" cy="79" r="1.2"/><circle cx="104" cy="25" r="1.2"/><circle cx="197" cy="10" r="1.2"/><circle cx="16" cy="70" r="1.2"/><circle cx="72" cy="60" r="1.2"/><circle cx="152" cy="47" r="0.7"/><circle cx="44" cy="74" r="1.2"/><circle cx="283" cy="19" r="0.9"/><circle cx="104" cy="52" r="1.2"/><circle cx="184" cy="38" r="0.7"/><circle cx="99" cy="17" r="1.2"/><circle cx="35" cy="8" r="1.2"/><circle cx="158" cy="35" r="0.7"/><circle cx="32" cy="12" r="1.2"/><circle cx="130" cy="45" r="0.9"/><circle cx="172" cy="71" r="1.2"/><circle cx="149" cy="19" r="0.7"/><circle cx="227" cy="59" r="1.2"/><circle cx="275" cy="62" r="0.7"/><circle cx="310" cy="58" r="0.9"/><circle cx="208" cy="61" r="1.2"/></g><circle cx="80" cy="44" r="30" fill="url(#ym-ever-eg)"/><circle cx="80" cy="44" r="11" fill="#f3f7ff"/><path d="M207 87 L216 128 L199 128Z" fill="#2c5a45"/><path d="M84 81 L93 128 L74 128Z" fill="#2c5a45"/><path d="M240 68 L253 128 L228 128Z" fill="#2c5a45"/><path d="M293 85 L302 128 L284 128Z" fill="#2c5a45"/><path d="M133 87 L142 128 L125 128Z" fill="#2c5a45"/><path d="M64 73 L76 128 L53 128Z" fill="#2c5a45"/><path d="M-1 82 L9 128 L-11 128Z" fill="#2c5a45"/><path d="M211 72 L223 128 L199 128Z" fill="#2c5a45"/><path d="M65 70 L77 128 L53 128Z" fill="#2c5a45"/><path d="M265 88 L274 128 L257 128Z" fill="#2c5a45"/><path d="M264 67 L277 128 L251 128Z" fill="#2c5a45"/><path d="M106 83 L115 128 L96 128Z" fill="#2c5a45"/><path d="M0 126 Q160 112 320 128 V180 H0Z" fill="#dfe9e4"/><path d="M3 85 L21 168 L-14 168Z" fill="#1a4632"/><path d="M39 94 L54 168 L24 168Z" fill="#1a4632"/><path d="M218 81 L237 168 L200 168Z" fill="#1a4632"/><path d="M144 93 L160 168 L128 168Z" fill="#1a4632"/><path d="M-3 96 L12 168 L-19 168Z" fill="#1a4632"/><path d="M117 79 L135 168 L98 168Z" fill="#1a4632"/><path d="M176 83 L194 168 L158 168Z" fill="#1a4632"/><path d="M138 106 L151 168 L125 168Z" fill="#1a4632"/><path d="M279 80 L298 168 L261 168Z" fill="#1a4632"/><path d="M118 109 L130 168 L105 168Z" fill="#1a4632"/><path d="M164 93 L180 168 L149 168Z" fill="#1a4632"/><path d="M0 162 Q120 150 320 164 V180 H0Z" fill="#ffffff"/><circle cx="36" cy="150" r="2.4" fill="#c22d44"/><circle cx="41" cy="153" r="2.4" fill="#c22d44"/><circle cx="262" cy="148" r="2.4" fill="#c22d44"/><circle cx="267" cy="151" r="2.4" fill="#c22d44"/><circle cx="150" cy="140" r="2.4" fill="#c22d44"/></svg>',
@@ -97394,20 +98159,14 @@ var basicPalettes = [
   {
     id: "classic",
     name: "Classic",
-    light: { accent: "#0f6e76", soft: "#dff1f2", bg: "#fcfcfc", nav: "#f4f5f5", raised: "#f2f4f4", line: "#e1e4e4", chart: "#1b8a94", agent: "#e3b266", fill: ["#14777f", "#0f666e"], ink: "#1b1d1d", muted: "#5f6565" },
-    dark: { accent: "#5cc4c9", soft: "#17383b", bg: "#181919", surface: "#242525", raised: "#2d2f2f", nav: "#1e1f1f", line: "#3a3c3c", chart: "#3fb0b6", agent: "#d9a860", card: ["#272828", "#212222"], fill: ["#14777f", "#116a72"], ink: "#f1f2f2", muted: "#adb1b1" }
+    light: { accent: "#0f6e76", soft: "#dff1f2", bg: "#ffffff", nav: "#f8f9f9", raised: "#f2f4f4", line: "#e1e4e4", chart: "#1b8a94", agent: "#e3b266", fill: ["#14777f", "#0f666e"], ink: "#1b1d1d", muted: "#5f6565" },
+    dark: { accent: "#76d9de", soft: "#17383b", bg: "#111111", surface: "#202121", raised: "#2b2c2c", nav: "#1b1e1f", line: "#3a3c3c", chart: "#3fb0b6", agent: "#d9a860", card: ["#212222", "#1e1f1f"], fill: ["#14777f", "#116a72"], ink: "#fafafa", muted: "#cecece", label: "#bcbcbc" }
   },
   {
     id: "ocean",
     name: "Ocean",
     light: { accent: "#1f63c4", soft: "#e3eefc", bg: "#f5f8fc", nav: "#eaf1fa", raised: "#edf3fb", line: "#dbe5f1", chart: "#2f7be0", agent: "#8fb6ec", fill: ["#2f73d6", "#1f5fbf"], ink: "#1a2230", muted: "#5d6878" },
     dark: { accent: "#7fb3f5", soft: "#1e3150", bg: "#12161d", surface: "#1f2530", raised: "#273040", nav: "#1a1f28", line: "#333c4b", chart: "#5f9ef0", agent: "#7f9fd0", card: ["#242b37", "#1d232d"], fill: ["#2f6fcf", "#2b68c4"], ink: "#eef3fa", muted: "#a9b4c4" }
-  },
-  {
-    id: "forest",
-    name: "Forest",
-    light: { accent: "#2c7449", soft: "#e3f2e8", bg: "#f6f9f6", nav: "#ecf3ed", raised: "#eef5ef", line: "#dce8de", chart: "#3b9466", agent: "#93c9a8", fill: ["#2f7d52", "#2a7049"], ink: "#1b241e", muted: "#5e6b62" },
-    dark: { accent: "#7fd3a0", soft: "#1d3a2a", bg: "#121813", surface: "#1f2721", raised: "#27322a", nav: "#19201b", line: "#334037", chart: "#5cc28a", agent: "#7fb894", card: ["#242d26", "#1d241f"], fill: ["#2a7d52", "#24714a"], ink: "#eef5f0", muted: "#a8b8ad" }
   },
   {
     id: "rose",
@@ -97419,12 +98178,12 @@ var basicPalettes = [
     id: "graphite",
     name: "Graphite",
     light: { accent: "#3d4a5c", soft: "#e8ebef", bg: "#f6f7f8", nav: "#eef0f2", raised: "#eff1f3", line: "#e0e3e7", chart: "#5b6b80", agent: "#a6b1bf", fill: ["#4a586c", "#36414f"], ink: "#1d2025", muted: "#62676f" },
-    dark: { accent: "#c3cbd6", soft: "#2e343d", bg: "#141517", surface: "#212327", raised: "#2a2d32", nav: "#1b1c1f", line: "#383b41", chart: "#9aa6b6", agent: "#8c96a4", card: ["#26282d", "#1f2125"], fill: ["#56657a", "#424e5f"], ink: "#f0f2f5", muted: "#acb2bb" }
+    dark: { accent: "#c3cbd6", soft: "#2e343d", bg: "#141517", surface: "#212327", raised: "#2a2d32", nav: "#1b1c1f", line: "#383b41", chart: "#9aa6b6", agent: "#8c96a4", card: ["#26282d", "#1f2125"], fill: ["#56657a", "#424e5f"], ink: "#f8f9fb", muted: "#cdd2da", label: "#9ca5b1" }
   },
   {
     id: "evergreen",
     name: "Evergreen",
-    light: { accent: "#ab2638", soft: "#f9e6e8", bg: "#f7f9f7", nav: "#edf3ef", raised: "#f0f5f1", line: "#dde7e0", chart: "#2f7a4f", agent: "#e3a3ab", fill: ["#be3348", "#9c2234"], ink: "#1c2420", muted: "#5f6b64" },
+    light: { accent: "#246641", soft: "#e5f5ea", bg: "#f7f9f7", nav: "#edf3ef", raised: "#f0f5f1", line: "#dde7e0", chart: "#2f7a4f", agent: "#96d6ba", fill: ["#29734c", "#205839"], ink: "#1c2420", muted: "#5f6b64" },
     dark: { accent: "#f28d9a", soft: "#46202a", bg: "#101614", surface: "#1d2622", raised: "#25302b", nav: "#17201c", line: "#33413a", chart: "#5cc28a", agent: "#d58c96", card: ["#222c27", "#1b2420"], fill: ["#c23d55", "#a02a42"], ink: "#eff5f1", muted: "#a9b8af" }
   }
 ];
@@ -97489,8 +98248,12 @@ var vars = (t, dark) => [
 ].join(";");
 var themeCss = [...basicPalettes, ...themeSeasons].map(
   (p2) => `html[data-palette=${p2.id}]:not([data-theme=dark]){${vars(p2.light, false)}}html[data-palette=${p2.id}][data-theme=dark]{${vars(p2.dark, true)}}` + // A paired theme's sidebar takes its second color for everything accented inside it.
-  (p2.light.side || p2.dark.side ? `html[data-palette=${p2.id}] aside{--accent:var(--side-accent)}` : "") + (p2.light.spark || p2.dark.spark ? `html[data-palette=${p2.id}] aside :is(#chat-new>svg,.chat-history-project-action){color:var(--spark)}` : "") + (p2.light.label || p2.dark.label ? `html[data-palette=${p2.id}] aside .workspace-nav-label{color:var(--section-label)}` : "")
+  (p2.light.side || p2.dark.side ? `html[data-palette=${p2.id}] aside{--accent:var(--side-accent)}` : "") + (p2.light.spark || p2.dark.spark ? `html[data-palette=${p2.id}] aside :is(#chat-new>svg,.chat-history-project-action){color:var(--spark)}` : "") + (p2.light.label || p2.dark.label ? `html[data-palette=${p2.id}] aside .workspace-nav-label{color:var(--section-label,var(--muted))}` : "")
 ).join("\n") + `
+html[data-theme=dark][data-palette=classic] aside{background:var(--nav);--muted:#f5f5f5;--ink:#ffffff}
+html[data-theme=dark]:is([data-palette=classic],[data-palette=graphite]) aside #chat-new:not(:hover,:focus-visible){color:var(--muted)}
+html[data-theme=dark]:is([data-palette=classic],[data-palette=graphite]) :is(aside,#chat-history-dialog) #chat-history-list .chat-history-thread:not([aria-current=true],:hover,:focus-visible){color:var(--muted)}
+html[data-theme=dark]:is([data-palette=classic],[data-palette=graphite]) aside :is(.workspace-nav-label,.chat-history-time,.chat-history-project-path){color:var(--section-label)}
 /* The Mac app's window has no title bar strip (Xavier, Dec 17 2026): the page runs to the top edge and keeps
    --chrome-top empty for the window buttons and the drag area. The sidebar's border shows its own background,
    drawn from the border box so the strip takes the sidebar's top color, not the gradient's repeated end (Xavier, Dec 17 2026);
@@ -97619,6 +98382,7 @@ const themePalettes = ${JSON.stringify(["default", ...basicPalettes.map((p2) => 
 ${activeSeasons.toString()}
 let chosenPalette = 'default';
 try { chosenPalette = localStorage.getItem('yottamod-palette') || 'default'; } catch {}
+if (chosenPalette === 'forest') chosenPalette = 'evergreen';
 if (!themePalettes.includes(chosenPalette)) chosenPalette = 'default';
 function seasonNote(season) {
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -99899,6 +100663,32 @@ function meterValue(text, value, max, label, note) {
  * The one account card every provider uses, always in this order: plan, price, limits (shortest window first),
  * provider-reported credits and budgets, API spend, projected month end, then checked time and actions.
  */
+// Compare only the same organization's usage subtotal and reporting cutoff.
+// No input is sent to the server or saved with the account.
+function statementDifference(value, amount) {
+    if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(value.trim()) || !Number.isFinite(amount) || amount < 0) return null;
+    return (Math.round(Number(value)*100) - Math.round(amount*100))/100;
+}
+function compareStatement(account, report, trigger) {
+    const body = el('div'), label = el('label', 'Statement usage subtotal in USD'), field = el('input'), result = el('p');
+    field.type = 'text';
+    field.inputMode = 'decimal';
+    field.autocomplete = 'off';
+    field.maxLength = 13;
+    result.setAttribute('role','status');
+    label.append(field);
+    body.append(el('p',account.name + ' · ' + orgSpendLabel(account) + ' · $' + report.amountUsd.toFixed(2)),
+        el('p',new Date(report.since).toUTCString() + ' to ' + new Date(report.through).toUTCString()),
+        el('p','Use the same organization, period and usage categories. Exclude taxes and unrelated fees. This comparison stays in this window.'),
+        label,result);
+    field.oninput = () => {
+        const delta = statementDifference(field.value,report.amountUsd);
+        result.textContent = !field.value ? '' : delta == null ? 'Enter a USD amount with up to two decimal places.' :
+            delta === 0 ? 'Totals agree to the cent. Individual requests have not been reconciled.' :
+            'Statement is $' + Math.abs(delta).toFixed(2) + (delta > 0 ? ' higher.' : ' lower.') + ' Check the cutoff, credits and reporting delays.';
+    };
+    referenceDialog('Compare organization totals',body,trigger,'md');
+}
 function standardAccountCard({ title, plan, windows = [], restricted, limitsReason, limitsLink, budgets = [], spend = [], checkedAt, actions = [], error, spendingOnly = false }) {
     const card = el('section');
     card.className = 'account-spend-card';
@@ -100073,6 +100863,14 @@ function renderSpend() {
         } else if (account.apiSpend && report?.amountUsd == null) {
             spend.push({label: orgSpendLabel(account), status: record?.pending ? 'Checking…' : 'Not reported'});
         }
+        if (!state.paused && !record?.error && !record?.pending && report?.since?.slice(0,7) === month &&
+            Number.isFinite(report.amountUsd) && Number.isFinite(Date.parse(report.through))) {
+            const compare = actionButton('file','Compare statement');
+            compare.className = 'icon-label text-button';
+            compare.append(el('span','Compare statement'));
+            compare.onclick = () => compareStatement(account,report,compare);
+            actions.push(compare);
+        }
         const entry = { provider, name: account.name, rank, search: [account.name, facts.name, facts.title].join(' ').toLowerCase() };
         if (spend.length) entry.charge = standardAccountCard({title: title(), spend, actions, spendingOnly: true,
             checkedAt: report?.checkedAt || usage?.checkedAt, error: record?.error});
@@ -100125,8 +100923,8 @@ function openApiSpendKey(account, trigger) {
     Object.assign(input, { type: 'password', required: true, maxLength: 530, autocomplete: 'off', spellcheck: false, placeholder: enterprise ? 'sk-ant-…' : anthropic ? 'sk-ant-admin…' : 'sk-admin-…' });
     input.setAttribute('autocapitalize', 'off');
     label.append(input);
-    const note = el('p', enterprise ? 'YottaMod stores the key in macOS Keychain and reads only this month’s cost for your Claude Enterprise organization. Seat-based plans report usage credits only.' :
-        'YottaMod stores the key in macOS Keychain and uses it to read the API charges for the organization that issued it.');
+    const note = el('p', enterprise ? 'YottaMod uses secure storage on this computer and reads only this month’s cost for your Claude Enterprise organization. Seat-based plans report usage credits only.' :
+        'YottaMod stores this key securely on this computer and reads API charges for the organization that issued it.');
     note.className = 'muted';
     const feedback = el('p');
     feedback.setAttribute('role', 'alert');
@@ -100619,7 +101417,7 @@ function renderChatResponse(turn, text) {
   let inSources = false, sourceHeading;
   function inlineParts(line) {
     // Match code spans first so URLs inside examples stay literal.
-    const pattern = /\x60[^\x60\n]+\x60|\[([^\]\n]+)\]\((https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)|\bhttps:\/\/[^\s<>\[\]()\x60]+|\*\*([^*\n]+)\*\*|\[([1-9]\d*)\]/g;
+    const pattern = /\x60[^\x60\n]+\x60|\[([^\]\n]+)\]\((https:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)|\bhttps:\/\/[^\s<>\[\]()\x60]+|\*\*([^*\n]+)\*\*|\[([1-9]\d*)\]|\[\^([\w-]{1,40})\]|\$([^$\n]{1,180})\$/g;
     const parts = [];
     let offset = 0;
     for (const match of line.matchAll(pattern)) {
@@ -100631,6 +101429,17 @@ function renderChatResponse(turn, text) {
         parts.push({ text: literal.slice(1, -1), element: "code" });
       } else if (match[3]) {
         parts.push({ text: match[3], element: "strong" });
+      } else if (match[5]) {
+        parts.push({ text: match[5], element: "sup" });
+      } else if (match[6]) {
+        // A short arithmetic expression only. Preserve currency and unsupported TeX verbatim.
+        const math = match[6];
+        if (/^[\w+*/=(). ^-]+$/.test(math) && /[=^*/]/.test(math)) {
+          for (const token of math.split(/(\^\d+|_[0-9]+)/).filter(Boolean)) {
+            const script = /^[\^_]\d+$/.test(token);
+            parts.push({ text: script ? token.slice(1) : token, element: script ? (token[0] === "^" ? "sup" : "sub") : "i" });
+          }
+        } else parts.push({text:literal});
       } else if (match[4]) {
         const source = !inSources && numbered.get(match[4]);
         if (source) {
@@ -100698,7 +101507,17 @@ function renderChatResponse(turn, text) {
       const body = [];
       while (++index < lines.length && !close.test(lines[index])) body.push(lines[index]);
       const pre = el("pre");
-      pre.append(el("code", body.join("\n")));
+      const code = el("code"), raw = body.join("\n");
+      pre.append(code);
+      const languageId = line.slice(marker[0].length).trim().toLowerCase();
+      if (/^(js|javascript|ts|typescript|json|python|py|swift|java|go|rust|cs|sql)$/.test(languageId) && raw.length < 50000) {
+        let offset = 0;
+        for (const match of raw.matchAll(/"[^"\n]*"|'[^'\n]*'|\b(?:let|var|const|function|class|import|from|return|true|false|null|async|await|if|else|for|while|def|func|public|private|SELECT|WHERE|FROM)\b/g)) {
+          code.append(el("span", raw.slice(offset, match.index)), el("b", match[0]));
+          offset = match.index + match[0].length;
+        }
+        code.append(el("span", raw.slice(offset)));
+      } else code.textContent = raw;
       const copy = actionButton("copy", "Copy code block");
       copy.onclick = async () => {
         try { await navigator.clipboard.writeText(body.join("\n")); chatStatus("Code copied."); }
@@ -100712,13 +101531,13 @@ function renderChatResponse(turn, text) {
       view.type = "button";
       view.className = "chat-work";
       view.setAttribute("aria-haspopup", "dialog");
+      block.append(view, pre);
       view.onclick = () => {
         const content = el("div");
         content.className = "chat-response-body";
-        content.append(copy, pre);
+        content.append(copy, pre.cloneNode(true));
         openChatPreview(title, content);
       };
-      block.append(view);
       pushBlock(block);
       continue;
     }
@@ -100751,9 +101570,14 @@ function renderChatResponse(turn, text) {
         continue;
       }
     }
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      list = undefined;
+      pushBlock(el("hr"));
+      continue;
+    }
     const item = line.match(/^\s*(?:([-*+])|(\d+)[.)])\s+(.+)/);
     if (!item) list = undefined;
-    if (/^#{1,6}\s+Sources\s*:?\s*$/i.test(line)) {
+    if (!turn.document && /^#{1,6}\s+Sources\s*:?\s*$/i.test(line)) {
       sourceHeading = line;
       inSources = true;
       continue;
@@ -100762,6 +101586,20 @@ function renderChatResponse(turn, text) {
     if (!line.trim()) {
       // A blank line is a short gap, not a full empty line; next to a list, heading, table or code block the block's own margin is enough.
       if (!sourceHeading && !chatBlockNode(nodes.at(-1)) && !chatGapNode(nodes.at(-1))) nodes.push(chatGap());
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      const quote = el("blockquote");
+      quote.append(...inlineNodes(inlineParts(line.replace(/^>\s?/, ""))));
+      pushBlock(quote);
+      continue;
+    }
+    const footnote = line.match(/^\[\^([\w-]{1,40})\]:\s+(.+)/);
+    if (footnote) {
+      const note = el("p");
+      note.className = "chat-footnote";
+      note.append(el("sup",footnote[1]),el("span"," "),...inlineNodes(inlineParts(footnote[2])));
+      pushBlock(note);
       continue;
     }
     const parts = inlineParts(line);
@@ -100783,6 +101621,7 @@ function renderChatResponse(turn, text) {
         if (firstReference >= 0) suffix = firstReference;
       }
     }
+    if (turn.document) suffix = parts.length;
     if (suffix === 0) {
       sourceHeading = undefined;
       continue;
@@ -100799,14 +101638,26 @@ function renderChatResponse(turn, text) {
       const prefix = line.length - content.length;
       const visible = parts.slice(0, suffix);
       if (visible[0]) visible[0] = { ...visible[0], text: visible[0].text.slice(prefix) };
+      if (item && /^\[[ xX]\] /.test(content) && visible[0]) {
+        const check = el("input");
+        check.type = "checkbox";
+        check.disabled = true;
+        check.checked = content[1] !== " ";
+        block.append(check);
+        visible[0].text = visible[0].text.slice(4);
+      }
       for (const child of inlineNodes(visible)) block.append(child);
       if (item) {
         const tag = item[1] ? "ul" : "ol";
-        if (list?.tag !== tag) {
-          list = { tag, node: el(tag) };
+        const indent = line.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+        while (list && list.indent > indent) list = list.parent;
+        if (list?.tag !== tag || list.indent !== indent) {
+          const parent = list && indent > list.indent ? list : list?.parent;
+          list = { tag, node: el(tag), parent, indent };
           if (item[2]) list.node.setAttribute("start", item[2]);
-          pushBlock(list.node);
+          if (parent) parent.last.append(list.node); else pushBlock(list.node);
         }
+        list.last = block;
         list.node.append(block);
       } else pushBlock(block);
       continue;
@@ -101075,7 +101926,7 @@ function appendChatTechnicalDetails(run, panel) {
   const usage = run.usage;
   const technical = [
     ["Reported input tokens", usage?.inputTokens], ["Output tokens", usage?.outputTokens],
-    ["Cache read tokens", usage?.cachedInputTokens], ["Cache write tokens", usage?.cacheWriteTokens],
+    ["Cache read tokens", usage?.cachedInputTokens], ["Cache write tokens", usage?.cacheWriteTokens], ["Reasoning tokens", usage?.reasoningTokens],
   ].filter(([, value]) => Number.isFinite(value)).map(([label, value]) => [label, chatMetricsNumber.format(value)]);
   if (run.confirmedEffort || run.requestedEffort)
     technical.push(["Reasoning effort", run.confirmedEffort || run.requestedEffort + " (requested)"]);
@@ -103401,7 +104252,7 @@ main[data-page=chat] #chat{width:100%;min-height:0;flex:1;padding-bottom:0}
 .chat-hero-mark{display:block;width:64px;margin:0 auto 22px;color:var(--muted)}
 .chat-hero-mark svg{display:block;width:100%;height:auto}
 .chat-hero h2{font-size:clamp(28px,4.8vw,54px);font-weight:600;line-height:1.08;letter-spacing:-.045em;margin:0}
-${chatCommandsCss}.chat-composer{border:1px solid var(--line);border-radius:17px;padding:14px;background:var(--surface)}
+${chatCommandsCss}.chat-composer{border:1px solid var(--line);border-radius:15px;padding:10px 12px;background:var(--surface)}
 .chat-composer:focus-within{border-color:var(--accent)}
 #chat .chat-composer textarea{display:block;box-shadow:none;border:0;outline:0;background:transparent;color:var(--ink);padding:4px;resize:none;min-height:36px;max-height:min(320px,40dvh);overflow-y:hidden;font:inherit}
 .chat-turn:not(:last-child) .chat-allow-access{display:none}
@@ -103465,6 +104316,10 @@ button.chat-file-open:focus-visible{outline:3px solid var(--accent);outline-offs
 #chat-file-preview .chat-file-strip-item:hover{opacity:1}
 #chat-file-preview .chat-file-strip-item[data-current="true"]{opacity:1;outline:2px solid var(--accent);outline-offset:1px}
 .chat-file-strip-thumb{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:#fff}
+#chat-file-preview .chat-file-strip-item:has(small){height:auto;min-height:40px;opacity:1}
+.chat-file-strip-thumb:has(small){display:grid;place-items:center;background:var(--surface-raised);color:var(--ink);padding:8px 4px;overflow-wrap:anywhere}
+#chat-file-preview .chat-file-strip-item[data-current=true] small{font-weight:600;color:var(--ink)}
+#chat-file-preview .chat-file-strip-item:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .chat-file-strip-thumb>iframe{position:absolute;top:0;left:0;width:1120px;height:750px;border:0;transform:scale(.0857);transform-origin:0 0;pointer-events:none}
 .chat-file-strip-thumb>img{width:100%;height:100%;object-fit:cover;display:block}
 .chat-file-stage{position:relative;flex:1;min-width:0}
@@ -103472,7 +104327,14 @@ button.chat-file-open:focus-visible{outline:3px solid var(--accent);outline-offs
 .chat-file-preview-body img{max-width:100%;max-height:min(640px,calc(88vh - 210px));object-fit:contain}
 #chat-file-preview .chat-file-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:0 2px 8px #0002;opacity:.92}
 #chat-file-preview .chat-file-arrow:hover{opacity:1;background:var(--surface)}
-#chat-file-preview .chat-file-arrow[hidden]{display:none}
+#chat-file-preview .chat-file-arrow[hidden],
+#chat-file-preview .chat-file-preview-body:is([data-kind=text],[data-kind=markdown],[data-kind=pdf])~.chat-file-arrow{display:none}
+@media(max-width:640px){
+  #chat-file-preview .chat-file-gallery{flex-direction:column}
+  #chat-file-preview .chat-file-strip{flex-direction:row;width:100%;overflow-x:auto}
+  #chat-file-preview .chat-file-strip[hidden]{display:none}
+  #chat-file-preview .chat-file-preview-body:is([data-kind=text],[data-kind=markdown]){height:52dvh}
+}
 #chat-file-preview .chat-file-arrow svg{width:20px;height:20px}
 #chat-file-preview .chat-file-arrow[data-side="previous"]{left:12px}
 #chat-file-preview .chat-file-arrow[data-side="next"]{right:12px}
@@ -103651,9 +104513,9 @@ body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:
 #chat-history{min-width:0}
 #chat-history-list{margin-top:8px}
 #chat-history-status{margin:5px 12px;color:var(--muted);font-size:12px}
-#chat-history-list{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-height:0;align-content:start;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-right:0}
+#chat-history-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-height:0;align-content:start;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-right:0}
 .chat-history-project-row{display:flex;align-items:center;gap:2px;padding-left:6px;min-width:0}
-.chat-history-project-row h3{display:flex;flex:1;min-width:0;margin:0;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.02em}
+.chat-history-project-row h3{display:flex;flex:1;min-width:0;margin:0;color:var(--muted);font-size:13px;font-weight:500;letter-spacing:0}
 #chat-history-list .chat-history-project-toggle{display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;max-width:100%;min-height:30px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
 #chat-history-list .chat-history-project-toggle[aria-expanded=false] .chat-history-project-chevron{transform:rotate(-90deg)}
 .chat-history-project-label,.chat-history-project-name,.chat-history-project-path{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -103738,13 +104600,13 @@ body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:
 .chat-history-threads{margin-left:13px;padding-left:0;border-left:1px solid var(--line)}
 #chat-prompt::placeholder{color:var(--muted);opacity:1}
 .chat-history-empty{margin:0;padding:4px 10px 4px 18px;color:var(--muted);font-size:12px}
-:is(aside,#chat-history-dialog) #chat-history-list .chat-history-thread{display:flex;align-items:center;gap:8px;width:100%;min-width:0;overflow:hidden;white-space:nowrap;min-height:30px;padding:5px 10px;border-radius:0;color:var(--ink);font-size:13.5px;font-weight:400;letter-spacing:-.01em}
+:is(aside,#chat-history-dialog) #chat-history-list .chat-history-thread{display:flex;align-items:center;gap:8px;width:100%;min-width:0;overflow:hidden;white-space:nowrap;min-height:30px;padding:5px 10px;border-radius:0;color:var(--ink);font-size:14px;font-weight:400;letter-spacing:-.01em}
 .chat-history-thread-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chat-history-live{flex:none;width:7px;height:7px;margin-right:-1px;border-radius:50%;background:var(--accent);animation:chat-history-live 1.6s ease-in-out infinite}
 .chat-history-live[hidden]{display:none}
 @keyframes chat-history-live{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.chat-history-live{animation:none}}
-.chat-history-time{flex:none;color:var(--muted);font-size:11.5px;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:0}
+.chat-history-time{flex:none;color:var(--muted);font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:0}
 #chat-history-list .chat-thread-actions:is(:hover,:focus-within) .chat-history-thread:where(:not([aria-current=true])){background:color-mix(in srgb,var(--line) 50%,transparent)}
 /* The open chat is marked on the guide line itself (a 2px accent segment over the 1px line), with only a faint tint; no rounded pill. */
 :is(aside,#chat-history-dialog) #chat-history-list .chat-history-thread[aria-current=true]{background:color-mix(in srgb,var(--accent-soft) 45%,transparent);color:var(--ink);font-weight:500;box-shadow:-1px 0 var(--accent),inset 1px 0 var(--accent)}
@@ -103760,7 +104622,7 @@ body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:
 #chat-history-dialog .chat-history-dialog-head .dialog-dismiss svg{width:16px;height:16px}
 #chat-history-dialog .chat-history-search{flex:none;margin:2px 12px 8px;height:34px;min-width:0;border-radius:8px}
 #chat-history-dialog>#chat-history{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 8px 10px 4px;border-top:1px solid var(--line)}
-#chat-history-dialog #chat-history-list{flex:1;margin-top:10px;max-height:none;gap:14px}
+#chat-history-dialog #chat-history-list{flex:1;margin-top:10px;max-height:none;gap:6px}
 #chat-history-dialog #chat-history-status:empty{display:none}
 #chat-history-no-match{margin:0 0 14px;padding:10px 16px 0}
 /* Inside the dialog the rows lose the sidebar's button reset, so give it back: no box, text at the left. */
@@ -103789,10 +104651,10 @@ aside #chat-new{color:var(--ink)}
 .chat-user-message,.chat-answer{padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-user-message{align-self:flex-end;max-width:90%;background:var(--accent-soft)}
 .chat-answer{min-width:0;align-self:flex-start;max-width:96%;padding:0 2px;border:0;border-radius:0;background:transparent;white-space:normal}
-.chat-answer>:first-child{margin-top:0}.chat-answer>:last-child{margin-bottom:0}.chat-answer :is(p,ul,ol,pre,blockquote,table,h1,h2,h3,h4){margin:0 0 .55em}.chat-answer :is(ul,ol){padding-left:1.4em}.chat-answer li+li{margin-top:.15em}.chat-answer :is(h1,h2,h3,h4){margin-top:.9em}
+.chat-answer>:first-child{margin-top:0}.chat-answer>:last-child{margin-bottom:0}.chat-answer :is(p,ul,ol,pre,blockquote,table,h1,h2,h3,h4){margin:0 0 .55em}.chat-answer :is(ul,ol){padding-left:1.4em}.chat-answer li+li{margin-top:0}.chat-answer :is(h1,h2,h3,h4){margin-top:.9em}
 .chat-response-body{white-space:pre-wrap;min-width:0}
-.chat-response-body :is(h3,h4,h5,h6,ul,ol,pre){margin:.6em 0}.chat-response-body .chat-gap{display:block;height:9px;font-size:0;line-height:0;overflow:hidden}
-.chat-response-body :is(ul,ol){padding-inline-start:1.6em}
+.chat-response-body :is(h3,h4,h5,h6,ul,ol,pre){margin:.6em 0}.chat-response-body .chat-gap{display:block;height:10px;font-size:0;line-height:0;overflow:hidden}
+.chat-response-body :is(ul,ol){padding-inline-start:1.6em;margin-block:.3em}
 .chat-run-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin:4px 0 0}
 .chat-run-facts dd{color:var(--ink);margin:0}
 #chat-account-status[data-broken="true"] .chat-account-icon{box-shadow:0 0 0 2px var(--surface),0 0 0 4px light-dark(#c2413b,#f0767d)}
@@ -103848,6 +104710,44 @@ aside #chat-new{color:var(--ink)}
 #chat [hidden]{display:none!important}
 
 ${chatInspectorCss}
+#chat #chat-composer{padding:10px 12px;border-radius:15px}
+#chat #chat-prompt{margin:0;line-height:1.5;font-size:15px}
+#chat .chat-message-tools{margin:0}
+#chat .chat-turn{width:100%;max-width:780px;align-self:center;margin-inline:auto;box-sizing:border-box}
+/* Keep native regular type. Lighten WebKit rasterization only on reading surfaces. */
+.chat-answer,.chat-response-body,.chat-user-message{font-size:14px;font-weight:400;line-height:1.55;letter-spacing:normal;-webkit-font-smoothing:antialiased}
+@media(min-width:861px){body:not(.chat-panel-open) main[data-page=chat]{padding-inline:32px}}
+.chat-response-body :is(strong,b),.chat-answer strong{font-weight:550}
+.chat-response-body :is(h3,h4,h5,h6){line-height:1.3;margin:.85em 0 .35em;font-weight:550}
+.chat-response-body h3{font-size:24px}.chat-response-body h4{font-size:19px}
+.chat-response-body :is(h5,h6){font-size:16px;font-weight:550}
+.chat-response-body :first-child:is(h3,h4,h5,h6){margin-top:0}
+.chat-response-body code b{color:var(--accent);font-weight:500}
+.chat-response-body blockquote{color:var(--muted);margin:.5em 1em;padding-inline-start:14px;border-inline-start:1px solid var(--line)}
+.chat-response-body hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.chat-response-body li>input[type=checkbox]{display:inline-block;width:14px;height:14px;min-height:0;vertical-align:middle;padding:0;margin:0 7px 2px 0;accent-color:var(--accent)}
+#chat-accounts:has(>#chat-account-status:not(:disabled,[hidden])) #chat-choose-account{display:none}
+#chat-history-list .chat-history-empty{display:none}
+@media(max-width:1099px){
+  #chat-file-preview.chat-side-panel[open]{--chat-panel:100vw}
+  body.chat-panel-open main[data-page=chat]{padding-right:24px}
+  #chat-reader-width{display:none}
+}
+.chat-response-body li:has(>input[type=checkbox]){list-style:none}
+.chat-response-body li> :is(ul,ol){margin:.2em 0}
+.chat-response-body pre{white-space:pre;overflow:auto;font-size:13px}
+.chat-document{display:flex;align-items:center;width:380px}
+.chat-document .chat-file-open{min-width:0;flex:1;background:transparent;border:0;cursor:pointer}
+.chat-document .chat-file-thumb{height:46px;display:flex;gap:10px;padding-inline:12px;font-size:14px;color:var(--ink)}
+.chat-document .chat-file-thumb strong{font-size:11px;color:var(--accent)}
+.chat-document .chat-file-thumb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-file-preview-body:is([data-kind=text],[data-kind=markdown]){overflow:auto;height:65vh;overscroll-behavior:contain}
+.chat-side-panel .chat-file-preview-body:is([data-kind=text],[data-kind=markdown]){height:calc(100dvh - 150px)}
+.chat-footnote{font-size:13px;color:var(--muted)}
+.chat-data-preview{overflow:auto;max-width:100%}.chat-data-preview table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.chat-data-preview :is(th,td){border-bottom:1px solid var(--line);text-align:left;padding:7px 10px;white-space:pre}
+.chat-document-page{max-width:780px;margin:auto;padding:8px 18px 48px;overflow-wrap:anywhere}
+#chat-reader-width{width:min(160px,30vw);accent-color:var(--accent)}
+
 `;
 
 // packages/dashboard/chat-run-script.ts
@@ -103894,7 +104794,11 @@ function chatFileCard(run, file, index, gallery = []) {
   const load = nativePDF => api("chat/file", { runId: run.id, index, nativePDF }, run.projectId);
   // A file over the saving limits is listed in a reopened chat but has no contents (Xavier, Dec 16 2026).
   const missing = file.kept === false;
-  const kind = missing ? "other" : file.mediaType === "text/html" ? "html" : file.mediaType?.startsWith("image/") ? "image" : "other";
+  const kind = missing ? "other" : file.mediaType === "text/html" ? "html" : file.mediaType?.startsWith("image/") ? "image" :
+    file.mediaType === "application/pdf" ? "pdf" :
+    /\.(md|markdown|mdown)$/i.test(file.name) || file.mediaType === "text/markdown" ? "markdown" :
+    file.mediaType?.startsWith("text/") || /\.(json|jsonl|csv|tsv|txt|xml|ya?ml|toml|js|jsx|ts|tsx|py|swift|cs|go|rs|sql|css|sh|java|cpp|c|log)$/i.test(file.name) ? "text" : "other";
+  const documentFile = kind === "pdf" || kind === "markdown" || kind === "text";
   const card = el("div"), open = el("button"), thumb = el("div"), foot = el("div"), name = el("span", file.name);
   card.className = "chat-file-card";
   open.type = "button";
@@ -103920,9 +104824,20 @@ function chatFileCard(run, file, index, gallery = []) {
       made = Date.now();
     }
     else if (kind === "image") { const data = await load(false); source = "data:" + data.mediaType + ";base64," + data.data; }
+    else if (documentFile) {
+      const data = await load(false);
+      const bytes = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
+      if (kind === "pdf") {
+        if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") throw Error("Invalid PDF");
+        source = new Blob([bytes], { type: "application/pdf" });
+      } else source = { text: new TextDecoder().decode(bytes) };
+    }
     return source;
   };
-  if (kind === "other") {
+  if (documentFile) {
+    card.classList.add("chat-document");
+    thumb.append(el("strong", file.name.split(".").pop().slice(0, 8).toUpperCase()), name);
+  } else if (kind === "other") {
     thumb.append(el("strong", missing ? "Not kept" : (file.name.split(".").pop() || "file").toUpperCase()));
     if (missing) thumb.append(el("small", "Over the size limit for saved files"));
     open.disabled = true;
@@ -103940,10 +104855,16 @@ function chatFileCard(run, file, index, gallery = []) {
   if (kind !== "other") gallery.push(entry);
   open.onclick = async () => {
     const url = await preview().catch(() => undefined);
-    if (!url) return;
+    if (!url) { chatStatus("Preview unavailable. The file may have changed."); return; }
     // A lone image keeps the image viewer and its zoom.
     if (kind === "image" && gallery.length < 2) return openChatImages([{ name: file.name, alt: file.name, src: url }], 0);
-    openChatFileGallery(gallery, gallery.indexOf(entry));
+    const versions = documentFile ? chatCurrent.turns.flatMap(t => t.documentFiles || [])
+      .filter(item => item.name === entry.name && item.kind === entry.kind) : [];
+    if (versions.length > 1 && versions.includes(entry)) {
+      const items = gallery.length === 1 ? versions : [...gallery, ...versions.filter(item => !gallery.includes(item))];
+      openChatFileGallery(items.map(item => versions.includes(item)
+        ? { ...item, revision: versions.indexOf(item)+1, original:item } : item), items.indexOf(entry));
+    } else openChatFileGallery(gallery, gallery.indexOf(entry));
   };
   return card;
 }
@@ -103982,7 +104903,61 @@ function chatFigmaCard(design) {
   card.append(logo, text, open);
   return card;
 }
+function chatStructuredPreview(name, text) {
+  if (text.length > 200000) return;
+  if (/\.json$/i.test(name)) {
+    try { return el("pre", JSON.stringify(JSON.parse(text), null, 2)); } catch { return; }
+  }
+  if (!/\.[ct]sv$/i.test(name)) return;
+  const delimiter = /\.tsv$/i.test(name) ? "\t" : ",";
+  const rows = [], table = el("table");
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i <= text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (quoted && text[i+1] === '"') { field += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (c === delimiter || c === "\n" || c === undefined)) {
+      row.push(field.replace(/\r$/, ""));
+      field = "";
+      if (row.length > 50) return;
+      if (c !== delimiter) {
+        if (row.length > 1 || row[0]) rows.push(row);
+        if (rows.length > 500) return;
+        row = [];
+      }
+    } else field += c;
+  }
+  if (quoted || !rows.length || rows.some(r => r.length !== rows[0].length)) return;
+  for (const [i,values] of rows.entries()) {
+    const tr = el("tr");
+    for (const value of values) tr.append(el(i ? "td" : "th",value));
+    table.append(tr);
+  }
+  const box = el("div");
+  box.className = "chat-data-preview";
+  box.tabIndex = 0;
+  box.append(table);
+  return box;
+}
 function chatFileView(entry, url, thumb) {
+  if (entry.kind === "pdf") {
+    const frame = el("iframe");
+    frame.title = entry.name;
+    frame.src = URL.createObjectURL(url);
+    return frame;
+  }
+  if (entry.kind === "markdown" || entry.kind === "text") {
+    const article = el("article"), output = el("div");
+    article.className = "chat-document-page";
+    article.append(chatPreviewCopy(url.text), output);
+    output.className = "chat-response-body";
+    // Bound Markdown parsing on large files and pathological single-line input.
+    if (entry.kind === "markdown" && url.text.length <= 200000 && !url.text.split("\n").some(line => line.length > 8000))
+      renderChatResponse({ document: true, output, sources: el("span") }, url.text);
+    else output.append(chatStructuredPreview(entry.name,url.text) || el("pre", url.text));
+    return article;
+  }
   const view = el(entry.kind === "html" ? "iframe" : "img");
   if (entry.kind === "html") { view.setAttribute("sandbox", thumb ? "" : "allow-scripts"); view.title = entry.name; if (thumb) view.tabIndex = -1; }
   else view.alt = entry.name;
@@ -104000,26 +104975,39 @@ function openChatFileGallery(items, start) {
   const panelled = () => !!dialog.classList.contains("chat-side-panel");
   if (dialog.open && panelled() !== beside) dialog.close();
   dialog.classList.toggle("chat-side-panel", beside);
-  dialog.onclose = () => { dialog.classList.remove("chat-side-panel"); document.body.classList.remove("chat-panel-open"); };
+  const width = $("chat-reader-width");
+  width.hidden = !beside;
+  width.oninput = () => document.body.style.setProperty("--chat-panel", width.value + "vw");
+  const clearReader = () => {
+    const body = $("chat-file-preview-body");
+    if (body.dataset.kind === "pdf" && body.firstElementChild?.src) URL.revokeObjectURL(body.firstElementChild.src);
+    body.onscroll = null;
+    body.replaceChildren();
+  };
+  dialog.onclose = () => { if (dialog.open) return; width.oninput = null; clearReader(); strip.replaceChildren(); dialog.gallery = null; $("chat-file-preview-download").onclick = null; dialog.onkeydown = null; $("chat-file-preview-previous").onclick = $("chat-file-preview-next").onclick = null; dialog.classList.remove("chat-side-panel"); document.body.classList.remove("chat-panel-open"); };
   let index = Math.max(0, start);
   strip.hidden = $("chat-file-preview-previous").hidden = $("chat-file-preview-next").hidden = $("chat-file-preview-count").hidden = !several;
   const thumbs = items.map((entry, at) => {
     const button = el("button"), frame = el("span");
     button.type = "button";
     button.className = "chat-file-strip-item";
-    button.title = entry.name;
-    button.setAttribute("aria-label", "Show " + entry.name);
+    const title = entry.name + (entry.revision ? " · Version " + entry.revision : "");
+    button.title = title;
+    button.setAttribute("aria-label", "Show " + title);
     frame.className = "chat-file-strip-thumb";
     frame.dataset.kind = entry.kind;
     button.append(frame);
-    void entry.preview().then(url => frame.append(chatFileView(entry, url, true)), () => {});
+    if (["pdf", "markdown", "text"].includes(entry.kind)) frame.append(el("small", entry.revision ? "Version " + entry.revision : entry.name));
+    else void entry.preview().then(url => frame.append(chatFileView(entry, url, true)), () => {});
     button.onclick = () => { index = at; show(); };
     return button;
   });
   strip.replaceChildren(...(several ? thumbs : []));
+  const generation = Symbol();
+  dialog.gallery = generation;
   const show = async () => {
     const entry = items[index];
-    $("chat-file-preview-title").textContent = entry.name;
+    $("chat-file-preview-title").textContent = entry.name + (entry.revision ? " · Version " + entry.revision : "");
     $("chat-file-preview-count").textContent = (index + 1) + " of " + items.length;
     $("chat-file-preview-download").onclick = () => entry.download.click();
     thumbs.forEach((thumb, at) => {
@@ -104029,10 +105017,13 @@ function openChatFileGallery(items, start) {
     thumbs[index]?.scrollIntoView?.({ block: "nearest" });
     const shown = index;
     const url = await entry.preview().catch(() => undefined);
-    if (shown !== index) return;
+    if (shown !== index || dialog.gallery !== generation || !dialog.open) return;
     const body = $("chat-file-preview-body");
+    clearReader();
     body.dataset.kind = entry.kind;
     body.replaceChildren(url ? chatFileView(entry, url, false) : el("p", "Preview unavailable"));
+    body.scrollTop = (entry.original || entry).scroll || 0;
+    body.onscroll = () => { (entry.original || entry).scroll = body.scrollTop; };
   };
   const step = delta => { index = (index + delta + items.length) % items.length; void show(); };
   $("chat-file-preview-previous").onclick = () => step(-1);
@@ -104040,7 +105031,7 @@ function openChatFileGallery(items, start) {
   dialog.onkeydown = event => {
     // A panel isn't modal, so Escape doesn't close it on its own.
     if (event.key === "Escape" && panelled()) { event.preventDefault(); dialog.close(); return; }
-    if (!several || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target === width || !several || event.metaKey || event.ctrlKey || event.altKey) return;
     const delta = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
     if (!delta) return;
     event.preventDefault();
@@ -104139,7 +105130,7 @@ function renderChatAnswer(turn, run) {
   const text = run.output || (active ? "" :
     run.status === "failed" ? "The agent stopped before completing the response." :
     run.status === "cancelled" ? "Run stopped." : "Run complete.");
-  if (active && !/^ {0,3}(?:\x60{3,}|~{3,})/m.test(text)) turn.output.textContent = text;
+  if (active && text.length > 100000) { turn.output.textContent = text; turn.renderedResponse = undefined; }
   else if (turn.renderedResponse !== text) {
     renderChatResponse(turn, text);
     turn.renderedResponse = text;
@@ -104175,7 +105166,11 @@ function renderChatAnswer(turn, run) {
     turn.fileCards.className = "chat-file-actions";
     const gallery = [];
     run.files.forEach((file, index) => turn.fileCards.append(chatFileCard(run, file, index, gallery)));
+    turn.documentFiles = gallery.filter(item => ["markdown","text","pdf"].includes(item.kind));
     turn.answer.append(turn.fileCards);
+    if (previousStatus === "running" && run.status === "completed" && chatCurrent.turns.includes(turn) &&
+        chatPreviewBeside() && !$("chat-file-preview").open && turn.documentFiles.length === 1 &&
+        turn.documentFiles[0].kind === "markdown") openChatFileGallery(gallery, gallery.indexOf(turn.documentFiles[0]));
   }
   // A Figma file the agent made or changed shows as a card under the finished reply (Xavier, Dec 17 2026).
   if (!active && !turn.figmaCards) {
@@ -104219,6 +105214,7 @@ function renderChatAnswer(turn, run) {
     turn.stepTimer = setInterval(tick, 1000);
   }
   turn.run = run.id ? run : undefined;
+  if (turn.reader) turn.reader.hidden = active || !run.output || text.length < 800;
   turn.copy.hidden = active || !turn.run?.output;
   turn.rate.hidden = active || !turn.run?.output || run.status !== "completed";
   turn.retry.hidden = !turn.run || !chatRunNeedsAccess(run);
@@ -104594,6 +105590,17 @@ async function watchChat(run) {
 var chatComposerScript = String.raw`const chatCompactionPrompt = ${JSON.stringify(compactionPrompt)};
 let previewKey, previewTimer, chatRoutePreview;
 const chatOfferedModels = new Map();
+const chatModelObservations = new Map();
+// Compare only empty new chats pinned to the same account in the same project.
+// A change in the picker is evidence of availability here, not a release date.
+function observeChatModels(scope, models) {
+  if (!models.length) return;
+  const previous = chatModelObservations.get(scope);
+  const observed = new Map();
+  for (const model of models) observed.set(model, !previous ? null :
+    previous.has(model) ? previous.get(model) : new Date().toLocaleTimeString());
+  chatModelObservations.set(scope, observed);
+}
 function chatModelName(model) {
   if (!model) return undefined;
   if (model === "agent-default") return "Agent default";
@@ -104626,6 +105633,9 @@ function updateRoutePreview(project, locked) {
     file.type?.startsWith("audio/") ? "audio" : /\.pdf$/i.test(file.name) ? "pdf" : "text");
   // With nothing typed yet, a neutral request still lists the models, so the picker under Approvals is always there.
   const body = { prompt: prompt || "Continue.", sessionId: thread.id, path: project?.path, accountId: thread.account?.id, requestedModel: thread.requestedModel, attachments };
+  const scope = JSON.stringify([project?.id, body.accountId]);
+  const choicesKey = JSON.stringify([scope, thread.id, attachments]);
+  const neutral = body.accountId && !prompt && !attachments.length && !thread.turns?.length && !body.requestedModel;
   const key = project && !state?.paused && !locked && page === "chat" ? JSON.stringify([project.id, body]) : "";
   if (key === previewKey) return;
   previewKey = key;
@@ -104642,7 +105652,9 @@ function updateRoutePreview(project, locked) {
       const result = await api("chat/route-preview", body, project.id);
       if (previewKey !== key || chatCurrent !== thread || page !== "chat") return;
       chatRoutePreview = prompt ? result : undefined;
-      chatOfferedModels.set(thread.account?.id || "", result.availableModels || []);
+      if (neutral) observeChatModels(scope, result.availableModels || []);
+      chatOfferedModels.set(choicesKey, result.availableModels || []);
+      if (chatOfferedModels.size > 64) chatOfferedModels.delete(chatOfferedModels.keys().next().value);
       renderChatModelOverride(thread, result.availableModels || [], result.newModels || []);
       host.replaceChildren(el("strong", "Next message"));
       host.hidden = !prompt;
@@ -104687,7 +105699,7 @@ function updateRoutePreview(project, locked) {
       if (previewKey !== key) return;
       // Try again on the next render instead of keeping a failed preview, and keep the last model list.
       previewKey = undefined;
-      renderChatModelOverride(thread, chatOfferedModels.get(thread.account?.id || "") || [], []);
+      renderChatModelOverride(thread, chatOfferedModels.get(choicesKey) || [], []);
       chatRoutePreview = undefined;
       host.replaceChildren(el("strong", "Next message"), el("p", "Model preview unavailable."));
       host.hidden = !prompt;
@@ -104700,12 +105712,13 @@ function renderChatModelOverride(thread, models, fresh) {
   const host = $("chat-run-override"), select = $("chat-model-override");
   const ids = [...new Set([...models, ...(thread.requestedModel ? [thread.requestedModel] : [])])];
   host.hidden = !ids.length;
-  const signature = JSON.stringify([ids, fresh]);
+  const observed = chatModelObservations.get(JSON.stringify([thread.project?.id, thread.account?.id]));
+  const signature = JSON.stringify([ids, fresh, ids.map(id => observed?.get(id))]);
   if (select.dataset.signature !== signature) {
     select.dataset.signature = signature;
     select.replaceChildren(...["", ...ids].map(id => {
       // New: the installed tool offers it but YottaMod's built-in list doesn't know it yet.
-      const option = el("option", id ? chatModelName(id) + (fresh.includes(id) ? " · New" : "") : "Auto (Chat picks)");
+      const option = el("option", id ? chatModelName(id) + (observed?.get(id) && models.includes(id) ? " · Added to picker " + observed.get(id) : "") + (fresh.includes(id) ? " · Uncatalogued" : "") : "Auto (Chat picks)");
       option.value = id;
       return option;
     }));
@@ -104944,6 +105957,7 @@ async function refreshChatContextMarker(thread) {
     if (summary.messages !== thread.turns.length) { thread.contextKey = undefined; return; }
     thread.context = { turns: summary.messages, fullFrom: summary.fullFrom, condensed: summary.condensed, compactedAt: summary.compactedAt };
     thread.spendUsd = summary.spendUsd ?? null;
+    thread.spendParts = summary.spendParts;
     if (thread === chatCurrent) renderChatCost(thread);
     if (thread === chatCurrent && thread.turns.length === summary.messages) {
       const host = $("chat-conversation");
@@ -104961,6 +105975,10 @@ function chatCostText(usd) {
   if (usd > 0 && usd < 0.01) return "<$0.01";
   return "$" + (usd >= 100 ? Math.round(usd).toLocaleString("en-US") : usd.toFixed(2));
 }
+function chatSpendLabel(usd, parts) {
+  const estimate = parts?.agent != null || parts?.list != null;
+  return (estimate ? "≈" : "") + chatCostText(usd) + (parts?.priced < parts?.reports ? " (partial)" : "");
+}
 function renderChatCost(thread) {
   const node = $("chat-cost");
   if (!node) return;
@@ -104968,8 +105986,14 @@ function renderChatCost(thread) {
   const prefs = (typeof pulseCache !== "undefined" && pulseCache?.preferences) || (typeof state !== "undefined" && state?.spendPulse);
   const usd = thread?.turns?.length && prefs?.menuBar !== "off" ? thread.spendUsd : null;
   node.hidden = usd == null;
-  node.textContent = usd == null ? "" : "This chat: " + chatCostText(usd);
-  node.title = usd == null ? "" : "What this chat has cost so far: reported charges, else estimates at list prices.";
+  node.textContent = usd == null ? "" : "This chat: " + chatSpendLabel(usd, thread.spendParts);
+  const p = thread?.spendParts;
+  node.title = usd == null || !p ? "" : [
+    p.reported != null && "Reported charges " + chatCostText(p.reported),
+    p.agent != null && "Agent estimate " + chatCostText(p.agent),
+    p.list != null && "List-price estimate " + chatCostText(p.list),
+    p.priced + " of " + p.reports + " reports priced"
+  ].filter(Boolean).join(" · ");
 }
 /** The copy icon beside a preview's X. The check and "Copied" show for two seconds, inside the dialog: the chat's own status is behind it. */
 function chatPreviewCopy(text) {
@@ -105261,7 +106285,19 @@ function makeChatTurn(prompt, id) {
     }
     return sendChat(project, { prompt: "Go ahead with the plan above.", files: [] });
   };
-  actions.append(sources, runDetails, runStatus, retry, runPlan, copy, turn.rate);
+  const reader = actionButton("file", "Open in panel");
+  reader.hidden = true;
+  turn.reader = reader;
+  reader.onclick = () => {
+    const text = turn.run.output;
+    const title = text.match(/^#{1,3}\s+(.+)/m)?.[1]?.slice(0, 90) || "Reply";
+    const download = chatSaveButton("Reply.md", async () => ({
+      name: "Reply.md", data: btoa(Array.from(new TextEncoder().encode(text), byte => String.fromCharCode(byte)).join(""))
+    }));
+    turn.documentEntry ??= { name: title, kind: "markdown", preview: async () => ({ text }), download };
+    openChatFileGallery([turn.documentEntry], 0);
+  };
+  actions.append(sources, runDetails, runStatus, retry, runPlan, reader, copy, turn.rate);
   const activity = el("div");
   activity.className = "chat-activity";
   activity.setAttribute("role", "status");
@@ -106033,7 +107069,7 @@ function renderChatThreadSummary(summary, thread) {
       (reported < summary.messages ? " (" + reported + " of " + summary.messages + " replies reported)" : "")));
   } else lines.push(chatStat("Tokens: not reported by this agent", "chat-thread-stat-muted"));
   // What the chat has cost, priced like Overview (Dec 18 2026).
-  if (summary.spendUsd != null) lines.push(chatStat("Cost so far: " + chatCostText(summary.spendUsd)));
+  if (summary.spendUsd != null) lines.push(chatStat("Cost so far: " + chatSpendLabel(summary.spendUsd, summary.spendParts)));
   const percent = Math.round((summary.memory || 0) * 100);
   const long = percent >= 80 || (summary.compactedAt === undefined && summary.remembered < summary.messages);
   const memory = el("div");
@@ -106482,7 +107518,7 @@ var chatHtml = `<section id="chat">
   <div id="chat-queue" role="group" aria-label="Queued messages" hidden></div>
   <label class="sr-only" for="chat-prompt">Message</label>
   <div class="chat-message-tools">
-    <textarea id="chat-prompt" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="4000" rows="2" placeholder="Message your agents, or type / for plugins" aria-describedby="chat-project-path" aria-autocomplete="list" aria-controls="chat-commands"></textarea>
+    <textarea id="chat-prompt" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="4000" rows="1" placeholder="Message your agents, or type / for plugins" aria-describedby="chat-project-path" aria-autocomplete="list" aria-controls="chat-commands"></textarea>
   </div>
   <div id="chat-attachments" aria-label="Attached files" hidden></div>
   <div class="chat-toolbar">
@@ -106695,7 +107731,7 @@ ${chatPulseHtml}
       <button type="button" id="chat-file-preview-next" class="chat-file-arrow" data-side="next" aria-label="Next file" title="Next file (\u2192)" hidden>${actionIcon("next")}</button>
     </div>
   </div>
-  <div class="dialog-actions"><span id="chat-file-preview-count" class="dialog-actions-start chat-file-count" hidden></span><button id="chat-file-preview-download" class="primary icon-label" type="button">${actionIcon("download")}<span>Download</span></button></div>
+  <div class="dialog-actions"><span id="chat-file-preview-count" class="dialog-actions-start chat-file-count" hidden></span><input type="range" id="chat-reader-width" aria-label="Preview width" title="Preview width" min="35" max="100" value="46" hidden><button id="chat-file-preview-download" class="primary icon-label" type="button">${actionIcon("download")}<span>Download</span></button></div>
 </dialog>
 <dialog id="chat-delete-confirm" class="connect-dialog dialog-sm" aria-labelledby="chat-delete-title">
   ${dialogCorner()}
@@ -106899,6 +107935,7 @@ function rememberChat(thread) {
 }
 function openChatThread(thread) {
   if (chatCurrent !== thread) {
+    if ($("chat-file-preview").open) $("chat-file-preview").close();
     closeChatInspector();
     chatCurrent.draft = chatPrompt.value;
     rememberChat(chatCurrent);
@@ -109520,7 +110557,22 @@ function installChartTooltips() {
     active2 = target;
     label4.textContent = target.getAttribute("data-chart-label") ?? "";
     value.textContent = target.getAttribute("data-chart-value") ?? "";
+    const lines = target.getAttribute("data-chart-lines");
     note.textContent = target.getAttribute("data-chart-note") ?? "";
+    if (lines) {
+      note.textContent = "";
+      for (const line of lines.split("\n")) {
+        const pair = /^(Input|Output) (.+)$/.exec(line);
+        const row = document.createElement(pair ? "div" : "small");
+        if (pair) {
+          row.textContent = pair[1];
+          const count2 = document.createElement("strong");
+          count2.textContent = pair[2];
+          row.append(count2);
+        } else row.textContent = line;
+        note.append(row);
+      }
+    }
     note.hidden = !note.textContent;
     const ids = new Set(
       (target.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean)
@@ -109587,7 +110639,7 @@ function installChartTooltips() {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["data-chart-label", "data-chart-value", "data-chart-note"]
+    attributeFilter: ["data-chart-label", "data-chart-value", "data-chart-note", "data-chart-lines"]
   });
 }
 var chartTooltipScript = "(" + installChartTooltips.toString() + ")();";
@@ -110221,7 +111273,7 @@ function renderSettings() {
         ? 'YottaMod only tracks activity in this project.'
         : 'YottaMod only tracks activity in these ' + state.scope.length + ' projects.';
     const projectName = state.project.name;
-    $('privacy-collection').textContent = (state.paused ? 'Paused.' : 'On for your tracked projects.') + ' Your activity stays on this Mac.';
+    $('privacy-collection').textContent = (state.paused ? 'Paused.' : 'On for your tracked projects.');
     $('ai-browser').checked = state.aiBrowser !== false;
     $('use-chrome').checked = state.useChrome === 'on';
     $('update-check').checked = state.updateCheck !== false;
@@ -111771,7 +112823,7 @@ ${seasonFlamesHtml}
 <a role="menuitem" href="https://yottamod.com/support/" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg><span>Help and support</span><small aria-hidden="true">\u2197</small></a>
 <a role="menuitem" href="https://yottamod.com/feedback/?version=${appVersion}" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Send feedback</span><small aria-hidden="true">\u2197</small></a>
 <hr>
-<div class="account-menu-privacy">${icon("shield")}<div><strong>Stored on this Mac</strong><span>Your data stays in a local database on this Mac. Chat sends your messages to the AI service you pick.</span><span class="account-menu-version">YottaMod ${appVersion}</span></div></div>
+<div class="account-menu-version">YottaMod ${appVersion}</div>
 <span id="scope" class="sr-only">Tracked projects only</span>
 </div>
 </footer>
@@ -111840,6 +112892,7 @@ ${dailyTabsHtml}
 ${spendHeroHtml}${monthRecapHtml}<div id="overview-metrics" class="metrics">
 <div class="metric metric-skeleton"></div><div class="metric metric-skeleton"></div><div class="metric metric-skeleton"></div><div class="metric metric-skeleton"></div>
 </div>
+<article id="overview-suggestions" hidden><h2>Recommendations</h2><div id="overview-suggestion-list"></div></article>
 ${efficiencyHtml}${authorshipHtml}<article id="overview-activity-card">
 <div class="section-head">
 <h2>Usage trends</h2>
@@ -111920,7 +112973,7 @@ ${themeColorsHtml}
 ${pulseSettingsHtml}
 ${remoteHtml}
 <section class="settings-group" data-settings-panel="privacy"><h2>Privacy & data</h2>
-<div class="setting-action"><div><h3>Collection</h3><p id="privacy-collection"></p></div><a id="manage-collection" href="#collection-settings">Manage collection</a></div>
+<div class="setting-action"><div><h3>Collection</h3><p id="privacy-collection"></p><p>YottaMod stores your activity in a local database on this Mac. Chat sends your messages to the AI service you choose.</p></div><a id="manage-collection" href="#collection-settings">Manage collection</a></div>
 <label class="setting-toggle"><span>AI browsing</span><input id="ai-browser" class="preference-switch" type="checkbox" role="switch"><small>Lets ${webProducts()} chats open public web pages in the Mac app\u2019s browser panel and click and type without asking, in read-only chats too. A hostile page could try to get the AI to send out project files. Applies to every project.</small></label>
 <p id="ai-browser-status" class="muted" role="status" hidden></p>
 <label class="setting-toggle"><span>Use my Chrome</span><input id="use-chrome" class="preference-switch" type="checkbox" role="switch"><small>Lets Claude chats drive your own Chrome, where you\u2019re signed in, through the Claude in Chrome extension, in read-only chats too. Off, they use the browser panel. Chat asks the first time a message asks for your browser.</small></label>
@@ -112039,11 +113092,7 @@ body[data-sidebar=compact] #sidebar-account{margin-inline:-8px;padding-inline:4p
 #sidebar-account .account-menu [role=menuitem]>span{display:block;margin:0;flex:1;font-size:13px;color:var(--ink)}
 #sidebar-account .account-menu [role=menuitem]>small{display:block;margin:0;font-size:12px;color:var(--muted)}
 #sidebar-account .account-menu .account-menu-signin{align-items:flex-start;margin:2px 0 4px;padding:9px 10px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}html[data-input=pointer] #sidebar-account .account-menu .account-menu-signin:hover,html:not([data-input=pointer]) #sidebar-account .account-menu .account-menu-signin:focus{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}#sidebar-account .account-menu .account-menu-signin[hidden]{display:none}#sidebar-account .account-menu .account-menu-signin svg{color:var(--accent);margin-top:1px}#sidebar-account .account-menu-signin b{display:block;font-weight:600;color:var(--accent)}#sidebar-account .account-menu-signin em{display:block;margin-top:2px;font-style:normal;font-size:11.5px;line-height:1.4;color:var(--muted)}
-.account-menu-privacy{display:flex;gap:10px;padding:6px 10px 8px}
-.account-menu-privacy>svg{width:18px;height:18px;flex:none;color:#3fae95;margin-top:1px}
-#sidebar-account .account-menu-privacy strong{display:block;font-weight:500;color:var(--ink)}
-#sidebar-account .account-menu-privacy span{display:block;margin:2px 0 0;font-size:11px;line-height:1.45;color:var(--muted)}
-#sidebar-account .account-menu-privacy .account-menu-version{margin-top:6px}
+#sidebar-account .account-menu-version{padding:6px 10px 8px;font-size:11px;color:var(--muted)}
 main{min-width:0;padding:24px 28px;max-width:none;width:100%}
 header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:14px}
 h1{font-size:31px;line-height:1.15;margin:0 0 7px;letter-spacing:-.8px}
@@ -112683,6 +113732,15 @@ function metrics(id, rows) {
             strong.setAttribute('aria-label', label + ': ' + full);
         }
         n.append(el('p', label), strong, ...(Array.isArray(note) ? note : [note]).map(line => el('small', line)));
+        if (id === 'overview-metrics') {
+            const control = actionButton('file','Review evidence for ' + label);
+            control.setAttribute('aria-haspopup','dialog');
+            control.onclick = () => openUsageEvidence(label === 'Closest to its limit' ? 'Reported account limits'
+                : label === 'Charges per completed task' ? 'Recorded task outcomes'
+                : label === 'Tokens used' ? 'Token coverage' : undefined);
+            const line = n.firstElementChild;
+            line.append(control);
+        }
         target.append(n);
     }
 }
@@ -113882,8 +114940,8 @@ async function calendars(source2) {
     defaultReminders: item2.defaultReminders
   }));
 }
-async function googleCalendarList(sources) {
-  return Promise.all((await sources()).map(async (source2) => {
+async function googleCalendarList(sources2) {
+  return Promise.all((await sources2()).map(async (source2) => {
     const account = accountName2(await source2.label().catch(() => void 0));
     try {
       return { key: source2.key, account, calendars: (await calendars(source2)).map(({ id: id2, title, color: color4 }) => ({ id: id2, title, kind: "event", account: "Google \xB7 " + account, ...color4 && { color: color4 } })) };
@@ -113892,14 +114950,14 @@ async function googleCalendarList(sources) {
     }
   }));
 }
-async function googleDisconnect(sources, key6) {
-  const source2 = await sourceFor(sources, key6);
+async function googleDisconnect(sources2, key6) {
+  const source2 = await sourceFor(sources2, key6);
   if (!source2.disconnect) throw Error("That Google account can\u2019t be disconnected here.");
   await source2.disconnect();
 }
-async function googleEvents(sources, start, end, hidden) {
+async function googleEvents(sources2, start, end, hidden) {
   const events = [], accounts = [];
-  await Promise.all((await sources()).map(async (source2) => {
+  await Promise.all((await sources2()).map(async (source2) => {
     const account = accountName2(await source2.label().catch(() => void 0));
     try {
       const shown2 = (await calendars(source2)).filter((calendar) => !hidden.includes(calendar.id));
@@ -113941,15 +114999,15 @@ function parts3(id2) {
   if (!key6 || !calendar || !event || !/^[a-z0-9_]+$/i.test(event)) throw Error("That event couldn\u2019t be found. Refresh and try again.");
   return { key: key6, calendar, event };
 }
-async function sourceFor(sources, key6) {
-  const source2 = (await sources()).find((item2) => item2.key === key6);
+async function sourceFor(sources2, key6) {
+  const source2 = (await sources2()).find((item2) => item2.key === key6);
   if (!source2) throw Error("That Google account isn\u2019t connected any more.");
   return source2;
 }
 var eventUrl = (calendar, event) => new URL(api2 + "calendars/" + encodeURIComponent(calendar) + "/events/" + encodeURIComponent(event));
-async function googleUpdateEvent(sources, input3) {
+async function googleUpdateEvent(sources2, input3) {
   const { key: key6, calendar, event } = parts3(input3.id);
-  const source2 = await sourceFor(sources, key6);
+  const source2 = await sourceFor(sources2, key6);
   const times = input3.allDay ? { start: { date: day5(input3.start) }, end: { date: day5(input3.end) } } : { start: { dateTime: new Date(input3.start).toISOString() }, end: { dateTime: new Date(input3.end).toISOString() } };
   await json4(await source2.request(eventUrl(calendar, event), {
     method: "PATCH",
@@ -113962,9 +115020,9 @@ async function googleUpdateEvent(sources, input3) {
     })
   }), "save the event");
 }
-async function googleDeleteEvent(sources, id2) {
+async function googleDeleteEvent(sources2, id2) {
   const { key: key6, calendar, event } = parts3(id2);
-  await json4(await (await sourceFor(sources, key6)).request(eventUrl(calendar, event), { method: "DELETE" }), "delete the event");
+  await json4(await (await sourceFor(sources2, key6)).request(eventUrl(calendar, event), { method: "DELETE" }), "delete the event");
 }
 
 // packages/dashboard/daily-calendar.ts
@@ -114503,12 +115561,13 @@ var RemoteAccess = class {
 // packages/dashboard/account.ts
 init_zod();
 init_accounts();
+init_windows_store();
 import { execFile as execFile28 } from "node:child_process";
 import { createHash as createHash22, randomBytes as randomBytes6 } from "node:crypto";
 import { promisify as promisify25 } from "node:util";
-import { mkdirSync as mkdirSync8, readFileSync as readFileSync18, renameSync as renameSync5, rmSync as rmSync5, writeFileSync as writeFileSync7 } from "node:fs";
-import { homedir as homedir29 } from "node:os";
-import { join as join41 } from "node:path";
+import { mkdirSync as mkdirSync9, readFileSync as readFileSync19, renameSync as renameSync6, rmSync as rmSync6, writeFileSync as writeFileSync8 } from "node:fs";
+import { homedir as homedir30 } from "node:os";
+import { join as join42 } from "node:path";
 var execute19 = promisify25(execFile28);
 var keychainService5 = "com.yottamod.account.v1";
 var token = /^[A-Za-z0-9_-]{43}$/;
@@ -114540,14 +115599,14 @@ var keychainAccount = {
     });
   }
 };
-function windowsAccountStore(directory3 = join41(process.env.LOCALAPPDATA || join41(homedir29(), "AppData", "Local"), "YottaMod", "account"), cipher = powershell) {
-  const file3 = join41(directory3, "session.dpapi");
+function windowsAccountStore(directory3 = join42(process.env.LOCALAPPDATA || join42(homedir30(), "AppData", "Local"), "YottaMod", "account"), cipher = powershell) {
+  const file3 = join42(directory3, "session.dpapi");
   return {
     async read() {
       if (process.env.NODE_TEST_CONTEXT && cipher === powershell) return void 0;
       let raw;
       try {
-        raw = readFileSync18(file3);
+        raw = readFileSync19(file3);
       } catch {
         return void 0;
       }
@@ -114559,20 +115618,20 @@ function windowsAccountStore(directory3 = join41(process.env.LOCALAPPDATA || joi
     },
     async write(value) {
       if (process.env.NODE_TEST_CONTEXT && cipher === powershell) return;
-      mkdirSync8(directory3, { recursive: true });
+      mkdirSync9(directory3, { recursive: true });
       const sealed = cipher("Protect", Buffer.from(JSON.stringify(savedShape2.parse(value)))).toString("base64");
       const temporary = file3 + "." + process.pid + ".tmp";
-      writeFileSync7(temporary, sealed, { mode: 384 });
-      renameSync5(temporary, file3);
+      writeFileSync8(temporary, sealed, { mode: 384 });
+      renameSync6(temporary, file3);
     },
     async remove() {
-      rmSync5(file3, { force: true });
+      rmSync6(file3, { force: true });
     }
   };
 }
 var platformAccount = process.platform === "win32" ? windowsAccountStore() : keychainAccount;
 var openInBrowser = async (target) => {
-  if (process.platform === "win32") await execute19(join41(process.env.SystemRoot || "C:\\Windows", "System32", "rundll32.exe"), ["url.dll,FileProtocolHandler", target], { windowsHide: true });
+  if (process.platform === "win32") await execute19(join42(process.env.SystemRoot || "C:\\Windows", "System32", "rundll32.exe"), ["url.dll,FileProtocolHandler", target], { windowsHide: true });
   else await execute19("/usr/bin/open", [target]);
 };
 var signedOutAccount = { async read() {
@@ -114963,8 +116022,8 @@ async function read5(source2, url2) {
   if (!response2.ok) throw Error(response2.status === 403 ? "Gmail isn\u2019t allowed for this account. Reconnect Gmail and Calendar." : "Gmail couldn\u2019t be read.");
   return response2.json();
 }
-async function gigReplies(sources, items) {
-  const replies = /* @__PURE__ */ new Map(), errors = [], all2 = await sources();
+async function gigReplies(sources2, items) {
+  const replies = /* @__PURE__ */ new Map(), errors = [], all2 = await sources2();
   for (const source2 of all2) {
     const account = accountName3(await source2.label().catch(() => void 0));
     try {
@@ -114996,7 +116055,7 @@ import { spawn as spawn16 } from "node:child_process";
 import { existsSync as existsSync22 } from "node:fs";
 import { mkdtemp as mkdtemp10, rm as rm13 } from "node:fs/promises";
 import { tmpdir as tmpdir12 } from "node:os";
-import { join as join43 } from "node:path";
+import { join as join44 } from "node:path";
 import { fileURLToPath as fileURLToPath6 } from "node:url";
 var bridge3 = fileURLToPath6(new URL("../../MacOS/YottaModThoughtsBridge", import.meta.url));
 var agentNames2 = { claude_code: "Claude Code", codex: "Codex" };
@@ -115166,16 +116225,16 @@ function checkThoughts(raw, items) {
   for (const value of raw) {
     const parsed = rawThought.safeParse(value);
     if (!parsed.success) continue;
-    const sources = parsed.data.sources.map((id2) => byId2.get(id2.trim().toUpperCase())).filter((item2) => Boolean(item2));
-    const kind = sources[0]?.kind ?? parsed.data.kind;
-    if (!kinds2.has(kind) || !sources.length || kind === "upcoming") continue;
+    const sources2 = parsed.data.sources.map((id2) => byId2.get(id2.trim().toUpperCase())).filter((item2) => Boolean(item2));
+    const kind = sources2[0]?.kind ?? parsed.data.kind;
+    if (!kinds2.has(kind) || !sources2.length || kind === "upcoming") continue;
     const clean = (text9, max2) => clip6(text9.replace(/\s*\(?\b[MNLE]\d{1,2}\b\)?:?/g, "").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim(), max2);
     const title = clean(parsed.data.title, 90), detail2 = clean(parsed.data.detail, 320);
     if (title.length < 3 || detail2.length < 8 || adviceLike.test(title + " " + detail2)) continue;
     if (/^(local|national) news\b|^market headlines\b/i.test(title) || echoes(title, detail2) || title.length > 80) continue;
     counts[kind] = (counts[kind] ?? 0) + 1;
     if (counts[kind] > 1) continue;
-    out.push({ kind, title, detail: detail2, links: linksOf(sources.filter((item2) => item2.kind === kind)) });
+    out.push({ kind, title, detail: detail2, links: linksOf(sources2.filter((item2) => item2.kind === kind)) });
   }
   return order(out).slice(0, 6);
 }
@@ -115329,7 +116388,7 @@ var DailyThoughts = class {
     let thoughts = rules, writer = "rules";
     if (present.length && agent) {
       if (!this.agents().some((entry4) => entry4.id === agent)) throw new Error("Connect " + agentNames2[agent] + " in Settings to write with it.");
-      const folder = await mkdtemp10(join43(tmpdir12(), "yottamod-thoughts-"));
+      const folder = await mkdtemp10(join44(tmpdir12(), "yottamod-thoughts-"));
       try {
         const text9 = await (this.options.runner ?? (await Promise.resolve().then(() => (init_daily_draft(), daily_draft_exports))).cliDraftRunner)(
           agent,
@@ -115441,9 +116500,9 @@ var commandShape2 = external_exports.discriminatedUnion("action", [
 init_accounts();
 init_agent();
 init_codex2();
-import { randomUUID as randomUUID27 } from "node:crypto";
-import { mkdirSync as mkdirSync9, rmSync as rmSync6 } from "node:fs";
-import { join as join44 } from "node:path";
+import { randomUUID as randomUUID28 } from "node:crypto";
+import { mkdirSync as mkdirSync10, rmSync as rmSync7 } from "node:fs";
+import { join as join45 } from "node:path";
 init_coordination();
 init_paths();
 async function connectCodexAccount(store, projectId, executable, details, requestSignal, entitled) {
@@ -115456,15 +116515,15 @@ async function connectCodexAccount(store, projectId, executable, details, reques
     if (store.setting("paused") || store.setting("authorization_epoch") !== epoch || !entitled())
       throw new ChatSendError("codex_sign_in_unavailable", "Project access changed. Open an authorized project and try again.");
   }
-  const id2 = randomUUID27();
+  const id2 = randomUUID28();
   const home = coordinated(store.dataDir, () => {
     checkAccess();
     const accounts = chatAccounts(store);
     if (accounts.length >= 20) throw new ChatSendError("codex_account_limit", "You can save up to 20 accounts.");
     if (accounts.some((account) => account.name.toLowerCase() === details.name.toLowerCase()))
       throw new ChatSendError("codex_account_duplicate", "Choose a different account name.");
-    const path2 = join44(privateDirectory(join44(store.dataDir, "codex-accounts")), id2);
-    mkdirSync9(path2, { mode: 448 });
+    const path2 = join45(privateDirectory(join45(store.dataDir, "codex-accounts")), id2);
+    mkdirSync10(path2, { mode: 448 });
     return path2;
   });
   const monitor = setInterval(() => {
@@ -115504,7 +116563,7 @@ async function connectCodexAccount(store, projectId, executable, details, reques
     if (!saved3) {
       try {
         await codexProfileCommand(executable, home, "logout", AbortSignal.timeout(3e3));
-        rmSync6(home, { recursive: true, force: true });
+        rmSync7(home, { recursive: true, force: true });
       } catch {
       }
     }
@@ -115549,9 +116608,9 @@ async function reconnectCodexAccount(store, projectId, executable, accountId, re
 init_accounts();
 init_claude2();
 import { spawn as spawn17 } from "node:child_process";
-import { randomUUID as randomUUID28 } from "node:crypto";
-import { mkdirSync as mkdirSync10, rmSync as rmSync7 } from "node:fs";
-import { join as join45 } from "node:path";
+import { randomUUID as randomUUID29 } from "node:crypto";
+import { mkdirSync as mkdirSync11, rmSync as rmSync8 } from "node:fs";
+import { join as join46 } from "node:path";
 init_coordination();
 init_paths();
 var signInHosts = /* @__PURE__ */ new Set(["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com"]);
@@ -115626,13 +116685,13 @@ async function connectClaudeAccount(store, projectId, executable, details, reque
       throw new ChatSendError("claude_sign_in_unavailable", "Project access changed. Open an authorized project and try again.");
   }
   const sameName = () => chatAccounts(store).some((account) => account.name.toLowerCase() === details.name.toLowerCase());
-  const id2 = randomUUID28();
+  const id2 = randomUUID29();
   const home = coordinated(store.dataDir, () => {
     checkAccess();
     if (chatAccounts(store).length >= 20) throw new ChatSendError("claude_account_limit", "You can save up to 20 accounts.");
     if (sameName()) throw new ChatSendError("claude_account_duplicate", "Choose a different account name.");
-    const path2 = join45(privateDirectory(join45(store.dataDir, "claude-accounts")), id2);
-    mkdirSync10(path2, { mode: 448 });
+    const path2 = join46(privateDirectory(join46(store.dataDir, "claude-accounts")), id2);
+    mkdirSync11(path2, { mode: 448 });
     return path2;
   });
   const monitor = setInterval(() => {
@@ -115675,7 +116734,7 @@ async function connectClaudeAccount(store, projectId, executable, details, reque
     if (!saved3) {
       try {
         if (signedIn) await claudeCommand(executable, home, ["auth", "logout"], AbortSignal.timeout(3e3));
-        rmSync7(home, { recursive: true, force: true });
+        rmSync8(home, { recursive: true, force: true });
       } catch {
       }
     }
@@ -115686,9 +116745,9 @@ async function connectClaudeAccount(store, projectId, executable, details, reque
 init_accounts();
 init_claude2();
 init_claude_cloud();
-import { randomUUID as randomUUID29 } from "node:crypto";
-import { mkdirSync as mkdirSync11, rmSync as rmSync8, writeFileSync as writeFileSync8 } from "node:fs";
-import { join as join46 } from "node:path";
+import { randomUUID as randomUUID30 } from "node:crypto";
+import { mkdirSync as mkdirSync12, rmSync as rmSync9, writeFileSync as writeFileSync9 } from "node:fs";
+import { join as join47 } from "node:path";
 init_coordination();
 init_paths();
 async function connectClaudeCloud(store, projectId, executable, details, connection, entitled, trusted, verifyKey = verifyFoundryKey) {
@@ -115714,14 +116773,14 @@ async function connectClaudeCloud(store, projectId, executable, details, connect
       throw new ChatSendError("claude_cloud_key", error62.message);
     }
   }
-  const id2 = randomUUID29();
+  const id2 = randomUUID30();
   const home = coordinated(store.dataDir, () => {
     checkAccess();
     if (chatAccounts(store).length >= 20) throw new ChatSendError("claude_account_limit", "You can save up to 20 accounts.");
     if (sameName()) throw new ChatSendError("claude_account_duplicate", "Choose a different account name.");
-    const path2 = join46(privateDirectory(join46(store.dataDir, "claude-accounts")), id2);
-    mkdirSync11(path2, { mode: 448 });
-    writeFileSync8(join46(path2, "settings.json"), JSON.stringify({ env: claudeCloudEnvironment(connection) }, null, 2) + "\n", { mode: 384 });
+    const path2 = join47(privateDirectory(join47(store.dataDir, "claude-accounts")), id2);
+    mkdirSync12(path2, { mode: 448 });
+    writeFileSync9(join47(path2, "settings.json"), JSON.stringify({ env: claudeCloudEnvironment(connection) }, null, 2) + "\n", { mode: 384 });
     return path2;
   });
   let saved3 = false, storedKey = false;
@@ -115750,7 +116809,7 @@ async function connectClaudeCloud(store, projectId, executable, details, connect
   } finally {
     if (!saved3) {
       if (storedKey) await deleteFoundryKey(id2);
-      rmSync8(home, { recursive: true, force: true });
+      rmSync9(home, { recursive: true, force: true });
     }
   }
 }
@@ -115760,9 +116819,9 @@ init_accounts();
 init_agent();
 init_codex2();
 init_codex_cloud();
-import { randomUUID as randomUUID30 } from "node:crypto";
-import { mkdirSync as mkdirSync12, rmSync as rmSync9, writeFileSync as writeFileSync9 } from "node:fs";
-import { join as join47 } from "node:path";
+import { randomUUID as randomUUID31 } from "node:crypto";
+import { mkdirSync as mkdirSync13, rmSync as rmSync10, writeFileSync as writeFileSync10 } from "node:fs";
+import { join as join48 } from "node:path";
 init_coordination();
 init_paths();
 async function connectCodexBedrock(store, projectId, executable, details, connection, entitled) {
@@ -115777,15 +116836,15 @@ async function connectCodexBedrock(store, projectId, executable, details, connec
   checkAccess();
   const existing = chatAccounts(store).find((account) => account.codexCloud === "bedrock" && same(codexBedrockTarget(account.home)));
   if (existing) throw new ChatSendError("codex_account_connected", `This AWS profile and region are already connected as \u201C${existing.name}\u201D.`);
-  const id2 = randomUUID30();
+  const id2 = randomUUID31();
   const home = coordinated(store.dataDir, () => {
     checkAccess();
     if (chatAccounts(store).length >= 20) throw new ChatSendError("codex_account_limit", "You can save up to 20 accounts.");
     if (sameName()) throw new ChatSendError("codex_account_duplicate", "Choose a different account name.");
-    const path2 = join47(privateDirectory(join47(store.dataDir, "codex-accounts")), id2);
-    mkdirSync12(path2, { mode: 448 });
-    writeFileSync9(join47(path2, "config.toml"), codexBedrockConfig(), { mode: 384 });
-    writeFileSync9(join47(path2, ".env"), codexBedrockEnv(connection), { mode: 384 });
+    const path2 = join48(privateDirectory(join48(store.dataDir, "codex-accounts")), id2);
+    mkdirSync13(path2, { mode: 448 });
+    writeFileSync10(join48(path2, "config.toml"), codexBedrockConfig(), { mode: 384 });
+    writeFileSync10(join48(path2, ".env"), codexBedrockEnv(connection), { mode: 384 });
     return path2;
   });
   let saved3 = false;
@@ -115810,7 +116869,7 @@ async function connectCodexBedrock(store, projectId, executable, details, connec
     });
     saved3 = true;
   } finally {
-    if (!saved3) rmSync9(home, { recursive: true, force: true });
+    if (!saved3) rmSync10(home, { recursive: true, force: true });
   }
 }
 
@@ -115826,8 +116885,8 @@ import { randomBytes as randomBytes7 } from "node:crypto";
 
 // packages/collector/claude-telemetry.ts
 init_coordination();
-import { existsSync as existsSync23, readFileSync as readFileSync19, realpathSync as realpathSync11, statSync as statSync11 } from "node:fs";
-import { join as join48 } from "node:path";
+import { existsSync as existsSync23, readFileSync as readFileSync20, realpathSync as realpathSync11, statSync as statSync11 } from "node:fs";
+import { join as join49 } from "node:path";
 var managedClaudeSettings = "/Library/Application Support/ClaudeCode/managed-settings.json";
 var exporterKeys = ["OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "OTEL_LOGS_EXPORTER"];
 function claudeTelemetryEnv(port, token2) {
@@ -115850,7 +116909,7 @@ function readSettings2(path2) {
   if (!statSync11(path2).isFile()) throw new ClaudeTelemetryError("Claude Code\u2019s settings file isn\u2019t a regular file.");
   let parsed;
   try {
-    parsed = JSON.parse(readFileSync19(path2, "utf8") || "{}");
+    parsed = JSON.parse(readFileSync20(path2, "utf8") || "{}");
   } catch {
     throw new ClaudeTelemetryError("Claude Code\u2019s settings.json isn\u2019t valid JSON, so YottaMod left it alone.");
   }
@@ -115885,14 +116944,14 @@ function save3(path2, settings) {
   atomicPrivateWrite(existsSync23(path2) ? realpathSync11(path2) : path2, JSON.stringify(settings, null, 2) + "\n");
 }
 function connectClaudeTelemetry(configHome, port, token2, managedPath = managedClaudeSettings) {
-  const path2 = join48(configHome, "settings.json");
+  const path2 = join49(configHome, "settings.json");
   if (claudeTelemetryState(path2, port, managedPath) === "elsewhere")
     throw new ClaudeTelemetryError("Claude Code already sends usage data to another collector, so YottaMod left its settings alone.");
   const settings = readSettings2(path2);
   save3(path2, { ...settings, env: { ...settings.env ?? {}, ...claudeTelemetryEnv(port, token2) } });
 }
 function disconnectClaudeTelemetry(configHome, port) {
-  const path2 = join48(configHome, "settings.json");
+  const path2 = join49(configHome, "settings.json");
   if (!existsSync23(path2)) return;
   const settings = readSettings2(path2);
   if (!settings.env) return;
@@ -115908,7 +116967,7 @@ function disconnectClaudeTelemetry(configHome, port) {
 }
 
 // packages/dashboard/claude-usage-export.ts
-import { join as join49 } from "node:path";
+import { join as join50 } from "node:path";
 var enabledKey = "claude_usage_export_on";
 var tokenKey2 = "otlp_receiver_token";
 function claudeUsageExport(store, options = {}) {
@@ -115958,7 +117017,7 @@ function claudeUsageExport(store, options = {}) {
         enabled: enabled(),
         counted,
         receiver: receiver ? "listening" : busy && enabled() ? "busy" : "stopped",
-        claude: home ? claudeTelemetryState(join49(home, "settings.json"), port, managedPath) : "missing"
+        claude: home ? claudeTelemetryState(join50(home, "settings.json"), port, managedPath) : "missing"
       };
     },
     async setEnabled(on) {
@@ -116467,7 +117526,7 @@ async function startDashboard(store, projectId, options = {}) {
             const home = defaultClaudeProfile();
             if (chatAccounts(store).some((account2) => account2.provider === "anthropic" && account2.claudeSource !== "keychain" && account2.home === home)) status = "connected";
             else {
-              await claudeProfile({ id: randomUUID31(), home, claudeSource: "default" }).profileDetails();
+              await claudeProfile({ id: randomUUID32(), home, claudeSource: "default" }).profileDetails();
               status = "detected";
             }
           } catch {
@@ -116610,6 +117669,8 @@ async function startDashboard(store, projectId, options = {}) {
               agentSpending: summarizeAgentSpend(d, firstUsageReport(store, d.projects.map((project) => project.id))),
               efficiency: efficiencySummary(store, d.projects.map((project) => project.id), { timeZone: q.timeZone }),
               catalog: catalogSnapshot(store),
+              catalogUpdates: catalog.changes().slice(0, 20),
+              modelChanges: d.projects.length === 1 && options.manageProjects && !store.setting("paused") ? modelChanges(store, d.projects[0].id, publicChatAccounts(store)) : [],
               scope: [...allowed],
               chatProjects: d.availableProjects.map((project) => ({
                 ...project,
@@ -116733,8 +117794,14 @@ async function startDashboard(store, projectId, options = {}) {
         }
         const summary = chat.history.summary(id3, session);
         const span = summary.messages ? store.db.prepare("SELECT min(timestamp) AS first FROM events WHERE project_id=? AND session_id=? AND type='usage_reported'").get(id3, session) : void 0;
-        const spend = span?.first ? spending.report(id3, span.first, (/* @__PURE__ */ new Date()).toISOString(), "development", session).totals.bestUsd : null;
-        send(200, { ...summary, ...spend !== null && { spendUsd: spend } });
+        const totals = span?.first ? spending.report(id3, span.first, (/* @__PURE__ */ new Date()).toISOString(), "development", session).totals : null;
+        send(200, { ...summary, ...totals?.bestUsd != null && { spendUsd: totals.bestUsd, spendParts: {
+          reported: totals.actualRequestUsd,
+          agent: totals.countedAgentUsd,
+          list: totals.countedListUsd,
+          priced: totals.bestReports,
+          reports: totals.reports
+        } } });
         return;
       }
       if (req.method === "GET" && url2 === "/api/spend/pulse") {
@@ -117327,8 +118394,8 @@ async function startDashboard(store, projectId, options = {}) {
           return;
         }
         try {
-          const folder = install ? appUpdateFolder() : join50(homedir30(), "Downloads");
-          if (install) mkdirSync13(folder, { recursive: true, mode: 448 });
+          const folder = install ? appUpdateFolder() : join51(homedir31(), "Downloads");
+          if (install) mkdirSync14(folder, { recursive: true, mode: 448 });
           const file3 = await options.updates.download(folder);
           if (!install && process.platform === "darwin") await promisify28(execFile31)("/usr/bin/open", [file3]).catch(() => {
           });
@@ -117582,7 +118649,7 @@ async function startDashboard(store, projectId, options = {}) {
           const epoch = store.setting("authorization_epoch");
           if (!(await openCode().check()).models.length)
             throw new ChatSendError("model_unavailable", "OpenCode has no available models. Sign in to OpenCode and retry.");
-          const accountId = randomUUID31();
+          const accountId = randomUUID32();
           updateAccounts(store, (accounts) => {
             store.project(id2);
             if (closing || res.destroyed || epoch !== store.setting("authorization_epoch") || !access3.status().premium) throw Error("Account access changed");
@@ -117593,7 +118660,7 @@ async function startDashboard(store, projectId, options = {}) {
             return [...accounts, {
               id: accountId,
               name: request.name,
-              home: homedir30(),
+              home: homedir31(),
               provider: "opencode",
               identity: accountIdentity(accountId, "opencode-cli-session")
             }];
@@ -117601,10 +118668,10 @@ async function startDashboard(store, projectId, options = {}) {
         } else if (request.action === "connect-muse" || request.action === "connect-antigravity" || request.action === "connect-cursor" || request.action === "connect-copilot" || request.action === "connect-grok" || request.action === "connect-goose" || request.action === "connect-qwen") {
           const localAgent = request.action === "connect-muse" ? muse() : request.action === "connect-antigravity" ? antigravity() : request.action === "connect-copilot" || request.action === "connect-grok" || request.action === "connect-goose" || request.action === "connect-qwen" ? terminalClis[request.action.slice(8)].agent() : void 0;
           write(id2, () => void 0);
-          const accountId = randomUUID31();
+          const accountId = randomUUID32();
           const managedCursor = !localAgent && chatAccounts(store).some((account2) => account2.provider === "cursor") ? coordinated(store.dataDir, () => {
-            const path2 = join50(privateDirectory(join50(store.dataDir, "cursor-accounts")), accountId);
-            mkdirSync13(path2, { mode: 448 });
+            const path2 = join51(privateDirectory(join51(store.dataDir, "cursor-accounts")), accountId);
+            mkdirSync14(path2, { mode: 448 });
             return path2;
           }) : void 0;
           const managed = managedCursor;
@@ -117630,7 +118697,7 @@ async function startDashboard(store, projectId, options = {}) {
               return [...accounts, {
                 id: accountId,
                 name: request.name,
-                home: managed ?? homedir30(),
+                home: managed ?? homedir31(),
                 provider: localAgent?.provider ?? "cursor",
                 ..."label" in request && request.label && { label: request.label },
                 identity: accountIdentity(accountId, login)
@@ -117641,7 +118708,7 @@ async function startDashboard(store, projectId, options = {}) {
           try {
             await done;
           } catch (error62) {
-            if (managed) rmSync10(managed, { recursive: true, force: true });
+            if (managed) rmSync11(managed, { recursive: true, force: true });
             throw error62;
           } finally {
             res.off("close", onClose);
@@ -117719,7 +118786,7 @@ async function startDashboard(store, projectId, options = {}) {
         } else if (request.action === "remove") {
           const removed = chatAccounts(store).find((account2) => account2.id === request.id);
           if (removed?.apiSpend || removed?.organization) await deleteApiSpendKey(request.id);
-          const managed = removed && ["cursor-accounts", "claude-accounts"].some((folder) => removed.home === join50(store.dataDir, folder, removed.id));
+          const managed = removed && ["cursor-accounts", "claude-accounts"].some((folder) => removed.home === join51(store.dataDir, folder, removed.id));
           if (managed && removed.provider === "anthropic" && claude2?.executable)
             await new ClaudeChatAgent(claude2.executable, claude2.trusted, removed).signOut().catch(() => {
             });
@@ -117730,7 +118797,7 @@ async function startDashboard(store, projectId, options = {}) {
           }
           updateAccounts(store, (accounts) => accounts.filter((account2) => account2.id !== request.id));
           profileUsage.delete(request.id);
-          if (managed) rmSync10(removed.home, { recursive: true, force: true });
+          if (managed) rmSync11(removed.home, { recursive: true, force: true });
         } else if (request.action === "edit") {
           const { id: accountId, name: name2, automaticRouting, label: label4 } = request;
           updateAccounts(store, (accounts) => {
@@ -117749,12 +118816,12 @@ async function startDashboard(store, projectId, options = {}) {
           const epoch = store.setting("authorization_epoch");
           if (store.setting("paused")) throw new Error("Collection is paused");
           const claudeSource = request.action === "add-claude-default" ? "default" : request.action === "add-claude-key" ? "keychain" : void 0;
-          const home = request.action === "add-claude-default" ? defaultClaudeProfile() : request.action === "add-claude-key" ? accountHome(homedir30()) : accountHome(request.home);
+          const home = request.action === "add-claude-default" ? defaultClaudeProfile() : request.action === "add-claude-key" ? accountHome(homedir31()) : accountHome(request.home);
           if (anthropic ? !claude2?.executable : !codex?.executable) throw new Error(anthropic ? "Install Claude Code before adding an account." : "Install Codex before adding an account.");
           const provider4 = anthropic ? "anthropic" : "openai";
           const sameProfile = (account2) => claudeSource !== "keychain" && account2.claudeSource !== "keychain" && (account2.provider ?? "openai") === provider4 && account2.home === home;
           if (chatAccounts(store).some(sameProfile)) throw new Error("This profile is already registered.");
-          const accountId = randomUUID31();
+          const accountId = randomUUID32();
           const profile = { id: accountId, home, claudeSource };
           const check2 = () => {
             store.project(id2);
@@ -117857,7 +118924,7 @@ async function startDashboard(store, projectId, options = {}) {
             if (accounts.length >= 20) throw new ChatSendError("copilot_limit", "Disconnect an account before adding another.");
             const report2 = await provider4(copilotMonthlyUsage(login, command.token, fetch, /* @__PURE__ */ new Date(), command.organization));
             check2();
-            const account2 = { id: randomUUID31(), login, ...command.organization && { organization: command.organization } };
+            const account2 = { id: randomUUID32(), login, ...command.organization && { organization: command.organization } };
             await provider4(copilotCredential("save", account2.id, command.token));
             try {
               write(id2, () => {
@@ -117931,9 +118998,9 @@ async function startDashboard(store, projectId, options = {}) {
         try {
           await writeApiSpendKey(accountId, key6);
         } catch {
-          throw new ChatSendError("api_spend_key", "YottaMod could not save the key in macOS Keychain. Allow Keychain access and try again.");
+          throw new ChatSendError("api_spend_key", "YottaMod could not save the key. Check access to secure storage on this device and try again.");
         }
-        if (await readApiSpendKey(account2) !== key6) throw new ChatSendError("api_spend_key", "YottaMod could not save the key in macOS Keychain. Allow Keychain access and try again.");
+        if (await readApiSpendKey(account2) !== key6) throw new ChatSendError("api_spend_key", "YottaMod could not save the key. Check access to secure storage on this device and try again.");
         updateAccounts(store, (accounts) => accounts.map((candidate) => candidate.id === accountId ? { ...candidate, apiSpend: true } : candidate));
         cache = void 0;
         send(200, { ...spend, projectedUsd: projectMonthlySpend(spend.amountUsd, spend.through, "UTC"), checkedAt: (/* @__PURE__ */ new Date()).toISOString(), accounts: publicChatAccounts(store) });
@@ -118010,7 +119077,7 @@ async function startDashboard(store, projectId, options = {}) {
           } else {
             const epoch = slackEpoch;
             await slackOAuth.connect([...new Set(request.channels)], async (workspace, current2) => {
-              const oauthAccount = randomUUID31();
+              const oauthAccount = randomUUID32();
               const channels = workspace.channels.map((channel) => connectionSchema.parse({
                 provider: "slack",
                 channel: channel.id,
@@ -118312,7 +119379,7 @@ async function startDashboard(store, projectId, options = {}) {
         }
         case "/api/export": {
           const { chatHistory } = external_exports.object({ confirm: external_exports.literal(true), chatHistory: external_exports.boolean().optional() }).strict().parse(body);
-          const directory3 = privateDirectory(join50(store.dataDir, "exports"));
+          const directory3 = privateDirectory(join51(store.dataDir, "exports"));
           let inGit = false;
           try {
             gitRoot(directory3);
@@ -118320,9 +119387,9 @@ async function startDashboard(store, projectId, options = {}) {
           } catch {
           }
           if (inGit) throw new Error("Exports must stay outside Git");
-          const exportId = randomUUID31();
-          const path2 = join50(directory3, `yottamod-${id2}-${exportId}.json`);
-          writeFileSync10(
+          const exportId = randomUUID32();
+          const path2 = join51(directory3, `yottamod-${id2}-${exportId}.json`);
+          writeFileSync11(
             path2,
             JSON.stringify(store.export(id2, { chatHistory }), null, 2) + "\n",
             { mode: 384, flag: "wx", flush: true }
@@ -118543,14 +119610,14 @@ var crashed = (error62) => {
 process.on("uncaughtExceptionMonitor", crashed);
 async function main(dataDir) {
   const store = new LedgerStore(dataDir, { create: false });
-  const { directory: directory3, socket } = dashboardIpc(store.dataDir), owner = join51(directory3, "owner");
+  const { directory: directory3, socket } = dashboardIpc(store.dataDir), owner = join52(directory3, "owner");
   let claimed = false;
   try {
     claimed = coordinated(directory3, () => {
       if (existsSync24(owner)) {
         const stat6 = lstatSync9(owner);
         if (!stat6.isFile() || stat6.isSymbolicLink() || !mine(stat6.uid) || stat6.size > 16) throw new Error("Invalid dashboard ownership");
-        const value = readFileSync20(owner, "utf8");
+        const value = readFileSync21(owner, "utf8");
         if (!/^[1-9][0-9]*$/.test(value)) throw new Error("Invalid dashboard ownership");
         if (processAlive(Number(value))) return false;
         if (!windows && existsSync24(socket)) {
@@ -118560,7 +119627,7 @@ async function main(dataDir) {
         }
         unlinkSync7(owner);
       } else if (!windows && existsSync24(socket)) throw new Error("Unowned dashboard socket requires review");
-      writeFileSync11(owner, String(process.pid), { flag: "wx", mode: 384 });
+      writeFileSync12(owner, String(process.pid), { flag: "wx", mode: 384 });
       return true;
     });
     if (!claimed) {
@@ -118637,7 +119704,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes9(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.28", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.29", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
@@ -118659,7 +119726,7 @@ async function main(dataDir) {
         for (const client of clients) client.destroySoon();
         await Promise.all([ipcClosed, ...[...dashboards.values()].map((app) => app.close())]);
         coordinated(directory3, () => {
-          if (readFileSync20(owner, "utf8") === String(process.pid)) unlinkSync7(owner);
+          if (readFileSync21(owner, "utf8") === String(process.pid)) unlinkSync7(owner);
         });
         store.close();
       } finally {
@@ -118695,7 +119762,7 @@ async function main(dataDir) {
   } catch (error62) {
     if (claimed) crashed(error62);
     if (claimed) coordinated(directory3, () => {
-      if (existsSync24(owner) && readFileSync20(owner, "utf8") === String(process.pid)) unlinkSync7(owner);
+      if (existsSync24(owner) && readFileSync21(owner, "utf8") === String(process.pid)) unlinkSync7(owner);
     });
     store.close();
     process.exitCode = 1;

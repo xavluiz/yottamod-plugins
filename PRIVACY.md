@@ -314,6 +314,8 @@ YottaMod open.
 
 ## Controls
 
+For each tracked project and account, the local database can keep verified model IDs from the picker, manual selection restrictions, reported account access, the UTC check date and up to 40 timestamped changes. Pause and project exclusion suspend observation and hide this history. Retention applies, and removing the account, changing its identity or deleting the project clears the associated observations. Statement totals entered for comparison stay in the dialog and are never saved.
+
 Collection requires explicit initialization and Git-root enrollment. Pause is
 global. Exclusions prevent new collection and hide historical project data from
 MCP. They do not delete history. There is no file watcher, transcript scraper or

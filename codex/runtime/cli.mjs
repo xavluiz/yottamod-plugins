@@ -20074,7 +20074,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.28", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.29", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -21724,6 +21724,7 @@ var PricingCatalog = class {
               provider: m.provider,
               model: m.model,
               kind,
+              ...kind === "capability" && prior && prior.contextTokens !== m.contextTokens && { contextChange: { from: prior.contextTokens, to: m.contextTokens } },
               snapshotId: id,
               retrievedAt: next.retrievedAt
             };
@@ -22334,10 +22335,17 @@ var spendingConfigSchema = external_exports.object({
   ).max(100),
   preferences: external_exports.object({
     appearance: external_exports.enum(["system", "light", "dark"]).default("system"),
-    palette: external_exports.enum(["default", "classic", "ocean", "forest", "rose", "graphite", "evergreen", "christmas", "hanukkah", "seasonal"]).default("default"),
+    palette: external_exports.preprocess(
+      (value) => value === "forest" ? "evergreen" : value,
+      external_exports.enum(["default", "classic", "ocean", "rose", "graphite", "evergreen", "christmas", "hanukkah", "seasonal"]).default("default")
+    ),
     preferredProviders: external_exports.array(provider).max(30),
     excludedModels: external_exports.array(identifier3).max(100),
-    prioritize: external_exports.enum(["economy", "capability", "subscription"])
+    prioritize: external_exports.enum(["economy", "capability", "subscription", "balanced", "preserve"]),
+    experiments: external_exports.array(external_exports.object({
+      kind: external_exports.enum(["cache", "limit", "routing", "model", "spend"]),
+      started: external_exports.iso.datetime()
+    }).strict()).max(20).optional()
   }).strict()
 }).strict().superRefine((c, ctx) => {
   const bad = (message) => ctx.addIssue({ code: "custom", message });
@@ -22482,7 +22490,7 @@ var SpendingIntelligence = class {
     }
     return result;
   }
-  report(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), activity = "development", sessionId) {
+  report(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), activity = "development", sessionId, observe) {
     external_exports.iso.datetime({ offset: true }).parse(since);
     external_exports.iso.datetime({ offset: true }).parse(until);
     if (Date.parse(since) > Date.parse(until))
@@ -22506,11 +22514,32 @@ var SpendingIntelligence = class {
     }
     const accounts = /* @__PURE__ */ new Map();
     if (this.store.db.prepare("SELECT 1 FROM sqlite_schema WHERE name='chat_account_bindings' AND type='table'").get()) {
-      for (const r of this.store.db.prepare("SELECT session_id, account_id, account_name FROM chat_account_bindings WHERE project_id=?").all(projectId))
-        if (r.account_id && r.account_name) accounts.set(String(r.session_id), String(r.account_name));
+      const bindings = this.store.db.prepare("SELECT session_id, account_id, account_name FROM chat_account_bindings WHERE project_id=? ORDER BY rowid").all(projectId);
+      const names = /* @__PURE__ */ new Map();
+      for (const r of bindings) if (r.account_id && r.account_name) names.set(String(r.account_id), String(r.account_name));
+      const labels = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set(["unallocated"]);
+      for (const [id, name] of names) {
+        let label = name;
+        for (let i = 2; used.has(label); i++) label = name + " (" + i + ")";
+        labels.set(id, label);
+        used.add(label);
+      }
+      for (const r of bindings) {
+        const label = labels.get(String(r.account_id));
+        if (label) accounts.set(String(r.session_id), label);
+      }
     }
     const catalog = new PricingCatalog(this.store), autoEstimate = catalogEstimator(catalog);
     const catalogModels = catalog.records();
+    const aliases = /* @__PURE__ */ new Map();
+    for (const item of catalogModels) {
+      if (item.verification !== "official" || item.conflictingSources) continue;
+      const canonical = item.provider + "/" + item.model;
+      for (const name of [item.model, ...item.aliases]) {
+        const id = item.provider + "/" + name;
+        aliases.set(id, aliases.has(id) && aliases.get(id) !== canonical ? null : canonical);
+      }
+    }
     const usage = events.filter((e) => e.type === "usage_reported").map((e) => {
       const m = e.metadata, ids = associations.get(e.id), taskId = ids?.size === 1 ? [...ids][0] : null;
       let estimate = null;
@@ -22575,6 +22604,7 @@ var SpendingIntelligence = class {
         ];
       }
       return {
+        timestamp: e.timestamp,
         eventId: e.id,
         agent: e.provider,
         day: e.timestamp.slice(0, 10),
@@ -22586,6 +22616,8 @@ var SpendingIntelligence = class {
         category: taskId ? classified.get(taskId)?.category ?? "unknown" : "unknown",
         input: m.input_tokens,
         cached: m.cached_input_tokens,
+        written: m.cache_creation_tokens,
+        reasoning: m.reasoning_tokens,
         output: m.output_tokens,
         actualUsd: m.cost_basis === "actual" && m.cost_usd !== void 0 ? Number(m.cost_usd) : null,
         reportedEstimateUsd: m.cost_basis === "estimated" && m.cost_usd !== void 0 ? Number(m.cost_usd) : null,
@@ -22600,12 +22632,18 @@ var SpendingIntelligence = class {
       reports: rows.length,
       inputTokens: sum(rows, (r) => r.input),
       cachedInputTokens: sum(rows, (r) => r.cached),
+      cacheWriteTokens: sum(rows, (r) => r.written),
+      reasoningTokens: sum(rows, (r) => r.reasoning),
+      reasoningReports: rows.filter((r) => r.reasoning != null).length,
+      routineReasoningReports: rows.filter((r) => r.taskId && classified.get(r.taskId)?.complexity === "routine" && (r.reasoning ?? 0) >= 1e3).length,
       outputTokens: sum(rows, (r) => r.output),
       actualRequestUsd: sum(rows, (r) => r.actualUsd),
       reportedEstimateUsd: sum(rows, (r) => r.reportedEstimateUsd),
       apiEquivalentUsd: sum(rows, (r) => r.apiEquivalentUsd),
       pricedReports: rows.filter((r) => r.apiEquivalentUsd !== null).length,
       // Per report: the reported charge, else the agent's estimate, else the API-equivalent estimate.
+      countedAgentUsd: sum(rows, (r) => r.actualUsd == null ? r.reportedEstimateUsd : null),
+      countedListUsd: sum(rows, (r) => r.actualUsd == null && r.reportedEstimateUsd == null ? r.apiEquivalentUsd : null),
       bestUsd: sum(rows, (r) => r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd),
       bestReports: rows.filter((r) => (r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd) !== null).length,
       completeTokenReports: rows.filter(
@@ -22620,7 +22658,7 @@ var SpendingIntelligence = class {
         rows.push(row);
         buckets.set(id, rows);
       }
-      return [...buckets].map(([id, rows]) => ({ id, ...aggregate(rows) }));
+      return [...buckets].map(([id, rows]) => ({ id, ...key === "model" && { canonicalId: aliases.get(id) ?? id }, ...aggregate(rows) }));
     };
     const agents = /* @__PURE__ */ new Map();
     for (const row of usage) {
@@ -22661,7 +22699,58 @@ var SpendingIntelligence = class {
         }))
       ])
     );
+    if (observe) for (const r of usage) observe(
+      r.timestamp,
+      r.actualUsd != null ? "reported" : r.reportedEstimateUsd != null ? "agent" : "list",
+      r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd
+    );
     const totals = aggregate(usage);
+    const taskModels = /* @__PURE__ */ new Map();
+    for (const row of usage) if (row.taskId) {
+      const rows = taskModels.get(row.taskId) ?? [];
+      rows.push(row);
+      taskModels.set(row.taskId, rows);
+    }
+    const outcomes = new Map(this.store.db.prepare(
+      "SELECT o.id,o.status FROM outcomes o JOIN tasks t ON t.id=o.id WHERE t.project_id=? AND o.created_at>=? AND o.created_at<=?"
+    ).all(projectId, since, until).map((o) => [String(o.id), String(o.status)]));
+    const taskRecords = new Map(taskModels.size ? this.store.db.prepare(
+      `SELECT r.task_id, sum(r.kind='attempt') attempts, sum(r.kind IN ('remediation','correction')) rework
+       FROM task_records r JOIN tasks t ON t.id=r.task_id
+       WHERE t.project_id=? AND r.timestamp>=? AND r.timestamp<=? GROUP BY r.task_id`
+    ).all(projectId, since, until).map((r) => [String(r.task_id), r]) : []);
+    const tests = /* @__PURE__ */ new Map();
+    if (taskModels.size) for (const e of this.store.events(projectId, since, until, ["test_result_observed"])) {
+      if (sessionId && e.sessionId !== sessionId) continue;
+      if (activity !== "all" && (activity === "development" ? ["validation", "synthetic"].includes(e.activityKind ?? "") : (e.activityKind ?? "unclassified") !== activity)) continue;
+      const ids = associations.get(e.id);
+      if (ids?.size !== 1) continue;
+      const id = [...ids][0], result = e.metadata.result;
+      if (result !== "passed" && result !== "failed") continue;
+      const counts = tests.get(id) ?? { passed: 0, failed: 0 };
+      counts[result]++;
+      tests.set(id, counts);
+    }
+    const evidence = /* @__PURE__ */ new Map();
+    for (const [id, rows] of taskModels) {
+      const status = outcomes.get(id);
+      if (status !== "verified" && status !== "reported" && status !== "failed") continue;
+      const first = rows[0];
+      if (first.model === "unknown" || rows.some((r) => r.provider !== first.provider || r.model !== first.model)) continue;
+      const model = first.provider + "/" + first.model, category = first.category;
+      const key = JSON.stringify([model, category]);
+      const item = evidence.get(key) ?? { model, category, verified: 0, reported: 0, failed: 0, charges: 0, priced: 0, repeated: 0, reworked: 0, passedTests: 0, failedTests: 0 };
+      item[status]++;
+      if (Number(taskRecords.get(id)?.attempts) > 1) item.repeated++;
+      if (Number(taskRecords.get(id)?.rework) > 0) item.reworked++;
+      item.passedTests += tests.get(id)?.passed ?? 0;
+      item.failedTests += tests.get(id)?.failed ?? 0;
+      if (status !== "failed" && rows.every((r) => r.actualUsd != null)) {
+        item.priced++;
+        item.charges += rows.reduce((n, r) => n + r.actualUsd, 0);
+      }
+      evidence.set(key, item);
+    }
     const cacheComplete = usage.filter(
       (r) => r.input !== void 0 && r.cached !== void 0
     );
@@ -22716,10 +22805,12 @@ var SpendingIntelligence = class {
         unmatchedRequests: missing,
         note: "Partial observation; unclassified legacy activity included. Validation and synthetic events excluded. No complete billing census."
       },
+      taskEvidence: [...evidence.values()],
       breakdowns: {
         agent: [...agents].map(([id, rows]) => ({
           id,
           ...aggregate(rows),
+          cacheReports: rows.filter((r) => r.input != null && r.cached != null).length,
           actualReports: rows.filter((row) => row.actualUsd !== null).length,
           estimateReports: rows.filter((row) => row.reportedEstimateUsd !== null).length,
           observedDays: [...new Set(rows.map((row) => row.day))].slice(0, 3)
@@ -24256,6 +24347,11 @@ var LedgerStore = class {
       this.db.prepare("DELETE FROM task_history WHERE timestamp<?").run(cutoff);
       this.db.prepare("DELETE FROM task_records WHERE timestamp<?").run(cutoff);
       this.db.prepare("DELETE FROM expenses WHERE timestamp<?").run(cutoff);
+      if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='chat_model_observations'").get()) {
+        this.db.prepare("DELETE FROM chat_model_observations WHERE json_extract(snapshot,'$.checked')<?").run(cutoff.slice(0, 10));
+        this.db.prepare(`UPDATE chat_model_observations SET snapshot=json_set(snapshot,'$.changes',
+          (SELECT json_group_array(json(value)) FROM json_each(snapshot,'$.changes') WHERE json_extract(value,'$.at')>=?))`).run(cutoff);
+      }
       if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='inbox_items'").get()) {
         this.db.prepare("DELETE FROM inbox_items WHERE occurred_at<?").run(cutoff);
         this.db.prepare("DELETE FROM inbox_reads WHERE marked_at<?").run(cutoff);
@@ -24488,7 +24584,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } finally {
     store.close();
   }
-  const current = (result) => result.version === "0.6.28";
+  const current = (result) => result.version === "0.6.29";
   const validate2 = (result) => {
     if (!validDashboardUrl(result.url)) throw new Error("Invalid local dashboard URL");
     return result;
@@ -25473,7 +25569,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.28";
+  integrationVersion = "0.6.29";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25747,7 +25843,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.28 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.29 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25943,7 +26039,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.28", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.29", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
