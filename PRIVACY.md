@@ -14,9 +14,12 @@ What else leaves the Mac, when you use the feature:
   the others), under that service's own terms. YottaMod adds no AI service of its own.
 - **Plugins** (Stripe, Vercel, Google, Slack and others) talk directly to those
   services with the sign-in you gave them. Gmail and Calendar can connect several
-  Google accounts: each sign-in is its own macOS Keychain item, settings keep only
-  a random id per account, and the account's email is asked from Google when shown,
-  never saved. Disconnecting one removes only its Keychain item. Discord reads
+  Google accounts: each sign-in is its own macOS Keychain item, and settings keep only
+  a random id per account. The account's name or email, as the service gives it, is kept
+  inside that sign-in, so Plugins can say whose it was after it expires. Disconnecting
+  one removes only its sign-in, with the name. On Windows, plugin sign-ins, tokens and
+  database connection URLs are files sealed with your Windows sign-in instead of
+  Keychain items. Discord reads
   through your own bot: its token is a macOS Keychain item, and messages it reads
   go only to the chat's AI service, never into the database.
 - **Local databases** connect only to the Postgres servers you add. A connection
@@ -204,6 +207,13 @@ A hostile page can try to instruct the AI, including to send out project files
 the run can read. Hiding the panel does not turn browsing off; a new browser
 command shows it again. Turn AI browsing off in Settings, Privacy & data.
 
+## Dot panel
+
+Dot in the sidebar opens ChatGPT's own page for your OpenAI dot, in a panel on the Mac and a window on Windows. What
+you do there goes to OpenAI, under its terms. YottaMod and its chat agents don't read or drive that page, and nothing
+from it is saved in YottaMod's database. The sign-in, cookies and site storage stay on this computer, apart from the
+browser panel's, until you choose Sign out in Dot's own menu.
+
 ## Teleprompter (Beta)
 
 The recorder uses the camera and microphone only while its window is open, and saves videos to Movies › YottaMod on
@@ -224,7 +234,7 @@ your browser.
 Email applications: for a Hacker News post that asks for applications by email,
 you can send one from YottaMod. You first confirm your address with a code
 YottaMod's server (api.yottamod.com) emails you; the token it returns stays in
-macOS Keychain. When you send, your name, address, subject, message and resume go
+macOS Keychain, or on Windows in a file sealed with your Windows sign-in. When you send, your name, address, subject, message and resume go
 to that server, which checks the post on Hacker News and passes the email to
 Resend to deliver from apply.yottamod.com, with your address as Reply-To and a
 copy to you. The server keeps only keyed hashes of your address and token, the
@@ -252,10 +262,24 @@ reads them only while the Schedule tab is open and never saves, logs or sends
 them. It changes an event or reminder only when you ask on the Schedule tab
 (mark done, reschedule, edit or delete; deletes ask first), and the change syncs
 through Calendar like any edit you make there. If you connect Google there, YottaMod reads
-and changes your Google calendars directly with Google, on the Gmail and Calendar
-plugin's sign-in kept in Keychain; nothing goes through a YottaMod server. The only
-thing saved is which calendars you chose to hide, by id. Turn access off in System Settings, Privacy &
+your list of calendars, and reads and changes their events, directly with Google;
+nothing goes through a YottaMod server. Google asks you to allow Calendar only, never
+Gmail. That sign-in and the account's email address are kept in macOS Keychain, or on
+Windows in a file sealed with your Windows sign-in; settings keep only a random id.
+Google calendars from the Gmail and Calendar plugin show there too, on the plugin's
+own sign-in. Disconnecting removes the sign-in from this computer; remove YottaMod's
+access everywhere in your Google Account settings. The only thing saved from your
+calendars is which ones you chose to hide, by id. Turn access off in System Settings, Privacy &
 Security, Calendars and Reminders.
+
+Weather: when you give a city on the Daily page and open Schedule, YottaMod downloads
+the hourly forecast from the Norwegian Meteorological Institute (api.met.no). The city
+is matched to coordinates on this computer, and the request carries only the city's
+center, rounded to about a kilometer, never the city name, your own position or your
+calendar. Like any website, the institute sees your IP address, and its logs keep it
+with those coordinates. The forecast is kept in memory only. Sunrise, sunset and the
+times marked good for outside are worked out on this computer from the forecast and
+the events already on screen. Leave the city empty and no forecast is requested.
 
 Briefing: when you open the Briefing tab, YottaMod downloads public news
 headlines like a news reader: markets from CNBC and MarketWatch and national news
@@ -286,7 +310,8 @@ and carried in the pairing link's fragment, which browsers don't send to servers
 The relay passes encrypted frames between your Mac and that browser; it can't read
 them and keeps none of them. It stores only a random id for your Mac and each
 browser, hashes of their secrets, and whether you approved each browser. Your
-Mac's secret and the browser keys are in Keychain; the browser keeps its key in
+Mac's secret and the browser keys are in Keychain, or on Windows in a file sealed
+with your Windows sign-in; the browser keeps its key in
 its own site storage. A browser can see your views and use Chat, including viewing and downloading a
 chat's saved files, which travel sealed with that browser's key like everything
 else; files it attaches are saved on the Mac under the same rules. Settings,
@@ -301,7 +326,7 @@ YottaMod open.
   a purchase carries, so your licenses show up) and a session id; it doesn't store
   the address, your name or anything else from the provider. Apple's "Hide My Email"
   address is its own account and won't match a purchase made with your real address.
-  Your Mac keeps the session and the address in Keychain for 180 days, and asks the
+  Your Mac keeps the session and the address in a private file for 180 days, and asks the
   server only for your licenses and Macs, sending its license device id so it can
   mark itself. Projects and activity are never sent. Sign out in Settings › License.
   Signing in from the Mac also signs in the browser you used, and you can sign in at
@@ -461,7 +486,8 @@ requires no cloud account, API key or website connection.
 
 A local 14-day trial and purchased entitlements are separate from development
 collection. The random device identifier, trial timestamps, sensitive activation
-credential and original signed entitlement are stored in macOS Keychain, not the
+credential and original signed entitlement are stored in a private file on your Mac that
+only your macOS user can open (not in Keychain), never in the
 activity database, process arguments, URLs or telemetry. Opening the app does not
 start a trial. Expiration preserves history, exports and privacy controls.
 

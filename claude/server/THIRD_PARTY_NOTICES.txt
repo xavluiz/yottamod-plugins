@@ -2947,3 +2947,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## GeoNames city list and MET Norway forecasts
+
+Daily's weather finds a city in a list derived from GeoNames (https://www.geonames.org), licensed under
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), by way of the all-the-cities
+npm package (MIT). Changes: smaller places left out, coordinates rounded to 0.01 degrees.
+Forecasts come from the Norwegian Meteorological Institute (https://api.met.no), Creative Commons Attribution 4.0.

@@ -19759,11 +19759,15 @@ var storageReason = (error62) => error62 instanceof LicenseStorageError ? error6
 
 // packages/licensing/windows-store.ts
 var dpapi = (mode) => `$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$in=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim());$out=[Security.Cryptography.ProtectedData]::${mode}($in,[Text.Encoding]::UTF8.GetBytes('yottamod-license-v1'),[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Out.Write([Convert]::ToBase64String($out))`;
+var dpapiCommand = (mode) => ({
+  file: join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+  args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dpapi(mode)]
+});
 var powershell = (mode, data) => {
-  const root = process.env.SystemRoot || "C:\\Windows";
+  const { file: file2, args } = dpapiCommand(mode);
   const out = execFileSync(
-    join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
-    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dpapi(mode)],
+    file2,
+    args,
     { input: data.toString("base64"), encoding: "utf8", timeout: 15e3, maxBuffer: 262144, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }
   );
   return Buffer.from(out.trim(), "base64");
@@ -19834,7 +19838,7 @@ var WindowsLicenseStore = class _WindowsLicenseStore {
 };
 
 // packages/licensing/store.ts
-var KeychainLicenseStore = class {
+var MacLicenseStore = class {
   /** bridgePath is for tests only; the installed app finds the helper inside its own bundle. */
   constructor(bridgePath, timeout = 5e3) {
     this.bridgePath = bridgePath;
@@ -19843,7 +19847,7 @@ var KeychainLicenseStore = class {
   bridgePath;
   timeout;
   bridge() {
-    if (process.platform !== "darwin") throw new Error("Secure license storage requires macOS Keychain");
+    if (process.platform !== "darwin") throw new Error("Mac license storage requires macOS");
     const candidates = this.bridgePath ? [this.bridgePath] : [fileURLToPath(new URL("../../MacOS/YottaModLicenseBridge", import.meta.url)), ...["/Applications/YottaMod.app", join2(homedir2(), "Applications/YottaMod.app")].map((p) => join2(p, "Contents/MacOS/YottaModLicenseBridge"))];
     const path = candidates.find(existsSync);
     if (!path) throw new LicenseStorageError("updating", "Install the native YottaMod app to use secure licensing");
@@ -19865,25 +19869,22 @@ var KeychainLicenseStore = class {
     } catch {
       throw new LicenseStorageError("updating", "The YottaMod license helper did not answer. Existing history is unchanged.");
     }
-    if (result.ok !== true) throw new LicenseStorageError("refused", "YottaMod Keychain storage is unavailable. Existing history is unchanged.");
+    if (result.ok !== true) throw new LicenseStorageError("refused", "YottaMod license storage is unavailable. Existing history is unchanged.");
     return result;
-  }
-  authorize() {
-    this.call({ action: "authorize" }, 75e3);
   }
   read() {
     const { revision, value } = this.call({ action: "read" });
-    if (typeof revision !== "string" || value === void 0) throw new Error("Invalid Keychain response");
+    if (typeof revision !== "string" || value === void 0) throw new Error("Invalid license helper response");
     return { revision, value };
   }
   compareAndSwap(revision, value) {
     const result = this.call({ action: "compareAndSwap", revision, value });
-    if (typeof result.revision !== "string" || typeof result.updated !== "boolean") throw new Error("Invalid Keychain response");
+    if (typeof result.revision !== "string" || typeof result.updated !== "boolean") throw new Error("Invalid license helper response");
     return result.updated;
   }
 };
 function platformLicenseStore() {
-  return process.platform === "win32" ? new WindowsLicenseStore() : new KeychainLicenseStore();
+  return process.platform === "win32" ? new WindowsLicenseStore() : new MacLicenseStore();
 }
 
 // packages/licensing/provider.ts
@@ -20066,7 +20067,7 @@ var trialSchema = external_exports.object({ startedAt: external_exports.iso.date
 var stateSchema = external_exports.object({ version: external_exports.literal(1), deviceId: external_exports.uuid(), trial: trialSchema.optional(), entitlement: signedEnvelopeSchema.optional(), validation: signedEnvelopeSchema.optional(), licenseKey: external_exports.string().min(16).max(512).optional() }).strict();
 function unavailableStatus(base2, error62) {
   const storage = storageReason(error62) ?? (!base2.message && process.platform === "win32" ? "windows" : void 0);
-  const message = storage === "updating" ? "The license helper didn\u2019t answer, usually because YottaMod was being updated. Try again in a moment; your history has not been changed." : storage === "windows" ? "Windows couldn\u2019t open the encrypted license file for this account. Your history has not been changed." : storage === "refused" ? "Secure license storage is unavailable. Unlock or review Keychain access; your history has not been changed." : base2.message || "The saved license couldn\u2019t be read. Your history has not been changed.";
+  const message = storage === "updating" ? "The license helper didn\u2019t answer, usually because YottaMod was being updated. Try again in a moment; your history has not been changed." : storage === "windows" ? "Windows couldn\u2019t open the encrypted license file for this account. Your history has not been changed." : storage === "refused" ? "The license file on this Mac couldn\u2019t be opened. Your history has not been changed." : base2.message || "The saved license couldn\u2019t be read. Your history has not been changed.";
   return { ...base2, message, ...storage ? { storage } : {} };
 }
 var day = 864e5;
@@ -20077,7 +20078,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.30", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.40", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20162,6 +20163,13 @@ var LicenseService = class {
   startTrial(now = Date.now()) {
     this.update((s) => s.trial ? s : { ...s, trial: { startedAt: new Date(now).toISOString(), lastSeen: new Date(now).toISOString() } });
     return this.status(now);
+  }
+  joinTrial(startedAt, now = Date.now()) {
+    if (!Number.isSafeInteger(startedAt) || startedAt <= 0 || startedAt > now) return false;
+    const status = this.status(now);
+    if (status.status !== "not_started" && !(status.status === "trial" && Math.floor(status.trialStartedAt / 1e3) * 1e3 > startedAt)) return false;
+    this.update((s) => s.entitlement || s.trial && Date.parse(s.trial.startedAt) <= startedAt ? s : { ...s, trial: { startedAt: new Date(startedAt).toISOString(), lastSeen: s.trial?.lastSeen ?? new Date(now).toISOString() } });
+    return true;
   }
   request(state) {
     if (!state.licenseKey) throw new Error("No saved activation credential");
@@ -20606,6 +20614,17 @@ var YottaModLicenseService = class {
       return { ...c, trial: v.token, keys: v.keys };
     });
     return this.status(now);
+  }
+  /**
+   * One trial per account (Xavier, Dec 23 2026): a computer signed in to an account whose trial already started uses
+   * those dates. It can only move the start earlier, and never touches a license, a server trial or a refund.
+   */
+  joinTrial(startedAt, now = Date.now()) {
+    if (this.config.environment !== "production" || !Number.isSafeInteger(startedAt) || startedAt <= 0 || startedAt > now) return false;
+    const fits = (s) => !s?.entitlement && !s?.trial && !s?.ended && Math.floor((s?.localTrialStartedAt ?? Infinity) / 1e3) * 1e3 > startedAt;
+    if (!fits(this.read())) return false;
+    this.update((c) => fits(c) ? { ...c, localTrialStartedAt: startedAt } : c);
+    return true;
   }
   /**
    * Tells the licensing server when this Mac's trial started, so YottaMod can count trials (Xavier, Dec 18 2026).
@@ -24354,7 +24373,7 @@ var LedgerStore = class {
       if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='chat_model_observations'").get()) {
         this.db.prepare("DELETE FROM chat_model_observations WHERE json_extract(snapshot,'$.checked')<?").run(cutoff.slice(0, 10));
         this.db.prepare(`UPDATE chat_model_observations SET snapshot=json_set(snapshot,'$.changes',
-          (SELECT json_group_array(json(value)) FROM json_each(snapshot,'$.changes') WHERE json_extract(value,'$.at')>=?))`).run(cutoff);
+          json((SELECT json_group_array(json(value)) FROM json_each(snapshot,'$.changes') WHERE json_extract(value,'$.at')>=?)))`).run(cutoff);
       }
       if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='inbox_items'").get()) {
         this.db.prepare("DELETE FROM inbox_items WHERE occurred_at<?").run(cutoff);
@@ -24588,7 +24607,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } finally {
     store.close();
   }
-  const current = (result) => result.version === "0.6.30";
+  const current = (result) => result.version === "0.6.40";
   const validate2 = (result) => {
     if (!validDashboardUrl(result.url)) throw new Error("Invalid local dashboard URL");
     return result;
@@ -25573,7 +25592,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.30";
+  integrationVersion = "0.6.40";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25847,12 +25866,12 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.30 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.40 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
 license-status               Read local trial/verified license status
-trial-start                  Explicitly start the 14-day Keychain trial
+trial-start                  Explicitly start the 14-day trial
 init                         Initialize dedicated local application data
 enroll --path DIR [--name N]  Enroll exactly one Git root (default: current repo)
 projects                     List project ids and local roots
@@ -26043,7 +26062,7 @@ async function runCli(args, access = licensing2, ui = {}) {
           const launchDataDir = store.dataDir;
           const native = await nativeInstalledForStore(launchDataDir);
           const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.30", async () => {
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.40", async () => {
             await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
           });
           result = { opened: true };
