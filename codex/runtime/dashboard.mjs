@@ -40409,7 +40409,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.40" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.41" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -41027,7 +41027,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.40";
+      integrationVersion = "0.6.41";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -43843,7 +43843,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.40" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.41" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -66899,7 +66899,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.40";
+var appVersion = "0.6.41";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -67024,12 +67024,6 @@ import { join as join54 } from "node:path";
 // packages/dashboard/launch.ts
 init_define_YOTTAMOD_LICENSE_CONFIG();
 init_windows_contract();
-
-// packages/native/launch.ts
-init_define_YOTTAMOD_LICENSE_CONFIG();
-init_paths();
-
-// packages/dashboard/launch.ts
 import { createHash as createHash3, randomBytes } from "node:crypto";
 import { mkdirSync as mkdirSync2, lstatSync as lstatSync5, realpathSync as realpathSync3, existsSync as existsSync6, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "node:fs";
 import { homedir as homedir3 } from "node:os";
@@ -92300,7 +92294,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.40", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.41", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys3;
@@ -122369,7 +122363,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes10(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.40", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.41", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");

@@ -20078,7 +20078,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.40", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.41", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20922,12 +20922,22 @@ async function openNativeDashboard(run2 = promisify(execFile), applications, pla
   await run2("/usr/bin/open", ["-a", app, nativeDashboardLink + "?section=" + section], { timeout: 1e4 });
 }
 async function nativeInstalledForStore(dataDir) {
+  const usual = resolveDefaultDataDir({});
   try {
-    if (realpathSync2(dataDir) !== realpathSync2(resolveDefaultDataDir({}))) return false;
+    if (realpathSync2(dataDir) !== realpathSync2(usual)) return false;
+  } catch {
+    if (existsSync3(dataDir) || dataDir !== usual) return false;
+  }
+  return nativeInstalled();
+}
+async function openInstalledDashboard(dataDir) {
+  if (!await nativeInstalledForStore(dataDir)) return false;
+  try {
+    await openNativeDashboard();
+    return true;
   } catch {
     return false;
   }
-  return nativeInstalled();
 }
 
 // packages/core/pricing-catalog.ts
@@ -24607,7 +24617,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } finally {
     store.close();
   }
-  const current = (result) => result.version === "0.6.40";
+  const current = (result) => result.version === "0.6.41";
   const validate2 = (result) => {
     if (!validDashboardUrl(result.url)) throw new Error("Invalid local dashboard URL");
     return result;
@@ -24657,17 +24667,9 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   }
   throw new Error("Dashboard could not start. Check Node 24/26 and the existing local installation.");
 }
-async function openDashboardBrowser(url2, run2 = promisify2(execFile3), native = false, beforeBrowserFallback) {
+async function openDashboardBrowser(url2, run2 = promisify2(execFile3)) {
   if (!validDashboardUrl(url2)) throw new Error("Invalid local dashboard URL");
   const executable = process.platform === "darwin" ? "/usr/bin/open" : "xdg-open";
-  if (native) {
-    try {
-      await openNativeDashboard(run2);
-      return;
-    } catch {
-      await beforeBrowserFallback?.();
-    }
-  }
   await run2(executable, [url2], { timeout: 1e4 });
 }
 
@@ -25592,7 +25594,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.40";
+  integrationVersion = "0.6.41";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25866,7 +25868,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.40 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.41 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -25951,6 +25953,10 @@ async function runCli(args, access = licensing2, ui = {}) {
       if (positionals.length !== 1) throw new Error("Unexpected positional arguments");
       const supported = ["init", "enroll", "projects", "exclude", "include", "pause", "resume", "git", "ingest", "summary", "sessions", "decision", "outcome", "health", "recover", "retention", "export", "purge", "providers", "collection-health", "activity", "task-context", "task-record", "associate-projects", "identity", "telemetry", "dashboard", "human-activity", "serve", "open", "costs", "advise", "alerts", "monitor", "rename"];
       if (!supported.includes(command)) throw new Error("Unknown command; use --help");
+      if ((command === "open" || command === "serve") && await (ui.openApp ?? openInstalledDashboard)(defaultDataDir())) {
+        process.stdout.write(JSON.stringify({ opened: true }, null, 2) + "\n");
+        return;
+      }
       store = new LedgerStore(defaultDataDir(), { create: command === "init" });
       const intelligence = new Intelligence(store);
       const foundation = new FoundationQueries(store, adapters.capabilities());
@@ -26060,11 +26066,8 @@ async function runCli(args, access = licensing2, ui = {}) {
         case "open":
         case "serve": {
           const launchDataDir = store.dataDir;
-          const native = await nativeInstalledForStore(launchDataDir);
-          const app = await launchDashboard(launchDataDir, { native, cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
-          await (ui.openBrowser ?? openDashboardBrowser)(app.url, void 0, native && app.version === "0.6.40", async () => {
-            await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"], native: false });
-          });
+          const app = await launchDashboard(launchDataDir, { cwd: values.path ?? process.cwd(), project: values.project, all: values.all, manageProjects: values["manage-projects"] });
+          await (ui.openBrowser ?? openDashboardBrowser)(app.url);
           result = { opened: true };
           break;
         }
