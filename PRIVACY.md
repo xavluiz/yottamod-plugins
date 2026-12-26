@@ -105,18 +105,26 @@ tool details are dropped before anything is saved. Chats YottaMod runs itself ar
 their usage). If Claude Code already sends telemetry to another collector, including through managed settings,
 YottaMod leaves it alone. Turning the setting off removes exactly the keys YottaMod added.
 
-## Inbox
+## Sessions that need you
 
-Inbox lists AI sessions in tracked projects that asked for a decision, failed or finished, from the last seven days
-and never from before Inbox was added. For each session YottaMod keeps the tool, project, session id, time, what
+Daily › Code lists AI sessions in tracked projects that asked for a decision, failed or finished, from the last seven days
+and never from before the list was added. For each session YottaMod keeps the tool, project, session id, time, what
 happened, the name of the tool an approval was for and a category of failure, plus which entries you marked reviewed.
 Prompts, commands, tool output, error text and replies are never kept. Decisions and failures in YottaMod's own chats
-stay in memory and go when YottaMod closes. A paired browser never gets Inbox.
+stay in memory and go when YottaMod closes. A paired browser never gets the list.
 
-Claude Code in other windows is off until you turn it on in Inbox. Then YottaMod adds its hooks to Claude Code's
+Claude Code in other windows is off until you turn it on in Settings › Collection. Then YottaMod adds its hooks to Claude Code's
 `settings.json`. They pass each event to YottaMod on this computer, which drops everything but the fields above; the
 private key they use is in an owner-only file in YottaMod's data folder. Turning it off removes only YottaMod's hooks
 and that file.
+
+What was checked, and agents changing the same files: when Claude Code (with that switch on) or Codex (with the YottaMod
+plugin) finishes a command or an edit, YottaMod reads the command, its result and the file's path in memory, then keeps only
+the kind of check that ran (tests, browser, types, lint, build or a project check), whether it passed, failed or didn't say,
+whether it covered only some tests, and a fingerprint (SHA-256) of each changed file's path within the project. The command,
+its output, the path and the file's contents are never stored. To show file names, YottaMod matches those fingerprints
+against the project's own file list on this computer. When a session that ran a check ends, it also looks once at which uncommitted files changed
+after the check (`git status` and their times, never their contents). For YottaMod's own chats all of this stays in memory.
 
 ## LiteLLM gateway budgets
 
@@ -220,12 +228,13 @@ A hostile page can try to instruct the AI, including to send out project files
 the run can read. Hiding the panel does not turn browsing off; a new browser
 command shows it again. Turn AI browsing off in Settings, Privacy & data.
 
-## Dot panel
+## Dot and Muse panels
 
-Dot in the sidebar opens ChatGPT's own page for your OpenAI dot, in a panel on the Mac and a window on Windows. What
-you do there goes to OpenAI, under its terms. YottaMod and its chat agents don't read or drive that page, and nothing
-from it is saved in YottaMod's database. The sign-in, cookies and site storage stay on this computer, apart from the
-browser panel's, until you choose Sign out in Dot's own menu.
+Dot in the sidebar opens ChatGPT's own page for your OpenAI dot, and Muse opens Meta's own page for your Muse, in a
+panel on the Mac and a window on Windows. What you do there goes to OpenAI or Meta, under their terms. YottaMod and its
+chat agents don't read or drive those pages, and nothing from them is saved in YottaMod's database. Nothing loads until
+you press the button. Each sign-in, with its cookies and site storage, stays on this computer, apart from the other's
+and the browser panel's, until you choose Sign out in that panel's own menu.
 
 ## Teleprompter (Beta)
 
@@ -294,7 +303,7 @@ with those coordinates. The forecast is kept in memory only. Sunrise, sunset and
 times marked good for outside are worked out on this computer from the forecast and
 the events already on screen. Leave the city empty and no forecast is requested.
 
-Briefing: when you open the Briefing tab, YottaMod downloads public news
+News: when you open the News tab, YottaMod downloads public news
 headlines like a news reader: markets from CNBC and MarketWatch and national news
 from NPR (the BBC outside the US), and, if you type a city, local headlines from
 Google News, whose request carries that city. If you choose Use my location,
