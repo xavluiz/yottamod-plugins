@@ -105,6 +105,19 @@ tool details are dropped before anything is saved. Chats YottaMod runs itself ar
 their usage). If Claude Code already sends telemetry to another collector, including through managed settings,
 YottaMod leaves it alone. Turning the setting off removes exactly the keys YottaMod added.
 
+## Inbox
+
+Inbox lists AI sessions in tracked projects that asked for a decision, failed or finished, from the last seven days
+and never from before Inbox was added. For each session YottaMod keeps the tool, project, session id, time, what
+happened, the name of the tool an approval was for and a category of failure, plus which entries you marked reviewed.
+Prompts, commands, tool output, error text and replies are never kept. Decisions and failures in YottaMod's own chats
+stay in memory and go when YottaMod closes. A paired browser never gets Inbox.
+
+Claude Code in other windows is off until you turn it on in Inbox. Then YottaMod adds its hooks to Claude Code's
+`settings.json`. They pass each event to YottaMod on this computer, which drops everything but the fields above; the
+private key they use is in an owner-only file in YottaMod's data folder. Turning it off removes only YottaMod's hooks
+and that file.
+
 ## LiteLLM gateway budgets
 
 When a Claude Code profile's `settings.json` points Claude Code at a LiteLLM gateway (`ANTHROPIC_BASE_URL`

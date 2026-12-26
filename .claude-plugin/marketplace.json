@@ -10,7 +10,7 @@
       "name": "yottamod",
       "source": "./claude",
       "description": "Your AI. Under control. Ask Claude about AI spend, usage, verified outcomes and unfinished work in one enrolled YottaMod project, read from your local data.",
-      "version": "0.6.41"
+      "version": "0.6.42"
     }
   ]
 }

@@ -20078,7 +20078,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.41", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.46", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -21928,8 +21928,14 @@ var EVENT_TYPES = [
   "editor_interval",
   "chat_run_started",
   "chat_run_finished",
-  "chat_outcome_reported"
+  "chat_outcome_reported",
+  // Inbox (Dec 2026): when a session outside YottaMod asks its person something, moves on, or fails.
+  "turn_started",
+  "approval_requested",
+  "approval_resolved",
+  "turn_failed"
 ];
+var TURN_FAILURES = ["rate_limit", "sign_in", "billing", "server", "request", "output_limit", "unknown"];
 var identifier2 = external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_.:/@+-]+$/);
 var EventSchema = external_exports.object({
   id: identifier2.default(() => randomUUID4()),
@@ -21960,6 +21966,10 @@ var metadataSchemas = {
   session_resumed: external_exports.object({ source: external_exports.literal("resume").optional() }),
   session_stopped: external_exports.object({ reason: external_exports.enum(["other", "explicit"]).optional() }),
   session_interrupted: external_exports.object({ turn_id: identifier2.optional() }),
+  turn_started: external_exports.object({}),
+  approval_requested: external_exports.object({ tool_name: identifier2.optional(), asks: external_exports.enum(["permission", "question", "plan"]) }),
+  approval_resolved: external_exports.object({}),
+  turn_failed: external_exports.object({ reason: external_exports.enum(TURN_FAILURES) }),
   turn_completed: external_exports.object({ turn_id: identifier2.optional() }),
   repository_identified: external_exports.object({}),
   branch_changed: external_exports.object({ branch: external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_./-]+$/) }),
@@ -22000,7 +22010,7 @@ function normalizeEvent(input2) {
     if (typeof value === "string" && redact(value) !== value) delete event.metadata[key];
   }
   event.metadata = metadataSchemas[event.type].parse(event.metadata);
-  if (event.type.startsWith("session_") || event.type.startsWith("tool_") || event.type === "turn_completed" || event.type === "usage_reported" || event.type === "model_request_observed") {
+  if (event.type.startsWith("session_") || event.type.startsWith("tool_") || event.type.startsWith("turn_") || event.type.startsWith("approval_") || event.type === "usage_reported" || event.type === "model_request_observed") {
     if (!event.sessionId) throw new Error("Session event requires sessionId");
   }
   if (event.type === "editor_interval") {
@@ -24617,7 +24627,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } finally {
     store.close();
   }
-  const current = (result) => result.version === "0.6.41";
+  const current = (result) => result.version === "0.6.46";
   const validate2 = (result) => {
     if (!validDashboardUrl(result.url)) throw new Error("Invalid local dashboard URL");
     return result;
@@ -25435,10 +25445,10 @@ var CursorAdapter = class {
         out.push(normalizeEvent({ ...base2, id: stableId([out[0].id, "interrupt"]), type: "session_interrupted", metadata: {} }));
       return out;
     }
-    const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p.status === "aborted" ? "session_interrupted" : "turn_completed" : void 0;
+    const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p.status === "aborted" ? "session_interrupted" : p.status === "error" ? "turn_failed" : "turn_completed" : void 0;
     if (!type)
       return [];
-    return [normalizeEvent({ ...base2, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID8(), type, metadata: {} })];
+    return [normalizeEvent({ ...base2, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID8(), type, metadata: type === "turn_failed" ? { reason: "unknown" } : {} })];
   }
 };
 
@@ -25462,6 +25472,7 @@ import { randomUUID as randomUUID9 } from "node:crypto";
 function record2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
+var toolName = (value) => typeof value === "string" && /^[a-zA-Z0-9_.:/@+-]{1,200}$/.test(value) ? { tool_name: value } : {};
 var CodexAdapter = class {
   provider = "codex";
   integrationVersion = "0.2.0";
@@ -25473,7 +25484,7 @@ var CodexAdapter = class {
   normalize(payload, context) {
     const input2 = record2(payload);
     if (typeof input2.session_id !== "string") return [];
-    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop"].includes(String(input2.hook_event_name))) return [];
+    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop", "PermissionRequest"].includes(String(input2.hook_event_name))) return [];
     const base2 = { timestamp: context.timestamp, provider: this.provider, sessionId: input2.session_id, projectId: context.projectId, confidence: "observed", schemaVersion: 1 };
     let type;
     let metadata = {};
@@ -25494,6 +25505,10 @@ var CodexAdapter = class {
       case "Interrupt":
         type = "session_interrupted";
         metadata = { turn_id: input2.turn_id };
+        break;
+      case "PermissionRequest":
+        type = "approval_requested";
+        metadata = { asks: "permission", ...toolName(input2.tool_name) };
         break;
       case "Stop":
         type = "turn_completed";
@@ -25594,7 +25609,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.41";
+  integrationVersion = "0.6.46";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25639,6 +25654,15 @@ var GeminiCliAdapter = class {
         id: opaqueId2(p.timestamp, "end") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID11(),
         type: "session_stopped",
         metadata: { reason }
+      })];
+    }
+    if (event === "Notification") {
+      if (p.notification_type !== "ToolPermission") return [];
+      return [normalizeEvent({
+        ...base2,
+        id: opaqueId2(p.timestamp, "ask") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID11(),
+        type: "approval_requested",
+        metadata: { asks: "permission" }
       })];
     }
     if (event === "AfterAgent") {
@@ -25868,7 +25892,7 @@ function ingestTelemetry(store, input2) {
 import { parseArgs } from "node:util";
 import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
 import { resolve as resolve2, dirname as dirname3 } from "node:path";
-var help = `YottaMod 0.6.41 \u2014 Your AI. Under control.
+var help = `YottaMod 0.6.46 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 

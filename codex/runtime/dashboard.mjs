@@ -15292,10 +15292,10 @@ function _properties(shape, params) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _mime(types2, params) {
+function _mime(types3, params) {
   return new $ZodCheckMimeType({
     check: "mime_type",
-    mime: types2,
+    mime: types3,
     ...normalizeParams(params)
   });
 }
@@ -15899,7 +15899,7 @@ function compactTypeUnion(schema2) {
   const options = schema2.anyOf;
   if (!Array.isArray(options) || options.length === 0 || schema2.type !== void 0)
     return;
-  const types2 = [];
+  const types3 = [];
   for (const option of options) {
     if (!option || typeof option !== "object")
       return;
@@ -15911,12 +15911,12 @@ function compactTypeUnion(schema2) {
     for (const member of Array.isArray(type) ? type : [type]) {
       if (typeof member !== "string")
         return;
-      if (!types2.includes(member))
-        types2.push(member);
+      if (!types3.includes(member))
+        types3.push(member);
     }
   }
   delete schema2.anyOf;
-  schema2.type = types2.length === 1 ? types2[0] : types2;
+  schema2.type = types3.length === 1 ? types3[0] : types3;
 }
 function undeclaredConstraint(member) {
   const extra = member.additionalProperties;
@@ -16294,8 +16294,8 @@ function stringifyKeyNames(bySchema, json5, visited) {
     if (mapped.some((branch, i2) => branch !== branches[i2]))
       json5 = { ...json5, [keyword]: mapped };
   }
-  const types2 = Array.isArray(json5.type) ? json5.type : [json5.type];
-  const numericType = !types2.includes("string") && types2.some((t) => t === "number" || t === "integer");
+  const types3 = Array.isArray(json5.type) ? json5.type : [json5.type];
+  const numericType = !types3.includes("string") && types3.some((t) => t === "number" || t === "integer");
   const values = json5.enum ?? (json5.const !== void 0 ? [json5.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json5;
@@ -16308,7 +16308,7 @@ function stringifyKeyNames(bySchema, json5, visited) {
     return rest;
   rest.type = "string";
   if (!values)
-    rest.pattern = (types2.includes("number") ? number : integer).source;
+    rest.pattern = (types3.includes("number") ? number : integer).source;
   return rest;
 }
 function rewriteKeyNames(ctx) {
@@ -19050,7 +19050,7 @@ var init_schemas2 = __esm({
       inst._zod.processJSONSchema = (ctx, json5, params) => fileProcessor(inst, ctx, json5, params);
       inst.min = (size, params) => inst.check(_minSize(size, params));
       inst.max = (size, params) => inst.check(_maxSize(size, params));
-      inst.mime = (types2, params) => inst.check(_mime(Array.isArray(types2) ? types2 : [types2], params));
+      inst.mime = (types3, params) => inst.check(_mime(Array.isArray(types3) ? types3 : [types3], params));
     });
     ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
       _ensureDefaultMemoizer();
@@ -20935,7 +20935,7 @@ function normalizeEvent(input3) {
     if (typeof value === "string" && redact(value) !== value) delete event.metadata[key6];
   }
   event.metadata = metadataSchemas[event.type].parse(event.metadata);
-  if (event.type.startsWith("session_") || event.type.startsWith("tool_") || event.type === "turn_completed" || event.type === "usage_reported" || event.type === "model_request_observed") {
+  if (event.type.startsWith("session_") || event.type.startsWith("tool_") || event.type.startsWith("turn_") || event.type.startsWith("approval_") || event.type === "usage_reported" || event.type === "model_request_observed") {
     if (!event.sessionId) throw new Error("Session event requires sessionId");
   }
   if (event.type === "editor_interval") {
@@ -20961,7 +20961,7 @@ function sameEventFacts(a, b) {
   };
   return JSON.stringify(facts(a)) === JSON.stringify(facts(b));
 }
-var EVENT_TYPES, identifier, EventSchema, metadataSchemas, toolSchema;
+var EVENT_TYPES, TURN_FAILURES, identifier, EventSchema, metadataSchemas, toolSchema;
 var init_events = __esm({
   "packages/core/events.ts"() {
     "use strict";
@@ -20988,8 +20988,14 @@ var init_events = __esm({
       "editor_interval",
       "chat_run_started",
       "chat_run_finished",
-      "chat_outcome_reported"
+      "chat_outcome_reported",
+      // Inbox (Dec 2026): when a session outside YottaMod asks its person something, moves on, or fails.
+      "turn_started",
+      "approval_requested",
+      "approval_resolved",
+      "turn_failed"
     ];
+    TURN_FAILURES = ["rate_limit", "sign_in", "billing", "server", "request", "output_limit", "unknown"];
     identifier = external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_.:/@+-]+$/);
     EventSchema = external_exports.object({
       id: identifier.default(() => randomUUID2()),
@@ -21017,6 +21023,10 @@ var init_events = __esm({
       session_resumed: external_exports.object({ source: external_exports.literal("resume").optional() }),
       session_stopped: external_exports.object({ reason: external_exports.enum(["other", "explicit"]).optional() }),
       session_interrupted: external_exports.object({ turn_id: identifier.optional() }),
+      turn_started: external_exports.object({}),
+      approval_requested: external_exports.object({ tool_name: identifier.optional(), asks: external_exports.enum(["permission", "question", "plan"]) }),
+      approval_resolved: external_exports.object({}),
+      turn_failed: external_exports.object({ reason: external_exports.enum(TURN_FAILURES) }),
       turn_completed: external_exports.object({ turn_id: identifier.optional() }),
       repository_identified: external_exports.object({}),
       branch_changed: external_exports.object({ branch: external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_./-]+$/) }),
@@ -21517,9 +21527,9 @@ var init_storage = __esm({
         return this.db.prepare("SELECT payload FROM events WHERE project_id=? AND provider=? AND session_id=? ORDER BY timestamp,id").all(projectId, provider4, sessionId2).map((row) => JSON.parse(String(row.payload)));
       }
       /** `types` leaves other events in the database: reading every tool event to add up usage froze a long history for seconds (Dec 22 2026). */
-      events(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), types2) {
+      events(projectId, since = "1970-01-01T00:00:00.000Z", until = (/* @__PURE__ */ new Date()).toISOString(), types3) {
         if (projectId) this.project(projectId);
-        return this.db.prepare(`SELECT e.payload FROM events e JOIN projects p ON p.id=e.project_id WHERE p.excluded=0 AND e.timestamp>=? AND e.timestamp<=? ${projectId ? "AND p.id=?" : ""} ${types2 ? "AND e.type IN (SELECT value FROM json_each(?))" : ""} ORDER BY e.timestamp,e.id`).all(since, until, ...projectId ? [projectId] : [], ...types2 ? [JSON.stringify(types2)] : []).map((row) => JSON.parse(String(row.payload)));
+        return this.db.prepare(`SELECT e.payload FROM events e JOIN projects p ON p.id=e.project_id WHERE p.excluded=0 AND e.timestamp>=? AND e.timestamp<=? ${projectId ? "AND p.id=?" : ""} ${types3 ? "AND e.type IN (SELECT value FROM json_each(?))" : ""} ORDER BY e.timestamp,e.id`).all(since, until, ...projectId ? [projectId] : [], ...types3 ? [JSON.stringify(types3)] : []).map((row) => JSON.parse(String(row.payload)));
       }
       sessionRows(projectId) {
         if (projectId) this.project(projectId);
@@ -22080,11 +22090,11 @@ var init_providers = __esm({
     activeProviders = aiProviders.filter((provider4) => !("paused" in provider4 && provider4.paused));
     pausedProviderIds = aiProviders.filter((provider4) => !activeProviders.includes(provider4)).map((provider4) => provider4.id);
     listed = (field) => activeProviders.filter((provider4) => field in provider4 && provider4[field]);
-    names2 = (products, join55) => products.length < 2 ? products.join("") : products.slice(0, -1).join(", ") + " " + join55 + " " + products.at(-1);
+    names2 = (products, join56) => products.length < 2 ? products.join("") : products.slice(0, -1).join(", ") + " " + join56 + " " + products.at(-1);
     pluginAgentIds = listed("plugins").map((provider4) => provider4.agent);
     webAgentIds = listed("webTools").map((provider4) => provider4.agent);
-    pluginProducts = (join55 = "and") => names2(listed("plugins").map((provider4) => provider4.name === "Anthropic" || provider4.name === "OpenAI" ? provider4.product : provider4.name), join55);
-    webProducts = (join55 = "and") => names2(listed("webTools").map((provider4) => provider4.product), join55);
+    pluginProducts = (join56 = "and") => names2(listed("plugins").map((provider4) => provider4.name === "Anthropic" || provider4.name === "OpenAI" ? provider4.product : provider4.name), join56);
+    webProducts = (join56 = "and") => names2(listed("webTools").map((provider4) => provider4.product), join56);
     pluginGaps = () => names2(activeProviders.filter((provider4) => provider4.chat && !("plugins" in provider4 && provider4.plugins)).map((provider4) => provider4.name), "and");
   }
 });
@@ -23568,37 +23578,37 @@ var require_dataType = __commonJS({
       DataType2[DataType2["Wrong"] = 1] = "Wrong";
     })(DataType || (exports.DataType = DataType = {}));
     function getSchemaTypes(schema2) {
-      const types2 = getJSONTypes(schema2.type);
-      const hasNull = types2.includes("null");
+      const types3 = getJSONTypes(schema2.type);
+      const hasNull = types3.includes("null");
       if (hasNull) {
         if (schema2.nullable === false)
           throw new Error("type: null contradicts nullable: false");
       } else {
-        if (!types2.length && schema2.nullable !== void 0) {
+        if (!types3.length && schema2.nullable !== void 0) {
           throw new Error('"nullable" cannot be used without "type"');
         }
         if (schema2.nullable === true)
-          types2.push("null");
+          types3.push("null");
       }
-      return types2;
+      return types3;
     }
     exports.getSchemaTypes = getSchemaTypes;
     function getJSONTypes(ts) {
-      const types2 = Array.isArray(ts) ? ts : ts ? [ts] : [];
-      if (types2.every(rules_1.isJSONType))
-        return types2;
-      throw new Error("type must be JSONType or JSONType[]: " + types2.join(","));
+      const types3 = Array.isArray(ts) ? ts : ts ? [ts] : [];
+      if (types3.every(rules_1.isJSONType))
+        return types3;
+      throw new Error("type must be JSONType or JSONType[]: " + types3.join(","));
     }
     exports.getJSONTypes = getJSONTypes;
-    function coerceAndCheckDataType(it, types2) {
+    function coerceAndCheckDataType(it, types3) {
       const { gen, data, opts } = it;
-      const coerceTo = coerceToTypes(types2, opts.coerceTypes);
-      const checkTypes = types2.length > 0 && !(coerceTo.length === 0 && types2.length === 1 && (0, applicability_1.schemaHasRulesForType)(it, types2[0]));
+      const coerceTo = coerceToTypes(types3, opts.coerceTypes);
+      const checkTypes = types3.length > 0 && !(coerceTo.length === 0 && types3.length === 1 && (0, applicability_1.schemaHasRulesForType)(it, types3[0]));
       if (checkTypes) {
-        const wrongType = checkDataTypes(types2, data, opts.strictNumbers, DataType.Wrong);
+        const wrongType = checkDataTypes(types3, data, opts.strictNumbers, DataType.Wrong);
         gen.if(wrongType, () => {
           if (coerceTo.length)
-            coerceData(it, types2, coerceTo);
+            coerceData(it, types3, coerceTo);
           else
             reportTypeError(it);
         });
@@ -23607,15 +23617,15 @@ var require_dataType = __commonJS({
     }
     exports.coerceAndCheckDataType = coerceAndCheckDataType;
     var COERCIBLE = /* @__PURE__ */ new Set(["string", "number", "integer", "boolean", "null"]);
-    function coerceToTypes(types2, coerceTypes) {
-      return coerceTypes ? types2.filter((t) => COERCIBLE.has(t) || coerceTypes === "array" && t === "array") : [];
+    function coerceToTypes(types3, coerceTypes) {
+      return coerceTypes ? types3.filter((t) => COERCIBLE.has(t) || coerceTypes === "array" && t === "array") : [];
     }
-    function coerceData(it, types2, coerceTo) {
+    function coerceData(it, types3, coerceTo) {
       const { gen, data, opts } = it;
       const dataType = gen.let("dataType", (0, codegen_1._)`typeof ${data}`);
       const coerced = gen.let("coerced", (0, codegen_1._)`undefined`);
       if (opts.coerceTypes === "array") {
-        gen.if((0, codegen_1._)`${dataType} == 'object' && Array.isArray(${data}) && ${data}.length == 1`, () => gen.assign(data, (0, codegen_1._)`${data}[0]`).assign(dataType, (0, codegen_1._)`typeof ${data}`).if(checkDataTypes(types2, data, opts.strictNumbers), () => gen.assign(coerced, data)));
+        gen.if((0, codegen_1._)`${dataType} == 'object' && Array.isArray(${data}) && ${data}.length == 1`, () => gen.assign(data, (0, codegen_1._)`${data}[0]`).assign(dataType, (0, codegen_1._)`typeof ${data}`).if(checkDataTypes(types3, data, opts.strictNumbers), () => gen.assign(coerced, data)));
       }
       gen.if((0, codegen_1._)`${coerced} !== undefined`);
       for (const t of coerceTo) {
@@ -23691,19 +23701,19 @@ var require_dataType = __commonJS({
         return checkDataType(dataTypes[0], data, strictNums, correct);
       }
       let cond;
-      const types2 = (0, util_1.toHash)(dataTypes);
-      if (types2.array && types2.object) {
+      const types3 = (0, util_1.toHash)(dataTypes);
+      if (types3.array && types3.object) {
         const notObj = (0, codegen_1._)`typeof ${data} != "object"`;
-        cond = types2.null ? notObj : (0, codegen_1._)`!${data} || ${notObj}`;
-        delete types2.null;
-        delete types2.array;
-        delete types2.object;
+        cond = types3.null ? notObj : (0, codegen_1._)`!${data} || ${notObj}`;
+        delete types3.null;
+        delete types3.array;
+        delete types3.object;
       } else {
         cond = codegen_1.nil;
       }
-      if (types2.number)
-        delete types2.integer;
-      for (const t in types2)
+      if (types3.number)
+        delete types3.integer;
+      for (const t in types3)
         cond = (0, codegen_1.and)(cond, checkDataType(t, data, strictNums, correct));
       return cond;
     }
@@ -24516,9 +24526,9 @@ var require_validate = __commonJS({
     function typeAndKeywords(it, errsCount) {
       if (it.opts.jtd)
         return schemaKeywords(it, [], false, errsCount);
-      const types2 = (0, dataType_1.getSchemaTypes)(it.schema);
-      const checkedTypes = (0, dataType_1.coerceAndCheckDataType)(it, types2);
-      schemaKeywords(it, types2, !checkedTypes, errsCount);
+      const types3 = (0, dataType_1.getSchemaTypes)(it.schema);
+      const checkedTypes = (0, dataType_1.coerceAndCheckDataType)(it, types3);
+      schemaKeywords(it, types3, !checkedTypes, errsCount);
     }
     function checkRefsAndKeywords(it) {
       const { schema: schema2, errSchemaPath, opts, self } = it;
@@ -24568,7 +24578,7 @@ var require_validate = __commonJS({
       if (items instanceof codegen_1.Name)
         gen.assign((0, codegen_1._)`${evaluated}.items`, items);
     }
-    function schemaKeywords(it, types2, typeErrors, errsCount) {
+    function schemaKeywords(it, types3, typeErrors, errsCount) {
       const { gen, schema: schema2, data, allErrors, opts, self } = it;
       const { RULES } = self;
       if (schema2.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema2, RULES))) {
@@ -24576,7 +24586,7 @@ var require_validate = __commonJS({
         return;
       }
       if (!opts.jtd)
-        checkStrictTypes(it, types2);
+        checkStrictTypes(it, types3);
       gen.block(() => {
         for (const group of RULES.rules)
           groupKeywords(group);
@@ -24588,7 +24598,7 @@ var require_validate = __commonJS({
         if (group.type) {
           gen.if((0, dataType_2.checkDataType)(group.type, data, opts.strictNumbers));
           iterateKeywords(it, group);
-          if (types2.length === 1 && types2[0] === group.type && typeErrors) {
+          if (types3.length === 1 && types3[0] === group.type && typeErrors) {
             gen.else();
             (0, dataType_2.reportTypeError)(it);
           }
@@ -24612,27 +24622,27 @@ var require_validate = __commonJS({
         }
       });
     }
-    function checkStrictTypes(it, types2) {
+    function checkStrictTypes(it, types3) {
       if (it.schemaEnv.meta || !it.opts.strictTypes)
         return;
-      checkContextTypes(it, types2);
+      checkContextTypes(it, types3);
       if (!it.opts.allowUnionTypes)
-        checkMultipleTypes(it, types2);
+        checkMultipleTypes(it, types3);
       checkKeywordTypes(it, it.dataTypes);
     }
-    function checkContextTypes(it, types2) {
-      if (!types2.length)
+    function checkContextTypes(it, types3) {
+      if (!types3.length)
         return;
       if (!it.dataTypes.length) {
-        it.dataTypes = types2;
+        it.dataTypes = types3;
         return;
       }
-      types2.forEach((t) => {
+      types3.forEach((t) => {
         if (!includesType(it.dataTypes, t)) {
           strictTypesError(it, `type "${t}" not allowed by context "${it.dataTypes.join(",")}"`);
         }
       });
-      narrowSchemaTypes(it, types2);
+      narrowSchemaTypes(it, types3);
     }
     function checkMultipleTypes(it, ts) {
       if (ts.length > 1 && !(ts.length === 2 && ts.includes("null"))) {
@@ -31020,9 +31030,9 @@ var require_type_overrides = __commonJS({
   "node_modules/pg/lib/type-overrides.js"(exports, module) {
     "use strict";
     init_define_YOTTAMOD_LICENSE_CONFIG();
-    var types2 = require_pg_types();
+    var types3 = require_pg_types();
     function TypeOverrides2(userTypes) {
-      this._types = userTypes || types2;
+      this._types = userTypes || types3;
       this.text = {};
       this.binary = {};
     }
@@ -31397,17 +31407,17 @@ var require_result = __commonJS({
   "node_modules/pg/lib/result.js"(exports, module) {
     "use strict";
     init_define_YOTTAMOD_LICENSE_CONFIG();
-    var types2 = require_pg_types();
+    var types3 = require_pg_types();
     var matchRegexp = /^([A-Za-z]+)(?: (\d+))?(?: (\d+))?/;
     var Result2 = class {
-      constructor(rowMode, types3) {
+      constructor(rowMode, types4) {
         this.command = null;
         this.rowCount = null;
         this.oid = null;
         this.rows = [];
         this.fields = [];
         this._parsers = void 0;
-        this._types = types3;
+        this._types = types4;
         this.RowCtor = null;
         this.rowAsArray = rowMode === "array";
         if (this.rowAsArray) {
@@ -31474,7 +31484,7 @@ var require_result = __commonJS({
           if (this._types) {
             this._parsers[i2] = this._types.getTypeParser(desc.dataTypeID, desc.format || "text");
           } else {
-            this._parsers[i2] = types2.getTypeParser(desc.dataTypeID, desc.format || "text");
+            this._parsers[i2] = types3.getTypeParser(desc.dataTypeID, desc.format || "text");
           }
         }
         this._prebuiltEmptyResultObject = { ...row };
@@ -32025,11 +32035,11 @@ var require_serializer = __commonJS({
         console.error("You supplied %s (%s)", name2, name2.length);
         console.error("This can cause conflicts and silent errors executing queries");
       }
-      const types2 = query2.types || emptyArray;
-      const len = types2.length;
+      const types3 = query2.types || emptyArray;
+      const len = types3.length;
       const buffer = writer.addCString(name2).addCString(query2.text).addInt16(len);
       for (let i2 = 0; i2 < len; i2++) {
-        buffer.addInt32(types2[i2]);
+        buffer.addInt32(types3[i2]);
       }
       return writer.flush(
         80
@@ -37156,7 +37166,7 @@ var init_advisor = __esm({
         const task = this.store.db.prepare("SELECT title,status FROM outcomes WHERE project_id=? AND id=?").get(projectId, taskId);
         if (!task) throw new Error("Unknown task");
         const c = new SpendingIntelligence(this.store).classifications(projectId).get(taskId);
-        const failures = this.store.db.prepare(
+        const failures2 = this.store.db.prepare(
           "SELECT payload FROM task_history WHERE task_id=? ORDER BY timestamp DESC LIMIT 100"
         ).all(taskId).map((r) => JSON.parse(String(r.payload))).filter((r) => r.status === "failed" && r.source === "user").length;
         return this.recommend(
@@ -37166,7 +37176,7 @@ var init_advisor = __esm({
             taskId,
             category: c?.category,
             complexity: c?.complexity,
-            unsuccessfulAttempts: failures,
+            unsuccessfulAttempts: failures2,
             independentReview: c?.complexity === "complex"
           },
           now,
@@ -40371,12 +40381,12 @@ function runAcp(options, input3, notify) {
         const action = typeof params?.toolCall?.title === "string" ? params.toolCall.title : name2 + " tool request";
         const option = params?.options?.find((value) => value.kind === "allow_once");
         const tool3 = [params?.toolCall?.rawInput?.tool_name, params?.toolCall?.title].find((value) => typeof value === "string");
-        const ours3 = tool3 !== void 0 && servers.some((server) => tool3.startsWith(server.name) && /^(__|-|\/|\.|:)/.test(tool3.slice(server.name.length)));
+        const ours4 = tool3 !== void 0 && servers.some((server) => tool3.startsWith(server.name) && /^(__|-|\/|\.|:)/.test(tool3.slice(server.name.length)));
         const web = params?.toolCall?.kind === "fetch" || [params?.toolCall?.rawInput?.tool_name, params?.toolCall?.title].some((value) => typeof value === "string" && /^web[_ ]?(search|fetch)\b/i.test(value));
         if (web && params.sessionId === sessionId2 && !input3.webSearch) {
           send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "cancelled" } } });
           notify({ type: "operation_notice", text: "Web search is off. Turn on Web search in Plugins to let " + name2 + " search the web and read pages." });
-        } else if ((ours3 || web) && option && params.sessionId === sessionId2) {
+        } else if ((ours4 || web) && option && params.sessionId === sessionId2) {
           send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "selected", optionId: option.optionId } } });
         } else if (input3.permissions === "read-only" || !option || params.sessionId !== sessionId2) {
           send({ jsonrpc: "2.0", id: message3.id, result: { outcome: { outcome: "cancelled" } } });
@@ -40409,7 +40419,7 @@ function runAcp(options, input3, notify) {
   let refused = false;
   void (async () => {
     try {
-      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.41" } });
+      const hello = await request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "yottamod", version: "0.6.46" } });
       const method = options.authMethods?.find((id2) => hello.authMethods?.some((offered2) => offered2.id === id2));
       if (method) await request("authenticate", { methodId: method });
       if (hello?.agentCapabilities?.mcpCapabilities?.http !== true) servers = [];
@@ -40835,10 +40845,10 @@ var init_cursor = __esm({
             out.push(normalizeEvent({ ...base3, id: stableId([out[0].id, "interrupt"]), type: "session_interrupted", metadata: {} }));
           return out;
         }
-        const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p2.status === "aborted" ? "session_interrupted" : "turn_completed" : void 0;
+        const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p2.status === "aborted" ? "session_interrupted" : p2.status === "error" ? "turn_failed" : "turn_completed" : void 0;
         if (!type)
           return [];
-        return [normalizeEvent({ ...base3, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID10(), type, metadata: {} })];
+        return [normalizeEvent({ ...base3, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID10(), type, metadata: type === "turn_failed" ? { reason: "unknown" } : {} })];
       }
     };
   }
@@ -40873,12 +40883,13 @@ import { randomUUID as randomUUID11 } from "node:crypto";
 function record2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
-var CodexAdapter;
+var toolName, CodexAdapter;
 var init_codex = __esm({
   "packages/collector/codex.ts"() {
     "use strict";
     init_define_YOTTAMOD_LICENSE_CONFIG();
     init_events();
+    toolName = (value) => typeof value === "string" && /^[a-zA-Z0-9_.:/@+-]{1,200}$/.test(value) ? { tool_name: value } : {};
     CodexAdapter = class {
       provider = "codex";
       integrationVersion = "0.2.0";
@@ -40890,7 +40901,7 @@ var init_codex = __esm({
       normalize(payload, context2) {
         const input3 = record2(payload);
         if (typeof input3.session_id !== "string") return [];
-        if (typeof input3.agent_id === "string" && !["SubagentStart", "SubagentStop"].includes(String(input3.hook_event_name))) return [];
+        if (typeof input3.agent_id === "string" && !["SubagentStart", "SubagentStop", "PermissionRequest"].includes(String(input3.hook_event_name))) return [];
         const base3 = { timestamp: context2.timestamp, provider: this.provider, sessionId: input3.session_id, projectId: context2.projectId, confidence: "observed", schemaVersion: 1 };
         let type;
         let metadata = {};
@@ -40911,6 +40922,10 @@ var init_codex = __esm({
           case "Interrupt":
             type = "session_interrupted";
             metadata = { turn_id: input3.turn_id };
+            break;
+          case "PermissionRequest":
+            type = "approval_requested";
+            metadata = { asks: "permission", ...toolName(input3.tool_name) };
             break;
           case "Stop":
             type = "turn_completed";
@@ -41027,7 +41042,7 @@ var init_gemini = __esm({
     );
     GeminiCliAdapter = class {
       provider = "gemini_cli";
-      integrationVersion = "0.6.41";
+      integrationVersion = "0.6.46";
       capabilities = {
         sessions: "supported",
         tools: "supported",
@@ -41072,6 +41087,15 @@ var init_gemini = __esm({
             id: opaqueId2(p2.timestamp, "end") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID13(),
             type: "session_stopped",
             metadata: { reason }
+          })];
+        }
+        if (event === "Notification") {
+          if (p2.notification_type !== "ToolPermission") return [];
+          return [normalizeEvent({
+            ...base3,
+            id: opaqueId2(p2.timestamp, "ask") ? stableId([this.provider, context2.projectId, sessionId2, event, p2.timestamp]) : randomUUID13(),
+            type: "approval_requested",
+            metadata: { asks: "permission" }
           })];
         }
         if (event === "AfterAgent") {
@@ -41429,7 +41453,7 @@ async function startOtlpReceiver(options) {
     if (req.method !== "POST") return reply(405, { message: "POST only" });
     if (!authorized(req)) return reply(401, { message: "Unauthorized" });
     const path2 = (req.url ?? "").split("?")[0];
-    if (!["/v1/logs", "/v1/metrics", "/v1/traces"].includes(path2 ?? "")) return reply(404, { message: "Unknown signal" });
+    if (!["/v1/logs", "/v1/metrics", "/v1/traces", "/v1/claude-sessions"].includes(path2 ?? "")) return reply(404, { message: "Unknown signal" });
     if (!/^application\/json\b/i.test(req.headers["content-type"] ?? "")) return reply(415, { message: "Send OTLP as http/json" });
     const chunks = [];
     let size = 0, tooLarge = false;
@@ -41444,6 +41468,15 @@ async function startOtlpReceiver(options) {
     });
     req.on("end", () => {
       if (tooLarge) return;
+      if (path2 === "/v1/claude-sessions") {
+        try {
+          options.onSession?.(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+        } catch {
+        }
+        res.writeHead(200);
+        res.end();
+        return;
+      }
       if (path2 !== "/v1/logs") return reply(200);
       let body;
       try {
@@ -43843,7 +43876,7 @@ var init_codex2 = __esm({
       }
       async initialize() {
         await this.request("initialize", {
-          clientInfo: { name: "yottamod-chat", version: "0.6.41" },
+          clientInfo: { name: "yottamod-chat", version: "0.6.46" },
           capabilities: {}
         });
         this.send({ method: "initialized" });
@@ -44170,7 +44203,24 @@ var init_codex2 = __esm({
         let lastAnswerItem;
         let currentThreadId, currentTurnId, resumedThread = false;
         const baseline = {};
+        const userMessages = /* @__PURE__ */ new Set(), replies = /* @__PURE__ */ new Set();
+        let waiting = 0, owesReply = false;
+        const userMessage = (id2) => {
+          if (userMessages.has(id2)) return;
+          userMessages.add(id2);
+          if (userMessages.size === 1 || !waiting) return;
+          waiting--;
+          owesReply = true;
+          notify({ type: "unread", count: waiting });
+        };
         const answer2 = (text9, id2) => {
+          if (!id2 || id2 !== lastAnswerItem) {
+            owesReply = false;
+            if (waiting && userMessages.size < 2) {
+              waiting = 0;
+              notify({ type: "unread", count: 0 });
+            }
+          }
           const separate = lastAnswerItem && id2 && id2 !== lastAnswerItem;
           lastAnswerItem = id2;
           notify({ type: "output", text: separate ? "\n\n" + text9 : text9 });
@@ -44298,8 +44348,13 @@ var init_codex2 = __esm({
             subagentItem(p2.item);
             const item2 = p2.item;
             if (item2?.type === "commandExecution" && item2.id) notify({ type: "step", id: item2.id, command: item2.command });
-            if (item2?.type === "agentMessage" && item2.phase === "commentary" && item2.id)
-              commentary.set(item2.id, "");
+            if (item2?.type === "userMessage" && item2.id) userMessage(item2.id);
+            if (item2?.type === "agentMessage" && item2.phase === "commentary" && item2.id) {
+              if (owesReply) {
+                owesReply = false;
+                replies.add(item2.id);
+              } else commentary.set(item2.id, "");
+            }
             if (item2?.type === "fileChange" && item2.id && fileChanges.size < 32)
               fileChanges.set(item2.id, item2.changes);
           } else if (m.method === "item/completed") {
@@ -44308,8 +44363,9 @@ var init_codex2 = __esm({
             if (item2?.type === "imageGeneration" && "result" in item2 && typeof item2.result === "string")
               notify({ type: "image", data: item2.result });
             if (item2?.type === "commandExecution" && item2.id) notify({ type: "step", id: item2.id, done: true });
+            if (item2?.type === "userMessage" && item2.id) userMessage(item2.id);
             const wasCommentary = item2?.id ? commentary.delete(item2.id) : false;
-            if (item2?.type === "agentMessage" && (wasCommentary || item2.phase === "commentary")) {
+            if (item2?.type === "agentMessage" && (wasCommentary || item2.phase === "commentary") && !replies.has(item2.id ?? "")) {
               if (typeof item2.text === "string") notify({ type: "progress", text: item2.text });
             } else if (item2?.type === "agentMessage" && typeof item2.text === "string" && !unidentifiedDelta && !streamedItems.has(item2.id ?? ""))
               answer2(item2.text, item2.id);
@@ -44488,11 +44544,18 @@ var init_codex2 = __esm({
           done,
           steer: async (text9, attachments) => {
             if (!currentTurnId || finished || cancelled) throw Error("Codex cannot take a message right now");
-            await rpc.request("turn/steer", {
-              threadId: currentThreadId,
-              expectedTurnId: currentTurnId,
-              input: [{ type: "text", text: text9, text_elements: [] }, ...codexFiles(attachments)]
-            });
+            waiting++;
+            try {
+              await rpc.request("turn/steer", {
+                threadId: currentThreadId,
+                expectedTurnId: currentTurnId,
+                input: [{ type: "text", text: text9, text_elements: [] }, ...codexFiles(attachments)]
+              });
+            } catch (error62) {
+              waiting = Math.max(0, waiting - 1);
+              throw error62;
+            }
+            if (waiting && !finished) notify({ type: "unread", count: waiting });
           },
           cancel: () => {
             cancelled = true;
@@ -50112,10 +50175,10 @@ var require_validators = __commonJS({
         return value instanceof Function;
       return value instanceof type[0];
     };
-    exports.createTypeErrorMsg = function(value, valueName, types2) {
-      var allowedTypes = new Array(types2.length);
-      for (var idx = 0, len = types2.length; idx < len; idx++) {
-        var type = types2[idx];
+    exports.createTypeErrorMsg = function(value, valueName, types3) {
+      var allowedTypes = new Array(types3.length);
+      for (var idx = 0, len = types3.length; idx < len; idx++) {
+        var type = types3[idx];
         if (type === "null")
           allowedTypes[idx] = exports.backtick("null");
         if (type === "undefined")
@@ -50142,19 +50205,19 @@ var require_validators = __commonJS({
       var joinedTypes = allowedTypes.join(" or ");
       return exports.backtick(valueName) + " must be of type " + joinedTypes + ", but was actually of type " + exports.backtick(exports.getType(value));
     };
-    exports.assertIs = function(value, valueName, types2) {
-      for (var idx = 0, len = types2.length; idx < len; idx++) {
-        if (exports.isType(value, types2[idx]))
+    exports.assertIs = function(value, valueName, types3) {
+      for (var idx = 0, len = types3.length; idx < len; idx++) {
+        if (exports.isType(value, types3[idx]))
           return;
       }
-      throw new TypeError(exports.createTypeErrorMsg(value, valueName, types2));
+      throw new TypeError(exports.createTypeErrorMsg(value, valueName, types3));
     };
-    exports.assertOrUndefined = function(value, valueName, types2) {
-      exports.assertIs(value, valueName, types2.concat("undefined"));
+    exports.assertOrUndefined = function(value, valueName, types3) {
+      exports.assertIs(value, valueName, types3.concat("undefined"));
     };
-    exports.assertEachIs = function(values, valueName, types2) {
+    exports.assertEachIs = function(values, valueName, types3) {
       for (var idx = 0, len = values.length; idx < len; idx++) {
-        exports.assertIs(values[idx], valueName, types2);
+        exports.assertIs(values[idx], valueName, types3);
       }
     };
     exports.assertRange = function(value, valueName, min, max2) {
@@ -50972,19 +51035,19 @@ var require_PDFArray = __commonJS({
         };
         PDFArray2.prototype.lookupMaybe = function(index) {
           var _a4;
-          var types2 = [];
+          var types3 = [];
           for (var _i = 1; _i < arguments.length; _i++) {
-            types2[_i - 1] = arguments[_i];
+            types3[_i - 1] = arguments[_i];
           }
-          return (_a4 = this.context).lookupMaybe.apply(_a4, tslib_1.__spreadArrays([this.get(index)], types2));
+          return (_a4 = this.context).lookupMaybe.apply(_a4, tslib_1.__spreadArrays([this.get(index)], types3));
         };
         PDFArray2.prototype.lookup = function(index) {
           var _a4;
-          var types2 = [];
+          var types3 = [];
           for (var _i = 1; _i < arguments.length; _i++) {
-            types2[_i - 1] = arguments[_i];
+            types3[_i - 1] = arguments[_i];
           }
-          return (_a4 = this.context).lookup.apply(_a4, tslib_1.__spreadArrays([this.get(index)], types2));
+          return (_a4 = this.context).lookup.apply(_a4, tslib_1.__spreadArrays([this.get(index)], types3));
         };
         PDFArray2.prototype.asRectangle = function() {
           if (this.size() !== 4)
@@ -51404,24 +51467,24 @@ var require_PDFDict = __commonJS({
         };
         PDFDict2.prototype.lookupMaybe = function(key6) {
           var _a4;
-          var types2 = [];
+          var types3 = [];
           for (var _i = 1; _i < arguments.length; _i++) {
-            types2[_i - 1] = arguments[_i];
+            types3[_i - 1] = arguments[_i];
           }
-          var preservePDFNull = types2.includes(PDFNull_1.default);
-          var value = (_a4 = this.context).lookupMaybe.apply(_a4, tslib_1.__spreadArrays([this.get(key6, preservePDFNull)], types2));
+          var preservePDFNull = types3.includes(PDFNull_1.default);
+          var value = (_a4 = this.context).lookupMaybe.apply(_a4, tslib_1.__spreadArrays([this.get(key6, preservePDFNull)], types3));
           if (value === PDFNull_1.default && !preservePDFNull)
             return void 0;
           return value;
         };
         PDFDict2.prototype.lookup = function(key6) {
           var _a4;
-          var types2 = [];
+          var types3 = [];
           for (var _i = 1; _i < arguments.length; _i++) {
-            types2[_i - 1] = arguments[_i];
+            types3[_i - 1] = arguments[_i];
           }
-          var preservePDFNull = types2.includes(PDFNull_1.default);
-          var value = (_a4 = this.context).lookup.apply(_a4, tslib_1.__spreadArrays([this.get(key6, preservePDFNull)], types2));
+          var preservePDFNull = types3.includes(PDFNull_1.default);
+          var value = (_a4 = this.context).lookup.apply(_a4, tslib_1.__spreadArrays([this.get(key6, preservePDFNull)], types3));
           if (value === PDFNull_1.default && !preservePDFNull)
             return void 0;
           return value;
@@ -52040,16 +52103,16 @@ var require_PDFContext = __commonJS({
           return this.indirectObjects.delete(ref2);
         };
         PDFContext2.prototype.lookupMaybe = function(ref2) {
-          var types2 = [];
+          var types3 = [];
           for (var _i = 1; _i < arguments.length; _i++) {
-            types2[_i - 1] = arguments[_i];
+            types3[_i - 1] = arguments[_i];
           }
-          var preservePDFNull = types2.includes(PDFNull_1.default);
+          var preservePDFNull = types3.includes(PDFNull_1.default);
           var result2 = ref2 instanceof PDFRef_1.default ? this.indirectObjects.get(ref2) : ref2;
           if (!result2 || result2 === PDFNull_1.default && !preservePDFNull)
             return void 0;
-          for (var idx = 0, len = types2.length; idx < len; idx++) {
-            var type = types2[idx];
+          for (var idx = 0, len = types3.length; idx < len; idx++) {
+            var type = types3[idx];
             if (type === PDFNull_1.default) {
               if (result2 === PDFNull_1.default)
                 return result2;
@@ -52058,18 +52121,18 @@ var require_PDFContext = __commonJS({
                 return result2;
             }
           }
-          throw new errors_1.UnexpectedObjectTypeError(types2, result2);
+          throw new errors_1.UnexpectedObjectTypeError(types3, result2);
         };
         PDFContext2.prototype.lookup = function(ref2) {
-          var types2 = [];
+          var types3 = [];
           for (var _i = 1; _i < arguments.length; _i++) {
-            types2[_i - 1] = arguments[_i];
+            types3[_i - 1] = arguments[_i];
           }
           var result2 = ref2 instanceof PDFRef_1.default ? this.indirectObjects.get(ref2) : ref2;
-          if (types2.length === 0)
+          if (types3.length === 0)
             return result2;
-          for (var idx = 0, len = types2.length; idx < len; idx++) {
-            var type = types2[idx];
+          for (var idx = 0, len = types3.length; idx < len; idx++) {
+            var type = types3[idx];
             if (type === PDFNull_1.default) {
               if (result2 === PDFNull_1.default)
                 return result2;
@@ -52078,7 +52141,7 @@ var require_PDFContext = __commonJS({
                 return result2;
             }
           }
-          throw new errors_1.UnexpectedObjectTypeError(types2, result2);
+          throw new errors_1.UnexpectedObjectTypeError(types3, result2);
         };
         PDFContext2.prototype.getObjectRef = function(pdfObject) {
           var entries = Array.from(this.indirectObjects.entries());
@@ -66899,7 +66962,7 @@ var releaseVerificationKeys = Object.freeze([
 ]);
 
 // packages/catalog/app-update.ts
-var appVersion = "0.6.41";
+var appVersion = "0.6.46";
 var source = "https://yottamod.com/version.json";
 var signedSource = "https://yottamod.com/release.json";
 var hour = 36e5;
@@ -67018,8 +67081,8 @@ init_storage();
 init_coordination();
 import { randomBytes as randomBytes10 } from "node:crypto";
 import { createServer as createServer7 } from "node:net";
-import { chmodSync as chmodSync5, existsSync as existsSync25, lstatSync as lstatSync9, readFileSync as readFileSync23, unlinkSync as unlinkSync7, writeFileSync as writeFileSync14 } from "node:fs";
-import { join as join54 } from "node:path";
+import { chmodSync as chmodSync5, existsSync as existsSync26, lstatSync as lstatSync9, readFileSync as readFileSync23, unlinkSync as unlinkSync7, writeFileSync as writeFileSync14 } from "node:fs";
+import { join as join55 } from "node:path";
 
 // packages/dashboard/launch.ts
 init_define_YOTTAMOD_LICENSE_CONFIG();
@@ -69828,9 +69891,9 @@ var ZodUnion2 = class extends ZodType2 {
     return this._def.options;
   }
 };
-ZodUnion2.create = (types2, params) => {
+ZodUnion2.create = (types3, params) => {
   return new ZodUnion2({
-    options: types2,
+    options: types3,
     typeName: ZodFirstPartyTypeKind2.ZodUnion,
     ...processCreateParams(params)
   });
@@ -73637,15 +73700,15 @@ function parseUnionDef(def, refs) {
     return asAnyOf(def, refs);
   const options = def.options instanceof Map ? Array.from(def.options.values()) : def.options;
   if (options.every((x2) => x2._def.typeName in primitiveMappings && (!x2._def.checks || !x2._def.checks.length))) {
-    const types2 = options.reduce((types3, x2) => {
+    const types3 = options.reduce((types4, x2) => {
       const type = primitiveMappings[x2._def.typeName];
-      return type && !types3.includes(type) ? [...types3, type] : types3;
+      return type && !types4.includes(type) ? [...types4, type] : types4;
     }, []);
     return {
-      type: types2.length > 1 ? types2 : types2[0]
+      type: types3.length > 1 ? types3 : types3[0]
     };
   } else if (options.every((x2) => x2._def.typeName === "ZodLiteral" && !x2.description)) {
-    const types2 = options.reduce((acc, x2) => {
+    const types3 = options.reduce((acc, x2) => {
       const type = typeof x2._def.value;
       switch (type) {
         case "string":
@@ -73664,8 +73727,8 @@ function parseUnionDef(def, refs) {
           return acc;
       }
     }, []);
-    if (types2.length === options.length) {
-      const uniqueTypes = types2.filter((x2, i2, a) => a.indexOf(x2) === i2);
+    if (types3.length === options.length) {
+      const uniqueTypes = types3.filter((x2, i2, a) => a.indexOf(x2) === i2);
       return {
         type: uniqueTypes.length > 1 ? uniqueTypes : uniqueTypes[0],
         enum: options.reduce((acc, x2) => {
@@ -75858,18 +75921,18 @@ var Client = class extends Protocol {
     }
     return result2;
   }
-  isToolTask(toolName) {
+  isToolTask(toolName2) {
     if (!this._serverCapabilities?.tasks?.requests?.tools?.call) {
       return false;
     }
-    return this._cachedKnownTaskTools.has(toolName);
+    return this._cachedKnownTaskTools.has(toolName2);
   }
   /**
    * Check if a tool requires task-based execution.
    * Unlike isToolTask which includes 'optional' tools, this only checks for 'required'.
    */
-  isToolTaskRequired(toolName) {
-    return this._cachedRequiredTaskTools.has(toolName);
+  isToolTaskRequired(toolName2) {
+    return this._cachedRequiredTaskTools.has(toolName2);
   }
   /**
    * Cache validators for tool output schemas.
@@ -75896,8 +75959,8 @@ var Client = class extends Protocol {
   /**
    * Get cached validator for a tool
    */
-  getToolOutputValidator(toolName) {
-    return this._cachedToolOutputValidators.get(toolName);
+  getToolOutputValidator(toolName2) {
+    return this._cachedToolOutputValidators.get(toolName2);
   }
   async listTools(params, options) {
     const result2 = await this.request({ method: "tools/list", params }, ListToolsResultSchema, options);
@@ -82241,9 +82304,9 @@ var DashboardQueries = class {
     for (const records of investigations.values())
       if (new Set(records.map((r) => r.taskId)).size > 1)
         insights.push({ kind: "repeated_investigation", taskId: records[0].taskId, text: `${records.length} explicitly linked investigations share a reference across multiple tasks. Reuse their retained context; this does not establish wasted effort.`, evidence: [] });
-    const failures = events.filter((e) => e.type === "tool_failed");
-    if (failures.length > 1)
-      insights.push({ kind: "tool_failures", taskId: "", text: `${failures.length} observed tool failures. Review evidence before repeating an investigation; duplication is not established.`, evidence: failures.slice(-5).map((e) => ({ event_id: e.id, confidence: e.confidence })) });
+    const failures2 = events.filter((e) => e.type === "tool_failed");
+    if (failures2.length > 1)
+      insights.push({ kind: "tool_failures", taskId: "", text: `${failures2.length} observed tool failures. Review evidence before repeating an investigation; duplication is not established.`, evidence: failures2.slice(-5).map((e) => ({ event_id: e.id, confidence: e.confidence })) });
     insights.push({ kind: "coverage", taskId: "", text: "Collection is partial. Missing agent callbacks, model identities or billing records are not zeros.", evidence: [] });
     const providerIds2 = [.../* @__PURE__ */ new Set(["codex", "claude_code", "cursor", "github_copilot", "gemini_cli", "opencode", "vscode", "github", ...events.map((e) => e.provider)])];
     const byProvider = /* @__PURE__ */ new Map();
@@ -84326,9 +84389,9 @@ var McpServer = class {
   /**
    * Validates tool input arguments against the tool's input schema.
    */
-  async validateToolInput(tool3, args, toolName) {
+  async validateToolInput(tool3, args, toolName2) {
     if (this._maxToolInputElements !== void 0 && toolInputElementCount(args, this._maxToolInputElements) > this._maxToolInputElements) {
-      throw new McpError(ErrorCode.InvalidParams, `Invalid arguments for tool ${toolName}: arguments contain more than the maximum of ${this._maxToolInputElements} elements`);
+      throw new McpError(ErrorCode.InvalidParams, `Invalid arguments for tool ${toolName2}: arguments contain more than the maximum of ${this._maxToolInputElements} elements`);
     }
     if (!tool3.inputSchema) {
       return void 0;
@@ -84339,14 +84402,14 @@ var McpServer = class {
     if (!parseResult.success) {
       const error62 = "error" in parseResult ? parseResult.error : "Unknown error";
       const errorMessage = getParseErrorMessage(error62);
-      throw new McpError(ErrorCode.InvalidParams, `Input validation error: Invalid arguments for tool ${toolName}: ${errorMessage}`);
+      throw new McpError(ErrorCode.InvalidParams, `Input validation error: Invalid arguments for tool ${toolName2}: ${errorMessage}`);
     }
     return parseResult.data;
   }
   /**
    * Validates tool output against the tool's output schema.
    */
-  async validateToolOutput(tool3, result2, toolName) {
+  async validateToolOutput(tool3, result2, toolName2) {
     if (!tool3.outputSchema) {
       return;
     }
@@ -84357,14 +84420,14 @@ var McpServer = class {
       return;
     }
     if (!result2.structuredContent) {
-      throw new McpError(ErrorCode.InvalidParams, `Output validation error: Tool ${toolName} has an output schema but no structured content was provided`);
+      throw new McpError(ErrorCode.InvalidParams, `Output validation error: Tool ${toolName2} has an output schema but no structured content was provided`);
     }
     const outputObj = normalizeObjectSchema(tool3.outputSchema);
     const parseResult = await safeParseAsync3(outputObj, result2.structuredContent);
     if (!parseResult.success) {
       const error62 = "error" in parseResult ? parseResult.error : "Unknown error";
       const errorMessage = getParseErrorMessage(error62);
-      throw new McpError(ErrorCode.InvalidParams, `Output validation error: Invalid structured content for tool ${toolName}: ${errorMessage}`);
+      throw new McpError(ErrorCode.InvalidParams, `Output validation error: Invalid structured content for tool ${toolName2}: ${errorMessage}`);
     }
   }
   /**
@@ -87561,7 +87624,7 @@ function macPlatform(service3, clientService) {
     authorize: (url2) => openInBrowser(url2.href)
   };
 }
-function provider2(record3, state, redirect2, save4, plugin) {
+function provider2(record3, state, redirect2, save3, plugin) {
   let verifier = "";
   const registered = Boolean(plugin && "clientService" in plugin);
   return {
@@ -87583,7 +87646,7 @@ function provider2(record3, state, redirect2, save4, plugin) {
     },
     saveTokens: async (tokens2) => {
       record3.tokens = tokens2;
-      await save4();
+      await save3();
     },
     redirectToAuthorization: (url2) => {
       for (const [key6, value] of Object.entries(plugin && "authorizationParams" in plugin ? plugin.authorizationParams : {})) url2.searchParams.set(key6, value);
@@ -88153,7 +88216,7 @@ var windowsConnection = {
   remove: () => windowsItem4.remove("workspace"),
   authorize: macConnection.authorize
 };
-function provider3(record3, state, redirect2, save4) {
+function provider3(record3, state, redirect2, save3) {
   let verifier = "";
   return {
     redirectUrl: record3.redirect,
@@ -88172,7 +88235,7 @@ function provider3(record3, state, redirect2, save4) {
     },
     saveTokens: async (tokens2) => {
       record3.tokens = tokens2;
-      await save4();
+      await save3();
     },
     redirectToAuthorization: redirect2,
     codeVerifier: () => verifier,
@@ -90901,6 +90964,7 @@ var ChatService = class {
             return;
           }
           if (notice.type === "session") {
+            this.noteAgentSession(notice.id);
             if (agent.nativeSessions && /^[a-zA-Z0-9-]{8,80}$/.test(notice.id))
               run6.nativeSession = { agent: agent.id, accountId: route?.accountId ?? "", id: notice.id };
           } else if (notice.type === "settings") {
@@ -90956,8 +91020,8 @@ var ChatService = class {
             } else if (notice.type === "output") {
               if (input3.route && notice.diagnostic) return;
               run6.progress = void 0;
-              if (!run6.unread && (!run6.output || notice.text.startsWith("\n\n") || run6.unread === 0 && run6.output.endsWith("\n")))
-                for (const detail2 of run6.steeredDetails ?? []) detail2.at ??= run6.output.length;
+              if (!run6.output || notice.text.startsWith("\n\n") || run6.unread === 0 && run6.output.endsWith("\n"))
+                for (const detail2 of (run6.steeredDetails ?? []).slice(0, Math.max(0, (run6.steeredDetails?.length ?? 0) - (run6.unread ?? 0)))) detail2.at ??= run6.output.length;
               const room = 512e3 - run6.output.length;
               run6.output += notice.text.slice(0, Math.max(0, room));
               if (notice.text.length > room) run6.truncated = true;
@@ -91286,7 +91350,33 @@ var ChatService = class {
       ...r.unknownEvents?.length && { unknownEvents: r.unknownEvents.slice() }
     };
   }
+  /** Agent sessions this app started, by the agent's own id, so Inbox doesn't list them again from the agent's hooks. */
+  agentSessions = /* @__PURE__ */ new Set();
+  noteAgentSession(id2) {
+    this.agentSessions.add(id2);
+    if (this.agentSessions.size > 500) this.agentSessions.delete(this.agentSessions.values().next().value);
+  }
+  ownAgentSessions() {
+    return /* @__PURE__ */ new Set([...this.agentSessions, ...this.store.projects().flatMap((project) => this.history.nativeSessions(project.id).map((kept) => kept.id))]);
+  }
+  /** What each chat needs from its person, for Inbox: the latest message of each chat since YottaMod opened. */
+  attention() {
+    const latest = /* @__PURE__ */ new Map();
+    for (const r of this.runs.values()) if (r.sessionId && !r.compacting && this.permitted(r.projectId, r.epoch)) latest.set(r.projectId + ":" + r.sessionId, r);
+    return [...latest.values()].flatMap((r) => {
+      if (!r.attention) return [];
+      return [{ provider: r.agent, projectId: r.projectId, sessionId: r.sessionId, ...r.attention }];
+    });
+  }
+  noteAttention(r) {
+    const next = r.status === "running" ? r.approval ? { state: "waiting", reason: "permission" } : void 0 : r.status === "completed" ? { state: "finished" } : r.status === "failed" ? { state: "failed", reason: "unknown" } : r.stopReason === "time_limit" ? { state: "failed", reason: "time_limit" } : void 0;
+    const subject = r.status === "running" ? r.approval?.id : r.status;
+    if (!next) r.attention = void 0;
+    else if (r.attentionFor !== subject) r.attention = { ...next, at: (/* @__PURE__ */ new Date()).toISOString() };
+    r.attentionFor = subject;
+  }
   publish(r) {
+    this.noteAttention(r);
     for (const listener of r.listeners) listener(this.view(r));
   }
   closeChatTools(run6) {
@@ -92294,7 +92384,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.41", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider4 = new UnconfiguredLicensingProvider(), keys3 = productionVerificationKeys, major = 0, appVersion2 = "0.6.46", previewUntil = null) {
     this.secure = secure;
     this.provider = provider4;
     this.keys = keys3;
@@ -93295,14 +93385,14 @@ async function sendCrashes(store, access3, options = {}, now = Date.now()) {
   if (sending || !access3.reportCrash) return;
   sending = true;
   try {
-    const save4 = (at) => store.db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(seenKey, JSON.stringify(at));
+    const save3 = (at) => store.db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(seenKey, JSON.stringify(at));
     const seen = store.setting(seenKey);
     if (!crashReportsEnabled(store)) {
       discardCrashes(options.folder);
-      save4(now);
+      save3(now);
       return;
     }
-    if (typeof seen !== "number") save4(now);
+    if (typeof seen !== "number") save3(now);
     const waiting = waitingCrashes({
       folder: options.folder,
       since: typeof seen === "number" ? seen : now,
@@ -93312,7 +93402,7 @@ async function sendCrashes(store, access3, options = {}, now = Date.now()) {
     for (const { report: report2, done, at } of waiting.slice(0, 5)) {
       if (!await access3.reportCrash(report2).catch(() => false)) return;
       done();
-      if (at) save4(at);
+      if (at) save3(at);
     }
   } finally {
     sending = false;
@@ -94148,24 +94238,24 @@ var AlertEngine = class {
         projectId
       ]).records;
       const refs = [{ kind: "task", id: taskId }];
-      const failures = this.store.db.prepare(
+      const failures2 = this.store.db.prepare(
         "SELECT e.id FROM task_events te JOIN events e ON e.id=te.event_id WHERE te.task_id=? AND e.project_id=? AND e.type IN ('tool_failed','test_result_observed') ORDER BY e.timestamp DESC LIMIT 20"
       ).all(taskId, projectId).filter((r) => {
         const e = this.store.db.prepare("SELECT payload FROM events WHERE id=?").get(r.id);
         const p2 = JSON.parse(String(e.payload));
         return !["validation", "synthetic"].includes(p2.activityKind) && (p2.type === "tool_failed" || p2.metadata.result === "failed");
       });
-      if (t.status === "failed" || failures.length >= 2)
+      if (t.status === "failed" || failures2.length >= 2)
         offer(
           "escalation:" + taskId,
           "model",
           "Review the investigation strategy",
-          `${t.status === "failed" ? "The task is explicitly marked failed." : `${failures.length} linked failed tool/test observations were retained.`} Failed callbacks do not prove model inadequacy or wasted effort.`,
+          `${t.status === "failed" ? "The task is explicitly marked failed." : `${failures2.length} linked failed tool/test observations were retained.`} Failed callbacks do not prove model inadequacy or wasted effort.`,
           "Review the linked evidence; consider stronger reasoning or an independent review rather than repeating the same investigation.",
           t.status === "failed" ? "reported" : "observed",
           [
             ...refs,
-            ...failures.slice(0, 3).map((r) => ({ kind: "event", id: String(r.id) }))
+            ...failures2.slice(0, 3).map((r) => ({ kind: "event", id: String(r.id) }))
           ]
         );
       const active2 = records.filter((r) => r.kind === "association" && r.association === "explicit").filter(
@@ -94465,7 +94555,8 @@ function spendPulse(store, projectIds, options = {}) {
       countedAgentUsd: sum("countedAgentUsd"),
       countedListUsd: sum("countedListUsd"),
       agents: leaders("agent", agentName2),
-      models: leaders("model", modelName2)
+      models: leaders("model", modelName2),
+      projects: projects.map((p2, i2) => ({ id: p2.id, name: p2.name, spendUsd: reports[i2].totals.bestUsd ?? 0 })).filter((p2) => p2.spendUsd > 0).sort((a, b) => b.spendUsd - a.spendUsd)
     };
   };
   const today = window3(at(c.today), nowIso);
@@ -94473,9 +94564,14 @@ function spendPulse(store, projectIds, options = {}) {
   const lastWeek = window3(at(shift(c.monday, -7)), at(c.monday));
   const weekBefore = window3(at(shift(c.monday, -14)), at(shift(c.monday, -7)));
   const month = window3(at(c.monthStart), nowIso, true);
+  const recordedSince = firstUsageReport(store, projects.map((p2) => p2.id));
+  const weekStart = at(shift(c.today, -6)), earlierStart = at(shift(c.today, -13));
+  const last7 = window3(weekStart, nowIso);
+  const earlier7 = window3(earlierStart, new Date(Date.parse(earlierStart) + now - Date.parse(weekStart)).toISOString());
+  const comparable = recordedSince !== null && Date.parse(recordedSince) <= Date.parse(earlierStart) + 864e5;
   const lastMonth = window3(at(c.lastMonthStart), at(c.monthStart));
   const change2 = (a, b) => a !== null && b ? (a - b) / b : null;
-  const { forecastUsd } = spendingProjection(month, pattern4.summarize(now).parts, timeZone, firstUsageReport(store, projects.map((p2) => p2.id)));
+  const { forecastUsd } = spendingProjection(month, pattern4.summarize(now).parts, timeZone, recordedSince);
   const plain4 = ({ since, until, spendUsd, basis }) => ({ since, until, spendUsd, ...basis && { basis } });
   return {
     timeZone,
@@ -94483,6 +94579,7 @@ function spendPulse(store, projectIds, options = {}) {
     calendar: c,
     today: plain4(today),
     yesterday: plain4(yesterday),
+    last7: { ...plain4(last7), change: comparable ? change2(last7.spendUsd, earlier7.spendUsd) : null, projects: last7.projects },
     lastWeek: { ...plain4(lastWeek), previousUsd: weekBefore.spendUsd, change: change2(lastWeek.spendUsd, weekBefore.spendUsd), topModel: lastWeek.models[0] ?? null, topAgent: lastWeek.agents[0] ?? null },
     month: { ...plain4(month), month: c.monthStart.slice(0, 7), forecastUsd, services: month.agents },
     lastMonth: { ...plain4(lastMonth), month: c.lastMonthStart.slice(0, 7), topModel: lastMonth.models[0] ?? null, topAgent: lastMonth.agents[0] ?? null, services: lastMonth.agents }
@@ -94534,7 +94631,7 @@ function dueNotifications(pulse, limits, prefs, delivered, now = Date.parse(puls
     due.push({
       key: `limit:${l.accountId}:${l.window}:${l.resetsAt ?? c.today}`,
       view: "overview",
-      title: `${l.account}: ${Math.max(0, Math.round(l.leftPercent))}% left`,
+      title: `${l.account}: ${Math.min(100, Math.round(100 - l.leftPercent))}% used`,
       body: `Your ${l.window} is nearly used up${when3 ? ` and ${when3}` : ""}.`
     });
   }
@@ -94689,10 +94786,10 @@ init_spending();
 init_advisor();
 import { execFile as execFile34 } from "node:child_process";
 import { promisify as promisify30 } from "node:util";
-import { mkdirSync as mkdirSync16, rmSync as rmSync13, statSync as statSync12, writeFileSync as writeFileSync13 } from "node:fs";
-import { basename as basename8, join as join53 } from "node:path";
+import { mkdirSync as mkdirSync16, rmSync as rmSync14, statSync as statSync12, writeFileSync as writeFileSync13 } from "node:fs";
+import { basename as basename8, join as join54 } from "node:path";
 import { homedir as homedir33 } from "node:os";
-import { createHash as createHash25, randomUUID as randomUUID34 } from "node:crypto";
+import { createHash as createHash25, randomUUID as randomUUID35 } from "node:crypto";
 import { createServer as createServer6 } from "node:http";
 import { randomBytes as randomBytes9, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 
@@ -94863,15 +94960,15 @@ var Intelligence = class {
   insights(query = {}) {
     const window3 = range(query);
     const events = this.store.events(query.projectId, window3.since, window3.until).filter((e) => !query.activityKind || e.activityKind === query.activityKind);
-    const failures = /* @__PURE__ */ new Map();
+    const failures2 = /* @__PURE__ */ new Map();
     for (const event of events.filter((e) => e.type === "tool_failed")) {
       const tool3 = String(event.metadata.tool_name);
-      const value = failures.get(tool3) ?? { tool: tool3, count: 0, evidenceIds: [] };
+      const value = failures2.get(tool3) ?? { tool: tool3, count: 0, evidenceIds: [] };
       value.count++;
       if (value.evidenceIds.length < 5) value.evidenceIds.push(event.id);
-      failures.set(tool3, value);
+      failures2.set(tool3, value);
     }
-    return { window: window3, availability: events.length ? "partial" : "insufficient_data", toolOutcomeCoverage: toolOutcomeCoverage(events), recurringToolFailures: [...failures.values()].filter((f) => f.count > 1).sort((a, b) => b.count - a.count).slice(0, query.limit ?? 30), failedTestReports: events.filter((e) => e.type === "test_result_observed" && e.metadata.result === "failed").length, recommendations: failures.size ? ["Inspect the cited failures before repeating the same approach."] : [], limitations: ["No productivity scores, rework inference, human time, task complexity, or model rankings are computed. Cost per outcome is unavailable without complete scoped usage and verified outcomes.", "Text-only tool responses do not reveal reliable exit status, and some failed tools produce no PostToolUse callback. No failure rate is inferred."] };
+    return { window: window3, availability: events.length ? "partial" : "insufficient_data", toolOutcomeCoverage: toolOutcomeCoverage(events), recurringToolFailures: [...failures2.values()].filter((f) => f.count > 1).sort((a, b) => b.count - a.count).slice(0, query.limit ?? 30), failedTestReports: events.filter((e) => e.type === "test_result_observed" && e.metadata.result === "failed").length, recommendations: failures2.size ? ["Inspect the cited failures before repeating the same approach."] : [], limitations: ["No productivity scores, rework inference, human time, task complexity, or model rankings are computed. Cost per outcome is unavailable without complete scoped usage and verified outcomes.", "Text-only tool responses do not reveal reliable exit status, and some failed tools produce no PostToolUse callback. No failure rate is inferred."] };
   }
   health() {
     const queue = join41(this.store.dataDir, "queue");
@@ -96821,11 +96918,11 @@ function overviewSuggestions(d, closest, readings = []) {
     const alternative = closest?.fresh && readings.filter(r => r.id !== closest.id && r.provider === closest.provider &&
         r.ready && r.left >= 50 && r.window.durationMinutes === closest.window.durationMinutes).sort((a,b)=>b.left-a.left)[0];
     if (closest?.fresh && closest.left <= 10) suggest('limit-' + closest.id + closest.window.resetsAt,
-        'Preserve the remaining allowance on ' + closest.name, Math.round(closest.left) +
-        '% left in the reported ' + limitLabel(closest.window) + ' window. ' +
+        'Preserve the remaining allowance on ' + closest.name, Math.round(100 - closest.left) +
+        '% used in the reported ' + limitLabel(closest.window) + ' window. ' +
         (closest.window.resetsAt ? 'Resets ' + new Date(closest.window.resetsAt).toLocaleString() + '. ' : '') +
-        (alternative ? 'For a new chat, consider ' + alternative.name + ' with ' + Math.round(alternative.left) +
-        '% left in its reported window. Check the model and billing scope first.' : 'Consider waiting before starting a large task. Its usage is unknown.'));
+        (alternative ? 'For a new chat, consider ' + alternative.name + ' with ' + Math.round(100 - alternative.left) +
+        '% used in its reported window. Check the model and billing scope first.' : 'Consider waiting before starting a large task. Its usage is unknown.'));
     section.hidden = !list.children.length;
 }
 function busiestProject(d) {
@@ -96880,7 +96977,7 @@ function renderOverviewHighlights() {
     metrics('overview-metrics', [
         spendCard,
         closest
-            ? ['Closest to its limit', pct(closest.left) + ' left', closest.name + ' · ' + limitLabel(closest.window) + resets(closest.window)]
+            ? ['Closest to its limit', pct(100 - closest.left) + ' used', closest.name + ' · ' + limitLabel(closest.window) + resets(closest.window)]
             : ['Accounts connected', String(accounts), accounts ? 'Plan limits show here once an account reports them' : 'Connect an account to see its limits'],
         bestValueModel(d),
         busiestProject(d) || ['Tokens used', !usage.reports ? 'No activity reported' :
@@ -98536,7 +98633,14 @@ ${optimizationCss}
 .split-row progress::-webkit-progress-bar{background:var(--line)}
 .split-row progress::-webkit-progress-value{background:var(--chart);border-radius:99px}
 .split-row progress::-moz-progress-bar{background:var(--chart);border-radius:99px}
-.model-fit{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.model-fit h3{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600}.model-fit p{margin:6px 0;font-size:13px;line-height:1.55}.model-fit small{color:var(--muted);font-size:12px}
+.model-fit{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.model-fit h3{font-size:13px;margin:0;color:var(--muted);font-weight:600}.model-fit>p{margin:2px 0 0;font-size:12px;color:var(--muted)}.model-fit>small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.model-fit ul{list-style:none;margin:8px 0 12px;padding:0}
+.price-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:7px 0;font-size:13px}
+.price-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.price-row small{margin-left:4px;color:var(--muted);font-size:12px}
+.price-row strong{font-weight:600;font-variant-numeric:tabular-nums}
+.price-track{grid-column:1/-1;position:relative;height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+.price-track i{position:absolute;top:0;bottom:0;min-width:5px;border-radius:99px;background:color-mix(in srgb,var(--chart) 50%,var(--line))}
+.price-row[data-used] .price-track i{background:var(--chart)}
 .idle-note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
 #reply-ratings.model-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .model-stats .efficiency-tile strong{font-size:20px;overflow-wrap:anywhere;font-variant-numeric:normal;letter-spacing:-.01em;color:var(--accent)}
@@ -98807,18 +98911,42 @@ function renderModelFit(e) {
     host.hidden = !rows.length;
     host.replaceChildren();
     if (!rows.length) return;
-    host.append(el('h3', 'Price comparison'));
-    const bare = model => model.includes('/') ? model.slice(model.indexOf('/') + 1) : model;
     const range = (low, high) => Math.abs(high - low) < 0.005 ? dollars(low) : dollars(low) + '–' + dollars(high);
-    for (const h of rows) host.append(el('p', chatAgentName(h.agent) + ' sent ' + exact(h.usageReports) + ' usage report' + (h.usageReports === 1 ? '' : 's') +
-        ' on ' + bare(h.model) + ' this month, about ' + dollars(h.currentUsd) + ' at list prices. The same tokens on ' + bare(h.alternative) +
-        (h.catalogOnly ? ' at current rates would list at about ' : ', which it also ran, would list at about ') +
-        range(h.alternativeUsd, h.alternativeUncachedUsd) + '.' +
-        (h.catalogOnly ? ' No comparable use recorded this month. Account access unknown. Context window ' +
-          (h.contextTokens ? exact(h.contextTokens) + ' tokens' : 'unknown') + '. Reasoning ' +
-          (h.reasoning == null ? 'unknown' : h.reasoning ? 'supported' : 'unsupported') + '. Rates checked ' +
-          h.retrievedAt.slice(0, 10) + '.' : '')));
-    host.append(el('small', 'Hypothetical, not savings: it prices the same tokens on both models and says nothing about whether the other model could have done the work. The range is with and without cache reuse. Not a bill; on a plan the difference is allowance.'));
+    // One group per model used, the other models under it, all bars on that group's own scale.
+    const groups = new Map();
+    for (const h of rows) {
+        const key = [h.agent, h.model, h.usageReports, h.currentUsd.toFixed(2)].join('|');
+        groups.set(key, [...(groups.get(key) || []), h]);
+    }
+    host.append(el('h3', 'Price comparison'), el('p', 'The same tokens at each model’s list price'));
+    for (const group of groups.values()) {
+        const first = group[0], max = Math.max(first.currentUsd, ...group.map(h => Math.max(h.alternativeUsd, h.alternativeUncachedUsd)));
+        const list = el('ul');
+        list.setAttribute('aria-label', 'List price of ' + exact(first.usageReports) + ' ' + chatAgentName(first.agent) + ' usage reports by model');
+        const line = (model, note, low, high, used) => {
+            const row = el('li'), name = el('span', bareModel(model)), track = el('i'), bar = el('i');
+            row.className = 'price-row';
+            if (used) row.dataset.used = '';
+            name.append(' ', el('small', note));
+            track.className = 'price-track';
+            track.setAttribute('aria-hidden', 'true');
+            bar.style.left = 100 * Math.min(low, high) / max + '%';
+            bar.style.width = 100 * Math.abs(high - low) / max + '%';
+            if (used) { bar.style.left = '0'; bar.style.width = 100 * high / max + '%'; }
+            track.append(bar);
+            row.append(name, el('strong', range(low, high)), track);
+            list.append(row);
+            return row;
+        };
+        line(first.model, 'used for ' + exact(first.usageReports) + ' ' + chatAgentName(first.agent) + ' report' + (first.usageReports === 1 ? '' : 's'), first.currentUsd, first.currentUsd, true);
+        for (const h of group) {
+            const row = line(h.alternative, h.catalogOnly ? 'not used this month' : 'also used', h.alternativeUsd, h.alternativeUncachedUsd);
+            if (h.catalogOnly) row.title = ['Rates checked ' + h.retrievedAt.slice(0, 10), h.contextTokens && 'Context window ' + exact(h.contextTokens) + ' tokens',
+                h.reasoning != null && (h.reasoning ? 'Supports reasoning' : 'No reasoning')].filter(Boolean).join('. ');
+        }
+        host.append(list);
+    }
+    host.append(el('small', 'Ranges run from full cache reuse to none. A price check only, not savings: another model may not do the same work.'));
 }
 const bareModel = model => model && model.includes('/') ? model.slice(model.indexOf('/') + 1) : model;
 // Two stat cards: the model your ratings favour, and the model that cost the most this month.
@@ -98881,7 +99009,7 @@ var pulseSettingsHtml = `
 </fieldset>
 <label class="setting-toggle"><span>Monday recap</span><input id="pulse-weekly" class="preference-switch" type="checkbox" role="switch"><small>A notification on Monday morning with last week\u2019s AI spend, the change from the week before and where most of it went.</small></label>
 <label class="setting-toggle"><span>Month in review</span><input id="pulse-monthly" class="preference-switch" type="checkbox" role="switch"><small>A notification on the 1st with last month\u2019s spend, and a month in review at the top of Overview for the first week.</small></label>
-<label class="setting-toggle"><span>Plan limit warnings</span><input id="pulse-limits" class="preference-switch" type="checkbox" role="switch"><small>A notification when an account has 15% or less left of a plan limit or a provider budget, once until it resets.</small></label>
+<label class="setting-toggle"><span>Plan limit warnings</span><input id="pulse-limits" class="preference-switch" type="checkbox" role="switch"><small>A notification when an account has used 85% or more of a plan limit or a provider budget, once until it resets.</small></label>
 <p id="pulse-settings-status" class="muted" role="status" hidden></p>
 <p class="muted">Worked out on this Mac from your own records. Nothing is sent anywhere.</p>
 </article>
@@ -98919,7 +99047,6 @@ var pulseCss = `
 .chat-pulse[hidden]{display:none}
 .chat-pulse svg{flex:none;width:14px;height:14px}
 .chat-pulse:hover{background:transparent;color:var(--ink)}
-.chat-pulse[data-attention]{color:var(--warn-count)}
 #chat-pulse-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 aside>nav>button>.nav-stat{display:block;margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 aside>nav>button>.nav-stat[hidden]{display:none!important}
@@ -99001,12 +99128,12 @@ async function renderDailyPulse() {
     const cells = [cost('Yesterday', p.yesterday), cost('This month', p.month),
         metric('Month-end estimate', p.month.forecastUsd == null ? 'Unavailable' : dollars(p.month.forecastUsd), '')];
     if (closest) {
-        const left = Math.round(closest.leftPercent);
-        const cell = metric(closest.account, left + '% left',
+        const used = Math.round(100 - closest.leftPercent);
+        const cell = metric(closest.account, used + '% used',
             [closest.window, pulseResets(closest.resetsAt)].filter(Boolean).join(' · '));
         const bar = el('progress');
         bar.max = 100;
-        bar.value = left;
+        bar.value = used;
         bar.setAttribute('aria-hidden', 'true');
         cell.querySelector('strong').append(bar);
         cells.push(cell);
@@ -99016,13 +99143,13 @@ async function renderDailyPulse() {
 }
 
 // The sidebar's Overview item carries one number, like Claude's usage readout (Xavier, Dec 18 2026):
-// a plan with a quarter or less left wins, then the Spend figure chosen in Settings › Appearance,
+// a plan at least three quarters used wins, then the Spend figure chosen in Settings › Appearance,
 // the same one the menu bar shows: today (the month when nothing today), the month, or none.
 // Hover or focus shows the rest in a small card; nothing to show leaves the item as it was.
 function navStatPick(data) {
     const low = (data?.limits || []).find(l => l.leftPercent <= 25);
-    if (low) return { text: Math.round(low.leftPercent) + '% left', attention: true,
-        head: low.account + ' · ' + low.window + ': ' + Math.round(low.leftPercent) + '% left' };
+    if (low) return { text: Math.round(100 - low.leftPercent) + '% used', attention: true,
+        head: low.account + ' · ' + low.window + ': ' + Math.round(100 - low.leftPercent) + '% used' };
     return spendFigurePick(data);
 }
 /** The Spend figure alone: today, else the month so far; null when off or nothing is priced. */
@@ -99033,12 +99160,12 @@ function spendFigurePick(data) {
     if (p?.month.spendUsd > 0) return { text: dollars(p.month.spendUsd) + ' in ' + monthName(p.month.month), head: monthName(p.month.month, 'long') + ' so far: ' + dollars(p.month.spendUsd) };
     return null;
 }
-async function renderNavStat() {
+async function renderNavStat(force = false) {
     const stat = $('overview-stat'), card = $('overview-stat-card');
     const button = stat?.parentElement;
     if (!stat || !card || !button) return;
     let data = null;
-    try { data = await loadPulse(); } catch {}
+    try { data = await loadPulse(force); } catch {}
     renderChatPulse(data);
     if (typeof renderChatCost === 'function' && typeof chatCurrent !== 'undefined') renderChatCost(chatCurrent);
     const pick = navStatPick(data);
@@ -99061,7 +99188,7 @@ async function renderNavStat() {
     if (closest) {
         const resets = pulseResets(closest.resetsAt);
         if (pick.attention) { if (resets) lines.push(resets.charAt(0).toUpperCase() + resets.slice(1)); }
-        else lines.push(closest.account + ': ' + Math.round(closest.leftPercent) + '% of the ' + closest.window + ' left' + (resets ? ', ' + resets : ''));
+        else lines.push(closest.account + ': ' + Math.round(100 - closest.leftPercent) + '% of the ' + closest.window + ' used' + (resets ? ', ' + resets : ''));
     }
     const head = el('strong', pick.head), more = el('p', 'Open Overview for the breakdown');
     more.className = 'nav-stat-more';
@@ -99089,22 +99216,17 @@ async function renderNavStat() {
         button.addEventListener('click', hide);
     }
 }
-// One quiet line under New chat's message box: the Spend figure and the plan closest to its limit. With the
-// figure set to Don't show, only a plan running low appears. Nothing to say hides it.
+// One quiet line under New chat's message box: the Spend figure, unless it's set to Don't show. How much of each plan is
+// used has its own card below (chat-start-view.ts).
 function chatPulsePick(data) {
-    const spend = spendFigurePick(data), closest = data?.limits?.[0], low = closest?.leftPercent <= 25;
-    const parts = [], detail = [];
-    if (spend) { parts.push(spend.text); detail.push(spend.head); }
-    if (closest && (low || data?.preferences?.menuBar !== 'off')) {
-        const resets = pulseResets(closest.resetsAt), left = Math.round(closest.leftPercent) + '% left';
-        parts.push(left + ' on ' + closest.account);
-        detail.push(closest.account + ' · ' + closest.window + ': ' + left + (resets ? ', ' + resets : ''));
-    }
-    return parts.length ? { text: parts.join(' · '), detail: detail.join('. '), attention: Boolean(low) } : null;
+    const spend = spendFigurePick(data);
+    return spend ? { text: spend.text, detail: spend.head } : null;
 }
 function renderChatPulse(data) {
     const line = $('chat-pulse');
     if (!line) return;
+    if (typeof renderChatStartPlans === 'function') renderChatStartPlans(data?.limits);
+    if (typeof renderChatStartWeek === 'function') renderChatStartWeek(data?.pulse?.last7);
     const pick = chatPulsePick(data);
     line.dataset.ready = String(Boolean(pick));
     line.hidden = !pick || $('chat-hero').hidden;
@@ -99112,7 +99234,6 @@ function renderChatPulse(data) {
     $('chat-pulse-text').textContent = pick.text;
     line.title = pick.detail + '. Open Overview';
     line.setAttribute('aria-label', pick.text + '. Open Overview');
-    if (pick.attention) line.dataset.attention = ''; else delete line.dataset.attention;
 }
 $('chat-pulse').onclick = () => nav('overview');
 void renderNavStat();
@@ -105739,6 +105860,8 @@ body.chat-panel-open main[data-page=chat]{padding-right:calc(var(--chat-panel) +
 #chat-file-preview.chat-side-panel .chat-file-preview-body img{max-height:calc(100vh - 152px)}
 body:has(main:not([data-page=chat])) #chat-file-preview.chat-side-panel{display:none}
 }
+/* Several images in one message sit side by side and wrap (Xavier, Dec 24 2026). */
+.chat-user-message .chat-path:has(>.chat-image-preview){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
 .chat-image-preview,.chat-prompt-preview{cursor:pointer;max-width:100%;display:block;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;line-height:inherit;text-align:left;white-space:normal}.chat-prompt-preview:hover{background:none}.chat-prompt-more{color:var(--accent);font-weight:600;white-space:nowrap}.chat-prompt-preview:hover .chat-prompt-more{text-decoration:underline}
 .chat-preview-dialog{max-height:88vh;overflow:auto}
 .chat-preview-tools{display:flex;align-items:center;gap:8px;margin-left:auto}.chat-preview-tools [role=status]{font-size:12px;color:var(--muted)}
@@ -107266,7 +107389,9 @@ function fitChatPrompt() {
   const top = log.scrollTop;
   const style = getComputedStyle(chatPrompt);
   const max = parseFloat(style.maxHeight) || Infinity;
+  const start = $("chat-start");
   delete hero.dataset.tucked;
+  if (start) delete start.dataset.tucked;
   chatPrompt.style.height = "auto";
   const base = chatPrompt.offsetHeight;
   const extra = style.boxSizing === "border-box"
@@ -107277,7 +107402,8 @@ function fitChatPrompt() {
   chatPrompt.style.height = height + "px";
   const overflow = () => lane ? lane.scrollHeight - lane.clientHeight : 0;
   if (height > base && overflow() > 0) {
-    if (!hero.hidden) hero.dataset.tucked = "";
+    if (start) start.dataset.tucked = "";
+    if (overflow() > 0 && !hero.hidden) hero.dataset.tucked = "";
     const over = overflow();
     if (over > 0) chatPrompt.style.height = (height = Math.max(base, height - over)) + "px";
   }
@@ -107357,6 +107483,7 @@ function renderChatConversation(pendingTurn = chatCurrent.pendingTurn) {
   $("chat-hero").hidden = Boolean(turns.length);
   // The spend line belongs to an empty chat only; renderChatPulse marks it ready once it has something to say.
   $("chat-pulse").hidden = Boolean(turns.length) || $("chat-pulse").dataset.ready !== "true";
+  renderChatStart();
   host.scrollTop = host.scrollHeight;
   chatPrompt.placeholder = turns.length ? "Ask a follow-up…" : "Message your agents, or type / for plugins";
 }
@@ -108306,6 +108433,31 @@ window.addEventListener?.("resize", () => closeChatProjectMenu(true));
 document.addEventListener?.("scroll", event => {
   if (chatProjectMenuContext && event.target.contains(chatProjectMenuContext.trigger)) closeChatProjectMenu(true);
 }, { capture: true, passive: true });
+/** Opens a chat from the sidebar or New chat's recent chats: one kept in memory, or a saved one. */
+async function openChatHistoryThread(thread, key) {
+  const project = eligibleChatProject(thread.project);
+  if (thread.project && !project) return;
+  if (chatHistorySwitchLocked(key)) return;
+  if (page !== "chat") nav("chat");
+  if (page !== "chat") return;
+  if (key === chatThreadKey(chatCurrent)) {
+    chatHistoryGeneration++;
+    finishChatSelection();
+    return;
+  }
+  if (thread.turns) {
+    chatHistoryGeneration++;
+    openChatThread(thread);
+    finishChatSelection();
+    return;
+  }
+  $("chat-history-status").textContent = "Opening conversation…";
+  try {
+    await showSavedChat(project, thread.id);
+  } catch (error) {
+    if (!chatSidebar.hidden) $("chat-history-status").textContent = error.message;
+  }
+}
 function renderChatHistoryThread(thread) {
   const key = chatThreadKey(thread);
   const name = chatThreadName(thread);
@@ -108340,33 +108492,12 @@ function renderChatHistoryThread(thread) {
   if (key === chatThreadKey(chatCurrent)) row.setAttribute("aria-current", "true");
   row.title = name || first.replace(/\s+/g, " ").trim().slice(0, 300) || "Draft";
   row.dataset.fullTitle = row.title;
-  row.onclick = async () => {
+  row.onclick = () => {
     // A click opens the chat, never its card (chatThreadCardHeld; keyboard clicks hold it too).
     chatThreadCardHeld ??= { x: -1e6, y: -1e6 };
     clearTimeout(chatThreadHoverTimer);
     closeChatThreadMenu();
-    const project = eligibleChatProject(thread.project);
-    if (thread.project && !project) return;
-    if (chatHistorySwitchLocked(key)) return;
-    if (page !== "chat") nav("chat");
-    if (page !== "chat") return;
-    if (key === chatThreadKey(chatCurrent)) {
-      chatHistoryGeneration++;
-      finishChatSelection();
-      return;
-    }
-    if (thread.turns) {
-      chatHistoryGeneration++;
-      openChatThread(thread);
-      finishChatSelection();
-      return;
-    }
-    $("chat-history-status").textContent = "Opening conversation…";
-    try {
-      await showSavedChat(project, thread.id);
-    } catch (error) {
-      if (!chatSidebar.hidden) $("chat-history-status").textContent = error.message;
-    }
+    return openChatHistoryThread(thread, key);
   };
   const wrapper = el("div");
   wrapper.className = "chat-thread-actions";
@@ -108946,6 +109077,95 @@ $('chat-project-new-form').onsubmit = async event => {
 };
 `;
 
+// packages/dashboard/chat-start-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+var chatStartHtml = `<div id="chat-start" class="chat-start" hidden>
+<section id="chat-start-week" aria-labelledby="chat-start-week-title" hidden><div class="chat-start-head"><h3 id="chat-start-week-title">AI spend, last 7 days</h3><strong id="chat-start-week-total"></strong></div><div id="chat-start-week-list"></div><p id="chat-start-week-note"></p></section>
+<section id="chat-start-plans" aria-labelledby="chat-start-plans-title" hidden><div class="chat-start-head"><h3 id="chat-start-plans-title">Plan used</h3><button id="chat-start-overview" type="button" class="text-button">Overview ${settingsArrow}</button></div><div id="chat-start-plans-list"></div></section>
+</div>`;
+var chatStartCss = `
+.chat-start{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px;margin-top:18px}
+.chat-start[hidden],.chat-start[data-tucked],.chat-start>section[hidden]{display:none}
+/* The heading gives up some of its space, so the cards fit the usual window without scrolling. */
+.chat-hero:has(~.chat-start:not([hidden])){padding:clamp(8px,3vh,60px) 0 clamp(22px,4.5vh,52px)}.chat-hero:has(~.chat-start:not([hidden])) .chat-hero-mark{margin-bottom:14px}
+@media(max-height:640px){.chat-hero:has(~.chat-start:not([hidden])) .chat-hero-mark{display:none}}
+.chat-start>section{min-width:0;padding:14px 16px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.chat-start h3{margin:0 0 6px;font-size:13px;font-weight:600;line-height:20px;color:var(--muted)}
+.chat-start-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.chat-start-head h3{margin:0}
+#chat .chat-start-head .text-button{display:inline-flex;align-items:center;gap:4px;min-height:0;padding:0;font-size:12px;line-height:20px}.chat-start-head .text-button svg{flex:none;width:13px;height:13px;margin:0}
+#chat-start-week-total{font-size:15px;font-weight:600;line-height:20px;font-variant-numeric:tabular-nums}
+#chat-start-week-note{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--muted)}#chat-start-week-note:empty{display:none}
+#chat-start-week .chat-start-plan{padding:4px 0 6px}
+#chat-start-plans-list p{margin:6px 0 8px;font-size:13px;color:var(--muted)}
+.chat-start-plan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:6px 0 8px;font-size:14px;line-height:1.4}
+.chat-start-plan>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-start-plan strong{font-weight:600;font-variant-numeric:tabular-nums}
+.chat-start-plan[data-low] strong{color:var(--warn-count)}
+.chat-start-plan progress{grid-column:1/-1;appearance:none;width:100%;height:5px;border:0;border-radius:99px;overflow:hidden;background:var(--line)}
+.chat-start-plan progress::-webkit-progress-bar{background:var(--line)}
+.chat-start-plan progress::-webkit-progress-value{background:var(--accent);border-radius:99px}
+.chat-start-plan small{grid-column:1/-1;color:var(--muted);font-size:12px}
+`;
+var chatStartScript = String.raw`
+function renderChatStart() {
+  const host = $("chat-start");
+  if (!host) return;
+  host.hidden = Boolean($("chat-hero").hidden || state?.paused || (typeof adminAreaOpen === "function" && adminAreaOpen()) ||
+    ($("chat-start-week").hidden && $("chat-start-plans").hidden));
+}
+function chatStartBar(name, value, share, label) {
+  const row = el("div"), title = el("span", name), bar = el("progress");
+  row.className = "chat-start-plan";
+  title.title = name;
+  bar.max = 100;
+  bar.value = share;
+  bar.setAttribute("aria-label", label);
+  row.append(title, el("strong", value), bar);
+  return row;
+}
+/** Where the last 7 days of AI spend went, from the same readings as Overview. Bars are shares of the total. */
+function renderChatStartWeek(week) {
+  // A failed refresh gives nothing to go on, so the last figures stay.
+  if (!$("chat-start") || !week) return;
+  const total = week.spendUsd || 0, projects = week.projects || [];
+  // Three rows at most; past that the third one adds up the rest, so the rows always make the total.
+  const rows = projects.length <= 3 ? projects : [...projects.slice(0, 2),
+    { name: projects.length - 2 + " other projects", spendUsd: projects.slice(2).reduce((sum, project) => sum + project.spendUsd, 0) }];
+  $("chat-start-week-total").textContent = total ? dollars(total) : "";
+  $("chat-start-week-list").replaceChildren(...rows.map(({ name, spendUsd }) => {
+    const share = Math.round(spendUsd / total * 100);
+    return chatStartBar(name, dollars(spendUsd), share, name + ": " + (share || "under 1") + "% of the last 7 days");
+  }));
+  const change = week.change == null ? "" : !Math.round(week.change * 100) ? "same as the 7 days before"
+    : (week.change > 0 ? "up " : "down ") + percentChange(week.change) + " from the 7 days before";
+  const note = [week.basis, change].filter(Boolean).join(" · ");
+  $("chat-start-week-note").textContent = note.charAt(0).toUpperCase() + note.slice(1);
+  $("chat-start-week").hidden = !(total > 0);
+  renderChatStart();
+}
+/** One row per account, by its limit closest to running out; from the same readings as the sidebar and menu bar. */
+function renderChatStartPlans(limits) {
+  // A failed refresh gives nothing to go on, so the last readings stay.
+  if (!$("chat-start") || !limits) return;
+  // Right after the app opens the accounts haven't answered yet: the box holds its place and says so (Dec 24 2026).
+  const checking = !limits.length && !state?.paused && Boolean(state?.chatAccounts?.length) && (accountUsageLoading || !accountUsageChecked);
+  const accounts = new Map();
+  for (const limit of limits) {
+    const id = limit.accountId || limit.account, known = accounts.get(id);
+    if (!known || limit.leftPercent < known.leftPercent) accounts.set(id, limit);
+  }
+  $("chat-start-plans-list").replaceChildren(...(checking ? [el("p", "Checking how much you’ve used…")] : []), ...[...accounts.values()].slice(0, 2).map(limit => {
+    const used = Math.round(100 - limit.leftPercent), row = chatStartBar(limit.account, used + "% used", used, limit.account + ": " + used + "% used");
+    if (limit.leftPercent <= 25) row.dataset.low = "";
+    row.append(el("small", [limit.window.charAt(0).toUpperCase() + limit.window.slice(1), pulseResets(limit.resetsAt)].filter(Boolean).join(" · ")));
+    return row;
+  }));
+  $("chat-start-plans").hidden = !accounts.size && !checking;
+  renderChatStart();
+}
+if ($("chat-start-overview")) $("chat-start-overview").onclick = () => nav("overview");
+`;
+
 // packages/dashboard/chat-view.ts
 var stopIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 var sendIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
@@ -109004,6 +109224,7 @@ var chatHtml = `<section id="chat">
   </div>
 </form>
 ${chatPulseHtml}
+${chatStartHtml}
 <dialog id="chat-choose-account-dialog" class="chat-account-dialog dialog-md" aria-labelledby="chat-choose-account-title">
   <form id="chat-choose-account-form">
     <div class="chat-account-dialog-heading">
@@ -109226,7 +109447,7 @@ var chatSidebarHtml = `<section id="chat-sidebar" aria-label="Chat conversations
   </div>
 </section>`;
 var chatCss = `
-${chatStyles}${chatProjectNewCss}`;
+${chatStyles}${chatProjectNewCss}${chatStartCss}`;
 var chatScript = String.raw`
 // Dialogs written inside one page (Chat, Settings) also open from others, where that page is hidden. A modal inside a
 // hidden section opens invisibly and blocks every click, so every dialog lives directly in the page body.
@@ -109418,7 +109639,7 @@ function saveSidebarIds(key, ids) {
   try { localStorage.setItem(key, JSON.stringify([...ids])); }
   catch { $("chat-history-status").textContent = "Sidebar changes could only be saved for this session."; }
 }
-${chatHistoryScript}function chatHistorySwitchLocked(key) {
+${chatHistoryScript}${chatStartScript}function chatHistorySwitchLocked(key) {
   // Switching chats stays open while a message is being sent or answered (Xavier, Dec 18 2026): the send
   // finishes in the background and its reply shows in that chat. Only saving access settings holds the list.
   return chatAccessSaving && key !== chatThreadKey(chatCurrent);
@@ -113348,6 +113569,7 @@ async function licenseAccess() {
         'time',
         'spend',
         'chat',
+        'attention',
         'plugins',
         'gigs',
         'schedule',
@@ -113667,7 +113889,7 @@ ${dialogCorner()}
 </dialog>`;
 var remoteCss = pairArtCss + `#remote-forget-row[hidden]{display:none}
 /* In a paired browser, hide what only works on the Mac (Xavier, Dec 16 2026): its routes aren't in remoteAllowed. */
-body.remote-browser :is(aside nav button:is([data-view=plugins],[data-view=settings]),#account-sign-in,#account-settings,#service-attention,#account-license,#daily-tabs [data-tab=gigs],#daily-tabs [data-tab=thoughts],#schedule-calendars-open,#schedule-allow-google,#schedule-add-account,.schedule-row-actions,.reminder-done,#overview-impact-report,#overview-services,#chat-project-directory,#chat-project-remove,#chat-access-trigger,.select-add,#chat-account-fix,.service-attention-icon,[data-mac-only]){display:none!important}
+body.remote-browser :is(aside nav button:is([data-view=attention],[data-view=plugins],[data-view=settings]),#account-sign-in,#account-settings,#service-attention,#account-license,#daily-tabs [data-tab=gigs],#daily-tabs [data-tab=thoughts],#schedule-calendars-open,#schedule-allow-google,#schedule-add-account,.schedule-row-actions,.reminder-done,#overview-impact-report,#overview-services,#chat-project-directory,#chat-project-remove,#chat-access-trigger,.select-add,#chat-account-fix,.service-attention-icon,[data-mac-only]){display:none!important}
 #remote-state[data-state=connecting]::before{content:'';display:inline-block;width:11px;height:11px;margin:0 7px -1px 0;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:remote-spin .8s linear infinite}#remote-state[data-state=online]::before{content:'';display:inline-block;width:8px;height:8px;margin:0 7px 0 1px;border-radius:50%;background:var(--ok,#2f9e5b)}@keyframes remote-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#remote-state[data-state=connecting]::before{animation:none}}.remote-list{display:grid;gap:0;margin:0 0 8px}.remote-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}.remote-row:last-child{border-bottom:0}.remote-row h4{margin:0 0 3px;font-size:14px}.remote-app-link{color:inherit;text-decoration:none}.remote-app-link:hover{color:var(--accent);text-decoration:underline}.remote-app-link span:last-child{color:var(--muted);font-weight:400}.remote-row p{margin:0;font-size:12px;color:var(--muted)}.remote-row .remote-actions{display:flex;gap:8px;flex:none}.remote-request{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:12px 16px;margin:12px 0}.remote-request h4{color:var(--warn-ink)}.remote-link{display:flex;gap:8px;margin:16px 0}.remote-link input{flex:1;min-width:0;margin:0;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}.remote-link button{display:inline-flex;align-items:center;gap:6px;flex:none}.remote-error{color:var(--danger,#b42318);font-size:13px}#remote-settings h3{font-size:15px;margin:22px 0 4px}`;
 var remoteScript = String.raw`
 const remoteHere = location.pathname.startsWith('/remote/') || location.pathname.startsWith('/app/');
@@ -114751,6 +114973,209 @@ $("admin-ask").onsubmit = event => {
 };
 `;
 
+// packages/dashboard/attention-view.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+var inboxEntryHtml = `<button type="button" aria-label="Inbox" title="Inbox" data-view="attention" id="inbox-entry"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 6.500 5h11L20 13v6H4zM4 13h5l1.500 2.500h3L15 13h5"/></svg><span>Inbox</span><span id="inbox-count" class="nav-stat" hidden></span></button>`;
+var attentionHtml = `<section id="attention" hidden>
+${viewToolbar({ prefix: "attention", filtersLabel: "Show sessions", filters: [
+  { id: "all", label: "All" },
+  { id: "waiting", label: "Needs a decision", short: "Decide", tone: "warn" },
+  { id: "failed", label: "Failed", tone: "off" },
+  { id: "finished", label: "To review", short: "Review", tone: "accent" }
+] })}
+<p id="attention-status" class="muted" role="status"></p>
+<ul id="attention-list" class="attention-list" aria-label="Sessions that need you"></ul>
+${viewEmpty("attention", "Show all sessions")}
+<article id="attention-sources" class="attention-sources">
+<h2>What Inbox can see</h2>
+<label class="setting-toggle" id="attention-claude-row"><span>Claude Code in other windows</span><input id="attention-claude" class="preference-switch" type="checkbox" role="switch"><small>Shows when a Claude Code session in one of your tracked projects asks you something, fails or finishes, while YottaMod is open. Turning this on adds YottaMod\u2019s hooks to Claude Code\u2019s settings. They pass each event to YottaMod on this computer, which keeps the session, the time, the tool\u2019s name and what happened. Prompts, commands and replies are never kept.</small></label>
+<p id="attention-claude-status" class="muted" role="status" hidden></p>
+<ul id="attention-tools" class="attention-tools"></ul>
+</article>
+</section>`;
+var attentionCss = `
+main[data-page=attention] header .filters,main[data-page=attention]>.statusline{display:none}
+#attention{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}#attention[hidden]{display:none}
+#attention-status:empty{display:none}#attention-status{margin:0}
+.attention-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:15px;background:var(--surface)}.attention-list:empty{display:none}
+.attention-list li{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line)}.attention-list li:first-child{border-top:0}
+.attention-text{flex:1;min-width:0}.attention-text strong{display:block;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}.attention-text p{margin:2px 0 0;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.attention-chip{display:inline-flex;align-items:center;gap:6px;flex:none;width:128px;font-size:12px;font-weight:600;color:var(--muted)}.attention-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.attention-chip[data-state=waiting]{color:var(--warn-count)}.attention-chip[data-state=waiting]::before{background:var(--warn-dot)}
+.attention-chip[data-state=failed]{color:var(--danger,#c43d4b)}.attention-chip[data-state=finished]::before{background:var(--accent)}
+.attention-actions{display:flex;gap:8px;flex:none}
+.attention-sources h2{margin:0 0 4px}
+.attention-tools{list-style:none;margin:0;padding:0}.attention-tools li{padding:14px 0 0;font-size:13px}.attention-tools strong{font-weight:600}.attention-tools p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+#attention .view-filter[data-filter=failed] .view-filter-dot{background:var(--danger,#c43d4b)}
+@media(max-width:1000px){.attention-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 14px}.attention-list li>:first-child{grid-row:1/3}.attention-chip{grid-area:1/2;width:auto}.attention-text{grid-area:2/2}.attention-actions{grid-area:1/3/3/4}}
+@media(max-width:820px){.attention-actions{grid-area:3/2/4/4;justify-self:end;margin-top:8px}.attention-text{grid-area:2/2/3/4}}
+`;
+var attentionScript = String.raw`
+let attentionData = null, attentionKeyShown = '', attentionTimer = null, attentionLoading = false;
+const attentionBar = bindViewToolbar('attention', { filters: ['all', 'waiting', 'failed', 'finished'], search: false, active: () => false, onChange: () => renderAttention(true) });
+$('attention-show-all').onclick = () => attentionBar.setFilter('all');
+const attentionNames = { claude_code: 'Claude Code', codex: 'Codex', cursor: 'Cursor', gemini_cli: 'Gemini CLI' };
+const attentionReasons = { rate_limit: 'Hit a usage limit', sign_in: 'Sign-in stopped working', billing: 'Billing problem on the account', server: 'The AI service had an error',
+    request: 'The AI service refused the request', output_limit: 'The reply was too long', time_limit: 'Stopped at YottaMod’s time limit', unknown: 'Stopped with an error' };
+function attentionAgent(item) { return attentionNames[item.provider] || (typeof chatAgentName === 'function' && chatAgentName(item.provider)) || item.provider; }
+function attentionProject(item) { return chatList().find(project => project.id === item.projectId); }
+function attentionAgo(at) {
+    const age = chatAge(at);
+    return age === 'now' ? 'just now' : /\d[mhd]$/.test(age) ? age + ' ago' : age;
+}
+function attentionText(item) {
+    const ago = attentionAgo(item.at);
+    if (item.state === 'failed') return (attentionReasons[item.reason] || attentionReasons.unknown) + ', ' + ago;
+    if (item.state === 'finished') return 'Finished ' + ago;
+    if (item.reason === 'question') return 'Asked you a question ' + ago;
+    if (item.reason === 'plan') return 'Asked you to approve a plan ' + ago;
+    return 'Asked to ' + (item.tool ? 'use ' + item.tool.replace(/^mcp__/, '').replaceAll('__', ' › ') : 'go ahead') + ' ' + ago;
+}
+function attentionTitle(item) {
+    if (item.kind !== 'chat') return attentionAgent(item) + ' in ' + (attentionProject(item)?.name || 'a project');
+    const thread = chatThreads.get(item.projectId + ':' + item.sessionId);
+    const saved = chatSaved.find(entry => entry.projectId === item.projectId && entry.id === item.sessionId);
+    return (thread && chatThreadName(thread)) || saved?.name || saved?.title || 'Chat in ' + (attentionProject(item)?.name || 'a project');
+}
+function attentionButton(icon, label, name, run, primary) {
+    const button = el('button');
+    button.type = 'button';
+    button.className = 'icon-label' + (primary ? ' primary' : '');
+    button.setAttribute('aria-label', label + ': ' + name);
+    button.append(actionButton(icon, label).children[0], el('span', label));
+    button.onclick = () => void run(button);
+    return button;
+}
+async function attentionReviewed(item) {
+    if (attentionData) attentionData.items = attentionData.items.filter(other => other.key !== item.key);
+    renderAttention();
+    try { await api('attention/reviewed', { key: item.key, at: item.at }, item.projectId); }
+    catch (error) { await loadAttention(); $('attention-status').textContent = error.message || 'Couldn’t save that. Try again.'; }
+}
+async function attentionOpenChat(item) {
+    const project = attentionProject(item), thread = chatThreads.get(item.projectId + ':' + item.sessionId);
+    try {
+        if (!project) throw Error('This chat’s project is unavailable.');
+        if (!thread) return await showSavedChat(project, item.sessionId);
+        nav('chat');
+        openChatThread(thread);
+        finishChatSelection();
+    } catch (error) { $('attention-status').textContent = error.message; }
+}
+function attentionResume(item) {
+    const path = attentionProject(item)?.path;
+    const command = { claude_code: 'claude --resume ', codex: 'codex resume ' }[item.provider];
+    if (!path || !command || !/^[a-zA-Z0-9-]{8,80}$/.test(item.sessionId)) return '';
+    // Single quotes: a folder name can hold spaces, $ or a quote. PowerShell doubles a quote, a Mac shell steps out of it.
+    const windows = /Win/.test(navigator.platform || '');
+    const quoted = "'" + path.replaceAll("'", windows ? "''" : "'\\''") + "'";
+    return windows ? 'cd ' + quoted + '; ' + command + item.sessionId : 'cd ' + quoted + ' && ' + command + item.sessionId;
+}
+function attentionRow(item) {
+    const row = el('li'), chip = el('span', { waiting: 'Needs a decision', failed: 'Failed', finished: 'To review' }[item.state]), text = el('div'), actions = el('div');
+    const title = attentionTitle(item), project = attentionProject(item)?.name;
+    chip.className = 'attention-chip';
+    chip.dataset.state = item.state;
+    text.className = 'attention-text';
+    text.append(el('strong', title), el('p', attentionText(item) + (item.kind === 'chat' ? ' · ' + attentionAgent(item) + (project && !title.endsWith(project) ? ' in ' + project : '')
+        : item.state === 'waiting' ? ' · Answer it in ' + attentionAgent(item) : '')));
+    actions.className = 'attention-actions';
+    if (item.kind === 'chat') actions.append(attentionButton('chat', 'Open chat', title, () => attentionOpenChat(item), item.state === 'waiting'));
+    else if (item.state !== 'waiting') {
+        const command = attentionResume(item);
+        if (command) actions.append(attentionButton('copy', 'Copy resume command', title, async button => {
+            try { await navigator.clipboard.writeText(command); buttonText(button, 'Copied'); }
+            catch { $('attention-status').textContent = 'Couldn’t copy. Run: ' + command; }
+        }));
+    }
+    if (item.kind !== 'chat' || item.state !== 'waiting') actions.append(attentionButton('check', item.state === 'waiting' ? 'Dismiss' : 'Mark reviewed', title, () => attentionReviewed(item)));
+    row.append(makeServiceIcon(item.provider), chip, text, actions);
+    return row;
+}
+function attentionTool(name, detail) {
+    const row = el('li');
+    row.append(el('strong', name), el('p', detail));
+    return row;
+}
+function renderAttentionSources() {
+    const claude = attentionData.claude, input = $('attention-claude'), status = $('attention-claude-status'), heard = attentionData.heard || [];
+    $('attention-claude-row').hidden = !claude;
+    if (claude && !input.dataset.saving) {
+        input.checked = claude.enabled && claude.claude === 'on';
+        input.disabled = !claude.enabled && (claude.claude === 'missing' || claude.claude === 'blocked');
+        status.textContent = claude.claude === 'missing' ? 'Install Claude Code and sign in to use this.'
+            : claude.claude === 'blocked' ? 'Claude Code’s settings turn all hooks off, so YottaMod leaves them alone.'
+            : !claude.enabled ? ''
+            : claude.claude !== 'on' ? 'Claude Code’s settings no longer have YottaMod’s hooks. Turn this on again to fix it.'
+            : claude.receiver === 'busy' ? 'Another app is using the port YottaMod listens on. Quit that app, then turn this off and on again.' : '';
+        status.hidden = !status.textContent;
+    }
+    $('attention-tools').replaceChildren(
+        attentionTool('YottaMod chats', 'Decisions, failures and finished replies since YottaMod opened.'),
+        attentionTool('Codex in other windows', (heard.includes('codex') ? 'Finished replies' : 'Finished replies, once the YottaMod plugin for Codex is installed and its hooks are trusted') +
+            '. Approval requests need plugin 0.6.42, with its hooks reviewed in Codex. Codex doesn’t report failures.'),
+        ...(heard.includes('cursor') ? [attentionTool('Cursor', 'Failures and finished replies. Cursor doesn’t say when it’s waiting for you.')] : []),
+        ...(heard.includes('gemini_cli') ? [attentionTool('Gemini CLI', 'Permission requests and finished replies. Gemini CLI doesn’t report failures.')] : []));
+}
+/** Rows are rebuilt only when what they show changes, so a click never lands on a button that was just replaced. */
+function renderAttention(force = false) {
+    if (!attentionData) return;
+    const items = attentionData.items, waiting = items.filter(item => item.state === 'waiting').length, count = $('inbox-count');
+    count.hidden = !items.length;
+    count.textContent = String(items.length);
+    if (waiting) count.dataset.attention = ''; else delete count.dataset.attention;
+    const label = !items.length ? 'Inbox' : 'Inbox, ' + (waiting ? waiting + (waiting === 1 ? ' needs' : ' need') + ' a decision, ' : '') + items.length + ' in all';
+    $('inbox-entry').setAttribute('aria-label', label);
+    $('inbox-entry').title = label;
+    if (page !== 'attention') return;
+    renderAttentionSources();
+    const counts = { all: items.length };
+    for (const state of ['waiting', 'failed', 'finished']) counts[state] = items.filter(item => item.state === state).length;
+    const filter = attentionBar.render({ shown: items.length > 0, counts, hidden: { waiting: !counts.waiting } });
+    const shown = items.filter(item => filter === 'all' || item.state === filter);
+    const key = JSON.stringify([shown.map(item => [item, attentionTitle(item), attentionText(item)])]);
+    if (!force && key === attentionKeyShown) return;
+    attentionKeyShown = key;
+    $('attention-list').replaceChildren(...shown.map(attentionRow));
+    $('attention-empty').hidden = Boolean(shown.length) || !items.length;
+    $('attention-status').textContent = items.length ? '' : attentionData.paused ? 'Tracking is paused, so Inbox is off.' : 'Nothing needs you right now.';
+}
+/** The chat on screen is being read, so what it finished or failed doesn't wait in Inbox. */
+function attentionSeen() {
+    if (page !== 'chat' || document.hidden || !document.hasFocus() || !attentionData) return;
+    for (const item of attentionData.items)
+        if (item.kind === 'chat' && item.state !== 'waiting' && item.sessionId === chatCurrent?.id && item.projectId === chatCurrent.project?.id) void attentionReviewed(item);
+}
+async function loadAttention() {
+    clearTimeout(attentionTimer);
+    // This computer only: a paired browser's route list doesn't have it.
+    if (typeof remoteBrowser === 'function' && remoteBrowser()) return;
+    if (!attentionLoading && !document.hidden && !licenseLocked && !accessRevoked && state) {
+        attentionLoading = true;
+        try { attentionData = await api('attention', undefined, null); renderAttention(); attentionSeen(); }
+        catch (error) { if (page === 'attention') $('attention-status').textContent = 'Couldn’t load Inbox. Trying again…'; attentionKeyShown = ''; }
+        finally { attentionLoading = false; }
+    }
+    clearTimeout(attentionTimer);
+    if (!document.hidden) { attentionTimer = setTimeout(loadAttention, page === 'attention' ? 3000 : 10000); attentionTimer?.unref?.(); }
+}
+$('attention-claude').onchange = async () => {
+    const input = $('attention-claude'), status = $('attention-claude-status'), enabled = input.checked;
+    input.disabled = true;
+    input.dataset.saving = '1';
+    let failed = '';
+    try { attentionData.claude = await api('attention/claude', { enabled }); }
+    catch (error) { failed = error.message || 'Couldn’t change this setting.'; }
+    delete input.dataset.saving;
+    input.disabled = false;
+    if (failed) { input.checked = !enabled; status.textContent = failed; status.hidden = false; }
+    else renderAttentionSources();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadAttention(); });
+attentionTimer = setTimeout(loadAttention, 1500);
+attentionTimer?.unref?.();
+`;
+
 // packages/dashboard/nav-history.ts
 init_define_YOTTAMOD_LICENSE_CONFIG();
 var chevron = (d) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -114878,7 +115303,7 @@ ${seasonLightsHtml}
 <div class="brand">${brandHorizontal.replace("<svg ", '<svg class="brand-full" ')}${brandMonogram.replaceAll("ym-", "ym-compact-").replace("<svg ", '<svg class="brand-compact" ')}</div>
 <button id="sidebar-toggle" aria-controls="workspace-sidebar" title="Expand sidebar" aria-label="Expand sidebar"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
 ${navHistoryHtml}
-<nav aria-label="Primary">${chatNewHtml}<span class="workspace-nav-label" aria-hidden="true">Workspace</span>${["overview", "daily", "plugins"].map((name2) => `<button aria-label="${navigationName(name2)}" title="${navigationName(name2)}" data-view="${name2 === "daily" ? "schedule" : name2}"${name2 === "daily" ? " data-daily hidden" : ""}>${icon(name2)}<span>${navigationName(name2)}</span>${name2 === "overview" ? '<span id="overview-stat" class="nav-stat" hidden></span>' : ""}
+<nav aria-label="Primary">${chatNewHtml}<span class="workspace-nav-label" aria-hidden="true">Workspace</span>${inboxEntryHtml}${["overview", "daily", "plugins"].map((name2) => `<button aria-label="${navigationName(name2)}" title="${navigationName(name2)}" data-view="${name2 === "daily" ? "schedule" : name2}"${name2 === "daily" ? " data-daily hidden" : ""}>${icon(name2)}<span>${navigationName(name2)}</span>${name2 === "overview" ? '<span id="overview-stat" class="nav-stat" hidden></span>' : ""}
 </button>`).join("")}${dotEntryHtml}<button type="button" id="admin-entry" aria-label="Admin" title="Admin" data-view="admin" hidden>${adminEntryIcon}<span>Admin</span></button>${adminNavHtml}${chatSidebarHtml}</nav>
 <div id="overview-stat-card" class="nav-stat-card" role="tooltip" hidden></div>
 ${seasonFlamesHtml}
@@ -114992,6 +115417,7 @@ ${spendToolbarHtml}
 <h2>Plan usage</h2><div id="reported-limits"></div>
 <article id="cache-drop" hidden><h2>Cache reuse dropped</h2><p id="cache-drop-text"></p></article>
 </section>
+${attentionHtml}
 ${pluginsPageHtml}
 ${dailyHtml}
 ${adminHtml}
@@ -115124,7 +115550,7 @@ ${remoteDialogs}
 </main>
 </body>
 </html>`;
-var css = `${remoteCss}${viewToolbarCss}${dailyCss}${adminCss}${chartTooltipCss}${chatCss}${accountViewCss}${copilotCss}${cursorIntegrationCss}
+var css = `${remoteCss}${viewToolbarCss}${dailyCss}${attentionCss}${adminCss}${chartTooltipCss}${chatCss}${accountViewCss}${copilotCss}${cursorIntegrationCss}
 ${selectPickerCss}.chat-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:36rem;overflow:auto}#chat textarea{width:100%}
 .notification-bell{display:inline-flex;align-items:center;gap:6px}.notification-bell svg{width:20px;height:20px}.alert-list{display:grid;gap:0}.alert-row{padding:22px 0;border-bottom:1px solid var(--line);display:flex;gap:24px;align-items:flex-start}.alert-row h3{margin:6px 0;font-size:18px}.alert-row p{max-width:80ch}.alert-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;font-size:12px;color:var(--muted);text-transform:capitalize}.alert-row.severity-critical h3{color:#be3c4b}.alert-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:180px}.alert-actions button{font-size:12px;padding:6px 10px}.checkbox-row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.checkbox-row label{display:flex;gap:6px;align-items:center}.checkbox-row input[type=checkbox]{width:auto}.wide{grid-column:1/-1}@media(max-width:720px){.alert-row{display:block}.alert-actions{margin-top:14px}}
 :root{color-scheme:light;--bg:#f8fafc;--surface:#fff;--ink:#12202c;--muted:#53667a;--line:#e0e8ee;--accent:#007c69;--accent-soft:#e8f5f2;--nav:#0d3037;--shadow:0 1px 2px #12202c04;--agent:#81cdbf;--chart:#008672;--sidebar:232px}
@@ -115877,11 +116303,11 @@ function nav(view) {
     if (licenseLocked) return;
     if (view === 'license') { nav('settings'); settingsPage('license'); return; }
     if (view === 'agents') { view = 'settings'; settingsPage('services'); }
-    if (!['chat', 'overview', 'time', 'spend', 'plugins', 'gigs', 'schedule', 'thoughts', 'settings', 'admin'].includes(view)) view = 'chat';
+    if (!['chat', 'overview', 'time', 'spend', 'attention', 'plugins', 'gigs', 'schedule', 'thoughts', 'settings', 'admin'].includes(view)) view = 'chat';
     // The owner's Admin area opens only on the Mac signed in to that account (admin-view.ts).
     if (view === 'admin' && !(typeof adminUsable === 'function' && adminUsable())) view = 'chat';
     // A paired browser can't use these (their routes stay Mac-only in remoteAllowed), so it never opens them (Xavier, Dec 16 2026).
-    if (typeof remoteBrowser === 'function' && remoteBrowser() && ['plugins', 'gigs', 'thoughts', 'settings'].includes(view)) view = ['gigs', 'thoughts'].includes(view) ? 'schedule' : 'overview';
+    if (typeof remoteBrowser === 'function' && remoteBrowser() && ['attention', 'plugins', 'gigs', 'thoughts', 'settings'].includes(view)) view = ['gigs', 'thoughts'].includes(view) ? 'schedule' : 'overview';
     // Daily is off the sidebar until Settings › Appearance turns it on (Xavier, Dec 18 2026).
     // Guarded: the dashboard-client harness extracts only some named functions.
     if (typeof showDailyNav === 'function') showDailyNav();
@@ -115913,6 +116339,7 @@ function nav(view) {
             time: 'Overview',
             spend: 'Overview',
             chat: 'New chat',
+            attention: 'Inbox',
             plugins: 'Plugins',
             gigs: 'Daily',
             schedule: 'Daily',
@@ -115922,9 +116349,10 @@ function nav(view) {
         },
         subtitles = {
             overview:
-                'Your AI usage, what’s left on your plans and when limits reset.',
+                'Your AI usage, how much of your plans you’ve used and when limits reset.',
             time: 'Time in your editor and time your agents spent working.',
             spend: 'What you’re spending and how much of each plan you’ve used.',
+            attention: 'AI sessions that need a decision, failed, or finished and are waiting for your review.',
             plugins: 'Services your chat agents can work with.',
             gigs: 'Tech gigs from public job boards, newest first.',
             schedule: new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()),
@@ -115943,6 +116371,7 @@ function nav(view) {
     if (typeof adminNavigated === 'function') adminNavigated(view);
     if (view === 'settings' && !$('ai-services').hidden) refreshCursorIntegration();
     if (view === 'plugins' && state) refreshPlugins();
+    if (view === 'attention' && typeof loadAttention === 'function') { renderAttention(true); void loadAttention(); }
     if (dailyTabs.includes(view)) openDaily(view);
     if (view === 'schedule' && typeof renderDailyPulse === 'function') void renderDailyPulse();
     if (view === 'settings' && typeof loadPulseSettings === 'function') void loadPulseSettings();
@@ -116108,8 +116537,14 @@ function renderPlanOutlook() {
         for (const item of rows) card.append(item.row);
         for (const budget of usage?.budgets || []) {
             if (budget.resetsAt && Date.parse(budget.resetsAt) <= now) continue;
-            card.append(el('p', budget.scope + ' · ' + money(Math.max(0, budget.limitUsd - budget.spentUsd)) +
-                ' remaining of ' + money(budget.limitUsd) + (budget.resetsAt ? ' · Resets ' + shortTime(budget.resetsAt) : '')));
+            const row = el('div'), meter = el('progress');
+            row.className = 'allowance-meter';
+            meter.max = budget.limitUsd > 0 ? budget.limitUsd : 1;
+            meter.value = Math.min(meter.max, Math.max(0, budget.spentUsd));
+            meter.setAttribute('aria-label', budget.scope + ' used');
+            row.append(el('strong', budget.scope + ' · ' + money(budget.spentUsd) + ' of ' + money(budget.limitUsd) + ' used'), meter);
+            if (budget.resetsAt) row.append(el('p', 'Resets ' + shortTime(budget.resetsAt)));
+            card.append(row);
         }
         if (!windows.some(w => w.durationMinutes >= 40320 && w.durationMinutes <= 44640)) card.append(el('p', 'Monthly allowance unknown.'));
         if (Number.isFinite(at)) card.append(el('small', 'Last updated ' + shortTime(at)));
@@ -116142,6 +116577,8 @@ async function refreshAccountUsage() {
         renderPlanOutlook();
         renderOverviewHighlights();
         if (page === 'spend') renderSpend();
+        // The sidebar and New chat's plan box read the same limits: show them now, not at their next minute (Dec 24 2026).
+        if (typeof renderNavStat === 'function') void renderNavStat(true);
     }
 }
 $('refresh-spend').onclick = async () => {
@@ -116505,6 +116942,7 @@ ${copilotScript}
 ${chartTooltipScript}
 ${adminScript}
 ${dotScript}
+${attentionScript}
 chatNavigation(page);
 ${navHistoryScript}
 ${titleBarScript}
@@ -116995,7 +117433,7 @@ async function keychainSession() {
 }
 function macAccountStore(directory3 = join43(homedir31(), "Library", "Application Support", "YottaMod License"), previous = keychainSession) {
   const file3 = join43(directory3, "account-v1.json"), testing = () => Boolean(process.env.NODE_TEST_CONTEXT) && previous === keychainSession;
-  const save4 = (value) => {
+  const save3 = (value) => {
     mkdirSync10(directory3, { recursive: true, mode: 448 });
     const temporary = file3 + "." + process.pid + "." + randomBytes6(4).toString("hex") + ".tmp";
     writeFileSync9(temporary, JSON.stringify(savedShape2.parse(value)), { mode: 384, flag: "wx" });
@@ -117012,7 +117450,7 @@ function macAccountStore(directory3 = join43(homedir31(), "Library", "Applicatio
       }
       if (raw === void 0) {
         const moved = await previous();
-        if (!existsSync21(file3)) save4(moved ?? {});
+        if (!existsSync21(file3)) save3(moved ?? {});
         else return this.read();
         return moved;
       }
@@ -117024,10 +117462,10 @@ function macAccountStore(directory3 = join43(homedir31(), "Library", "Applicatio
       }
     },
     async write(value) {
-      if (!testing()) save4(value);
+      if (!testing()) save3(value);
     },
     async remove() {
-      if (!testing()) save4({});
+      if (!testing()) save3({});
     }
   };
 }
@@ -117353,9 +117791,9 @@ var tokens = external_exports.object({
 var expired = "This Google sign-in has expired. Choose Add Google account in Calendars and sign in again.";
 var GoogleCalendarAccounts = class {
   /** `save` runs a settings change inside the caller's lock. */
-  constructor(store, save4, options = {}) {
+  constructor(store, save3, options = {}) {
     this.store = store;
-    this.save = save4;
+    this.save = save3;
     this.options = options;
     this.client = options.client ?? builtClient();
     this.secrets = options.secrets ?? platformSecrets();
@@ -118351,10 +118789,10 @@ var DailyApply = class {
   }
   markApplied(postId) {
     const ids = [...this.applied().filter((id2) => id2 !== postId), postId].slice(-500);
-    const save4 = this.options.store.db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
-    save4.run("daily_applied", JSON.stringify(ids));
+    const save3 = this.options.store.db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+    save3.run("daily_applied", JSON.stringify(ids));
     const at = this.appliedAt();
-    save4.run("daily_applied_at", JSON.stringify(Object.fromEntries(ids.map((id2) => [id2, id2 === postId ? at[id2] ?? Date.now() : at[id2]]).filter(([, time3]) => time3))));
+    save3.run("daily_applied_at", JSON.stringify(Object.fromEntries(ids.map((id2) => [id2, id2 === postId ? at[id2] ?? Date.now() : at[id2]]).filter(([, time3]) => time3))));
   }
   async status() {
     const sender = await this.secrets.read().catch(() => void 0);
@@ -119474,6 +119912,101 @@ async function connectCodexBedrock(store, projectId, executable, details, connec
 init_codex_cloud();
 init_claude_cloud();
 
+// packages/core/attention.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+init_events();
+var sinceKey = "attention_since";
+var chatProvider = "yottamod_chat";
+var waitingMs = 24 * 36e5;
+var sameRequestMs = 3e3;
+var keptMs = 7 * 864e5;
+var types2 = ["session_resumed", "session_stopped", "session_interrupted", "turn_started", "turn_completed", "turn_failed", "approval_requested", "approval_resolved"];
+var attentionKey = (projectId, provider4, sessionId2) => stableId(["attention", projectId, provider4, sessionId2]);
+function nextAttention(current2, event) {
+  const at = event.timestamp, m = event.metadata;
+  switch (event.type) {
+    case "approval_requested":
+      return { state: "waiting", at, reason: String(m.asks), ...typeof m.tool_name === "string" && { tool: m.tool_name } };
+    case "approval_resolved":
+      return current2?.state === "waiting" ? void 0 : current2;
+    case "turn_completed":
+      return { state: "finished", at };
+    case "turn_failed":
+      return { state: "failed", at, reason: String(m.reason) };
+    // The person closed it themselves, so they saw it. Otherwise the result still counts, but nobody can answer an ended session.
+    case "session_stopped":
+      return m.reason === "explicit" || current2?.state === "waiting" ? void 0 : current2;
+    // turn_started, session_interrupted, session_resumed: the person is there.
+    default:
+      return void 0;
+  }
+}
+var AttentionInbox = class {
+  constructor(store) {
+    this.store = store;
+    this.store.db.prepare("INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)").run(sinceKey, JSON.stringify((/* @__PURE__ */ new Date()).toISOString()));
+  }
+  store;
+  reviewed() {
+    if (!this.store.db.prepare("SELECT 1 FROM sqlite_schema WHERE name='attention_reviewed' AND type='table'").get()) return /* @__PURE__ */ new Map();
+    return new Map(this.store.db.prepare("SELECT item, reviewed_at FROM attention_reviewed").all().map((row) => [String(row.item), String(row.reviewed_at)]));
+  }
+  /**
+   * `chats` are YottaMod's own runs, which the chat service knows first hand; `own` are the agent sessions behind them, whose hooks
+   * would otherwise list the same work twice.
+   */
+  items(allowed, options = {}) {
+    if (this.store.setting("paused")) return [];
+    const now = options.now ?? Date.now(), started = this.store.setting(sinceKey);
+    const since = new Date(Math.max(now - keptMs, typeof started === "string" ? Date.parse(started) || 0 : 0)).toISOString();
+    const rows2 = this.store.db.prepare(`SELECT e.project_id, e.provider, e.session_id, e.type, e.timestamp, json_extract(e.payload,'$.metadata') AS metadata
+      FROM events e JOIN projects p ON p.id=e.project_id
+      WHERE p.excluded=0 AND e.timestamp>=? AND e.session_id IS NOT NULL AND e.type IN (SELECT value FROM json_each(?))
+        AND json_extract(e.payload,'$.parentSessionId') IS NULL AND coalesce(json_extract(e.payload,'$.activityKind'),'development')='development'
+      ORDER BY e.timestamp, e.rowid`).all(since, JSON.stringify(types2));
+    const sessions = /* @__PURE__ */ new Map();
+    for (const row of rows2) {
+      const projectId = String(row.project_id), provider4 = String(row.provider), sessionId2 = String(row.session_id);
+      if (!allowed.has(projectId) || options.own?.has(sessionId2)) continue;
+      const key6 = attentionKey(projectId, provider4, sessionId2);
+      const session = sessions.get(key6) ?? { projectId, provider: provider4, sessionId: sessionId2, current: void 0 };
+      session.current = nextAttention(session.current, { type: row.type, timestamp: String(row.timestamp), metadata: JSON.parse(String(row.metadata ?? "{}")) });
+      sessions.set(key6, session);
+    }
+    const moved = this.store.db.prepare(`SELECT 1 FROM events WHERE project_id=? AND provider=? AND session_id=? AND timestamp>? AND ((type='model_request_observed' AND timestamp>?)
+      OR (? AND type IN ('tool_completed','tool_failed') AND (? IS NULL OR json_extract(payload,'$.metadata.tool_name')=?))) LIMIT 1`);
+    const reviewed = this.reviewed(), items = [];
+    const add = (item2) => {
+      const key6 = attentionKey(item2.projectId, item2.kind === "chat" ? chatProvider : item2.provider, item2.sessionId);
+      if ((reviewed.get(key6) ?? "") >= item2.at) return;
+      if (item2.state === "waiting" && now - Date.parse(item2.at) > waitingMs) return;
+      items.push({ key: key6, ...item2 });
+    };
+    for (const { projectId, provider: provider4, sessionId: sessionId2, current: current2 } of sessions.values()) {
+      if (!current2) continue;
+      const tool3 = current2.tool ?? null, waiting = current2.state === "waiting";
+      const nextRequest = new Date(Date.parse(current2.at) + (waiting ? sameRequestMs : 0)).toISOString();
+      if (moved.get(projectId, provider4, sessionId2, current2.at, nextRequest, waiting ? 1 : 0, tool3, tool3)) continue;
+      add({ kind: "session", projectId, provider: provider4, sessionId: sessionId2, ...current2 });
+    }
+    for (const chat of options.chats ?? []) if (allowed.has(chat.projectId)) add({ kind: "chat", ...chat });
+    const order2 = { waiting: 0, failed: 1, finished: 2 };
+    return items.sort((a, b) => order2[a.state] - order2[b.state] || b.at.localeCompare(a.at)).slice(0, 100);
+  }
+  /** Marks a row done as of what the person saw: anything the session does afterwards brings it back. */
+  review(item2) {
+    this.store.project(item2.projectId);
+    this.store.db.exec(`CREATE TABLE IF NOT EXISTS attention_reviewed (item TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, reviewed_at TEXT NOT NULL)`);
+    this.store.db.prepare("DELETE FROM attention_reviewed WHERE reviewed_at<?").run(new Date(Date.now() - 2 * keptMs).toISOString());
+    this.store.db.prepare("INSERT INTO attention_reviewed VALUES (?,?,?) ON CONFLICT(item) DO UPDATE SET reviewed_at=max(reviewed_at,excluded.reviewed_at)").run(item2.key, item2.projectId, item2.at);
+  }
+  /** The tools whose sessions reported anything in the last 30 days, for "What Inbox can see". */
+  heard() {
+    return this.store.db.prepare(`SELECT DISTINCT provider FROM events WHERE timestamp>=? AND type IN ('turn_completed','approval_requested','turn_failed')`).all(new Date(Date.now() - 30 * 864e5).toISOString()).map((row) => String(row.provider));
+  }
+};
+
 // packages/dashboard/claude-usage-export.ts
 init_define_YOTTAMOD_LICENSE_CONFIG();
 init_accounts();
@@ -119503,7 +120036,7 @@ var ours2 = (key6, value, port) => {
   if (key6 === "OTEL_EXPORTER_OTLP_LOGS_HEADERS") return /^Authorization=Bearer [A-Za-z0-9_-]{32,}$/.test(value);
   return value === claudeTelemetryEnv(port, "")[key6];
 };
-function readSettings2(path2) {
+function readClaudeSettings(path2) {
   if (!existsSync24(path2)) return {};
   if (!statSync11(path2).isFile()) throw new ClaudeTelemetryError("Claude Code\u2019s settings file isn\u2019t a regular file.");
   let parsed;
@@ -119523,13 +120056,13 @@ var ClaudeTelemetryError = class extends Error {
 function claudeTelemetryState(settingsPath, port, managedPath = managedClaudeSettings) {
   let env = {};
   try {
-    env = readSettings2(settingsPath).env ?? {};
+    env = readClaudeSettings(settingsPath).env ?? {};
   } catch {
     return "off";
   }
   const managed = (() => {
     try {
-      return readSettings2(managedPath).env ?? {};
+      return readClaudeSettings(managedPath).env ?? {};
     } catch {
       return {};
     }
@@ -119539,20 +120072,20 @@ function claudeTelemetryState(settingsPath, port, managedPath = managedClaudeSet
   const wanted = Object.keys(claudeTelemetryEnv(port, ""));
   return wanted.every((key6) => ours2(key6, env[key6], port)) ? "on" : "off";
 }
-function save3(path2, settings) {
+function saveClaudeSettings(path2, settings) {
   atomicPrivateWrite(existsSync24(path2) ? realpathSync11(path2) : path2, JSON.stringify(settings, null, 2) + "\n");
 }
 function connectClaudeTelemetry(configHome, port, token2, managedPath = managedClaudeSettings) {
   const path2 = join51(configHome, "settings.json");
   if (claudeTelemetryState(path2, port, managedPath) === "elsewhere")
     throw new ClaudeTelemetryError("Claude Code already sends usage data to another collector, so YottaMod left its settings alone.");
-  const settings = readSettings2(path2);
-  save3(path2, { ...settings, env: { ...settings.env ?? {}, ...claudeTelemetryEnv(port, token2) } });
+  const settings = readClaudeSettings(path2);
+  saveClaudeSettings(path2, { ...settings, env: { ...settings.env ?? {}, ...claudeTelemetryEnv(port, token2) } });
 }
 function disconnectClaudeTelemetry(configHome, port) {
   const path2 = join51(configHome, "settings.json");
   if (!existsSync24(path2)) return;
-  const settings = readSettings2(path2);
+  const settings = readClaudeSettings(path2);
   if (!settings.env) return;
   const env = { ...settings.env };
   let changed = false;
@@ -119562,13 +120095,178 @@ function disconnectClaudeTelemetry(configHome, port) {
   }
   if (!changed) return;
   const { env: _old, ...rest } = settings;
-  save3(path2, Object.keys(env).length ? { ...rest, env } : rest);
+  saveClaudeSettings(path2, Object.keys(env).length ? { ...rest, env } : rest);
 }
 
-// packages/dashboard/claude-usage-export.ts
+// packages/collector/claude-sessions.ts
+init_define_YOTTAMOD_LICENSE_CONFIG();
+init_events();
+init_collector();
+init_codex();
+import { existsSync as existsSync25 } from "node:fs";
 import { join as join52 } from "node:path";
+import { randomUUID as randomUUID34 } from "node:crypto";
+var claudeSessionEvents = ["UserPromptSubmit", "PermissionRequest", "PostToolUse", "PostToolUseFailure", "Stop", "StopFailure", "Interrupt", "SessionEnd"];
+var claudeSessionConfig = "claude-session-hook.conf";
+function claudeSessionCurl(port, token2) {
+  return [
+    `url = "http://127.0.0.1:${port}/v1/claude-sessions"`,
+    'data-binary = "@-"',
+    'header = "Content-Type: application/json"',
+    `header = "Authorization: Bearer ${token2}"`,
+    "silent",
+    "max-time = 2",
+    'noproxy = "*"',
+    ""
+  ].join("\n");
+}
+var hook = (config3) => ({ type: "command", command: "curl", args: ["-q", "-K", config3], async: true, timeout: 5 });
+var ours3 = (item2) => item2?.command === "curl" && Array.isArray(item2.args) && item2.args.length === 3 && typeof item2.args[2] === "string" && item2.args[2].split(/[\\/]/).pop() === claudeSessionConfig;
+function withoutOurs(hooks) {
+  const kept = {};
+  for (const [event, groups] of Object.entries(hooks)) {
+    if (!Array.isArray(groups)) {
+      kept[event] = groups;
+      continue;
+    }
+    const rest = groups.flatMap((group) => {
+      if (!Array.isArray(group?.hooks) || !group.hooks.some(ours3)) return [group];
+      const others = group.hooks.filter((item2) => !ours3(item2));
+      return others.length ? [{ ...group, hooks: others }] : [];
+    });
+    if (rest.length || !groups.length) kept[event] = rest;
+  }
+  return kept;
+}
+function hooksOf(home) {
+  const settings = readClaudeSettings(join52(home, "settings.json")), hooks = settings.hooks;
+  if (hooks !== void 0 && (!hooks || typeof hooks !== "object" || Array.isArray(hooks))) throw new ClaudeTelemetryError("Claude Code\u2019s settings.json has a hooks value YottaMod can\u2019t read.");
+  return { settings, hooks: hooks ?? {} };
+}
+function claudeSessionState(home, config3) {
+  try {
+    const { settings, hooks } = hooksOf(home);
+    if (settings.disableAllHooks === true) return "blocked";
+    return claudeSessionEvents.every((event) => Array.isArray(hooks[event]) && hooks[event].some((group) => Array.isArray(group?.hooks) && group.hooks.some((item2) => ours3(item2) && item2.args[2] === config3))) ? "on" : "off";
+  } catch {
+    return "off";
+  }
+}
+function connectClaudeSessions(home, config3) {
+  const { settings, hooks } = hooksOf(home), next = withoutOurs(hooks);
+  if (settings.disableAllHooks === true) throw new ClaudeTelemetryError("Claude Code\u2019s settings turn all hooks off, so YottaMod left them alone.");
+  for (const event of claudeSessionEvents) {
+    if (next[event] !== void 0 && !Array.isArray(next[event])) throw new ClaudeTelemetryError("Claude Code\u2019s settings.json has a hooks value YottaMod can\u2019t read.");
+    next[event] = [...next[event] ?? [], { hooks: [hook(config3)] }];
+  }
+  saveClaudeSettings(join52(home, "settings.json"), { ...settings, hooks: next });
+}
+function disconnectClaudeSessions(home) {
+  if (!existsSync25(join52(home, "settings.json"))) return;
+  const { settings, hooks } = hooksOf(home), next = withoutOurs(hooks);
+  if (JSON.stringify(next) === JSON.stringify(hooks)) return;
+  const { hooks: _old, ...rest } = settings;
+  saveClaudeSettings(join52(home, "settings.json"), Object.keys(next).length ? { ...rest, hooks: next } : rest);
+}
+var failures = {
+  rate_limit: "rate_limit",
+  authentication_failed: "sign_in",
+  oauth_org_not_allowed: "sign_in",
+  cloud_credential_error: "sign_in",
+  account_on_hold: "billing",
+  billing_error: "billing",
+  server_error: "server",
+  invalid_request: "request",
+  model_not_found: "request",
+  max_output_tokens: "output_limit"
+};
+var asks2 = { AskUserQuestion: "question", ExitPlanMode: "plan" };
+var ClaudeSessionCollector = class {
+  constructor(store, ignored = () => false) {
+    this.store = store;
+    this.ignored = ignored;
+  }
+  store;
+  ignored;
+  /** Tools a session asked about, and the last prompt each session finished: hooks run side by side, so posts can arrive out of order. */
+  asked = /* @__PURE__ */ new Map();
+  ended = /* @__PURE__ */ new Map();
+  remember(map2, key6, value) {
+    map2.delete(key6);
+    map2.set(key6, value);
+    if (map2.size > 500) map2.delete(map2.keys().next().value);
+  }
+  receive(payload) {
+    const p2 = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
+    const session = p2.session_id, name2 = String(p2.hook_event_name);
+    if (typeof session !== "string" || !/^[a-zA-Z0-9-]{8,80}$/.test(session) || typeof p2.cwd !== "string" || this.ignored(session)) return "ignored";
+    const prompt = typeof p2.prompt_id === "string" ? p2.prompt_id : "", child = typeof p2.agent_id === "string";
+    if (child && !["PermissionRequest", "PostToolUse", "PostToolUseFailure"].includes(name2)) return "ignored";
+    let type, metadata = {};
+    switch (name2) {
+      case "UserPromptSubmit":
+        type = "turn_started";
+        break;
+      case "PermissionRequest":
+        if (prompt && this.ended.get(session) === prompt) return "ignored";
+        type = "approval_requested";
+        metadata = { asks: asks2[String(p2.tool_name)] ?? "permission", ...toolName(p2.tool_name) };
+        break;
+      case "PostToolUse":
+      case "PostToolUseFailure":
+        if (!this.asked.has(session) || this.asked.get(session) !== p2.tool_name) return "ignored";
+        type = "approval_resolved";
+        break;
+      case "Stop":
+        type = "turn_completed";
+        break;
+      case "StopFailure":
+        type = "turn_failed";
+        metadata = { reason: failures[String(p2.error)] ?? "unknown" };
+        break;
+      case "Interrupt":
+        type = "session_interrupted";
+        break;
+      case "SessionEnd":
+        type = "session_stopped";
+        metadata = { reason: ["clear", "logout", "prompt_input_exit", "resume"].includes(String(p2.reason)) ? "explicit" : "other" };
+        break;
+      default:
+        return "ignored";
+    }
+    let projectId;
+    try {
+      projectId = this.store.projectForDirectory(p2.cwd)?.id;
+    } catch {
+    }
+    if (!projectId) return "ignored";
+    if (type === "approval_requested") this.remember(this.asked, session, typeof p2.tool_name === "string" ? p2.tool_name : void 0);
+    else this.asked.delete(session);
+    if (prompt && ["Stop", "StopFailure", "Interrupt"].includes(name2)) this.remember(this.ended, session, prompt);
+    const event = normalizeEvent({
+      id: randomUUID34(),
+      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+      provider: "claude_code",
+      sessionId: session,
+      projectId,
+      type,
+      confidence: "observed",
+      schemaVersion: 1,
+      metadata
+    });
+    if (!queueEvent(this.store, event)) return "ignored";
+    drainQueue(this.store);
+    return "stored";
+  }
+};
+
+// packages/dashboard/claude-usage-export.ts
+init_coordination();
+import { rmSync as rmSync13 } from "node:fs";
+import { join as join53 } from "node:path";
 var enabledKey = "claude_usage_export_on";
 var tokenKey2 = "otlp_receiver_token";
+var sessionsKey = "claude_session_inbox_on";
 function claudeUsageExport(store, options = {}) {
   const port = options.port ?? otlpPort;
   const managedPath = options.managedPath ?? managedClaudeSettings;
@@ -119581,6 +120279,9 @@ function claudeUsageExport(store, options = {}) {
   });
   let receiver, busy = false, counted = 0, starting;
   const enabled = () => store.setting(enabledKey) === true;
+  const sessionsEnabled = () => store.setting(sessionsKey) === true;
+  const sessions = new ClaudeSessionCollector(store, options.ownSession);
+  const sessionConfig = join53(store.dataDir, claudeSessionConfig);
   const token2 = () => {
     const saved3 = store.setting(tokenKey2);
     if (typeof saved3 === "string" && /^[A-Za-z0-9_-]{43}$/.test(saved3)) return saved3;
@@ -119590,10 +120291,23 @@ function claudeUsageExport(store, options = {}) {
   };
   const homes = () => [...new Set([configHome(), ...chatAccounts(store).filter((account) => account.provider === "anthropic" && account.claudeSource !== "keychain").map((account) => account.home)].filter((home) => Boolean(home)))];
   const listen = () => {
-    if (receiver || starting || !enabled()) return starting;
-    starting = startOtlpReceiver({ store, port, token: token2(), configHomes: homes, onIngest: (result2) => {
-      counted += result2.accepted;
-    } }).then((started) => {
+    if (receiver || starting || !(enabled() || sessionsEnabled())) return starting;
+    if (sessionsEnabled()) try {
+      atomicPrivateWrite(sessionConfig, claudeSessionCurl(port, token2()));
+    } catch {
+    }
+    starting = startOtlpReceiver({
+      store,
+      port,
+      token: token2(),
+      configHomes: homes,
+      onIngest: (result2) => {
+        counted += result2.accepted;
+      },
+      onSession: (payload) => {
+        if (sessionsEnabled()) sessions.receive(payload);
+      }
+    }).then((started) => {
       receiver = started;
       busy = false;
     }).catch(() => {
@@ -119603,6 +120317,7 @@ function claudeUsageExport(store, options = {}) {
     });
     return starting;
   };
+  const receiverState = () => receiver ? "listening" : busy ? "busy" : "stopped";
   const stop = async () => {
     const running2 = receiver;
     receiver = void 0;
@@ -119615,8 +120330,8 @@ function claudeUsageExport(store, options = {}) {
       return {
         enabled: enabled(),
         counted,
-        receiver: receiver ? "listening" : busy && enabled() ? "busy" : "stopped",
-        claude: home ? claudeTelemetryState(join52(home, "settings.json"), port, managedPath) : "missing"
+        receiver: enabled() ? receiverState() : "stopped",
+        claude: home ? claudeTelemetryState(join53(home, "settings.json"), port, managedPath) : "missing"
       };
     },
     async setEnabled(on) {
@@ -119630,9 +120345,34 @@ function claudeUsageExport(store, options = {}) {
       } else {
         if (home) disconnectClaudeTelemetry(home, port);
         store.db.prepare("DELETE FROM settings WHERE key=?").run(enabledKey);
-        await stop();
+        if (!sessionsEnabled()) await stop();
       }
       return this.view();
+    },
+    sessionsView() {
+      const home = configHome();
+      return {
+        enabled: sessionsEnabled(),
+        receiver: sessionsEnabled() ? receiverState() : "stopped",
+        claude: home ? claudeSessionState(home, sessionConfig) : "missing"
+      };
+    },
+    async setSessionsEnabled(on) {
+      const home = configHome();
+      if (on) {
+        if (!home) throw new ClaudeTelemetryError("Claude Code isn\u2019t set up on this computer yet. Install it and sign in first.");
+        atomicPrivateWrite(sessionConfig, claudeSessionCurl(port, token2()));
+        connectClaudeSessions(home, sessionConfig);
+        store.db.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?, 'true')").run(sessionsKey);
+        busy = false;
+        await listen();
+      } else {
+        if (home) disconnectClaudeSessions(home);
+        store.db.prepare("DELETE FROM settings WHERE key=?").run(sessionsKey);
+        rmSync13(sessionConfig, { force: true });
+        if (!enabled()) await stop();
+      }
+      return this.sessionsView();
     },
     close: stop
   };
@@ -119889,7 +120629,8 @@ async function startDashboard(store, projectId, options = {}) {
   let accountSignIn;
   let changingCopilotAccount = false;
   const canConnectCopilot = Boolean(options.manageProjects) && copilotBillingAvailable();
-  const usageExport = options.manageProjects ? claudeUsageExport(store) : void 0;
+  const usageExport = options.manageProjects ? claudeUsageExport(store, { ownSession: (session) => chat.ownAgentSessions().has(session) }) : void 0;
+  const attention = new AttentionInbox(store);
   void usageExport?.start();
   const authorized = (req) => {
     const value = req.headers.authorization;
@@ -120152,7 +120893,7 @@ async function startDashboard(store, projectId, options = {}) {
             const home = defaultClaudeProfile();
             if (chatAccounts(store).some((account2) => account2.provider === "anthropic" && account2.claudeSource !== "keychain" && account2.home === home)) status = "connected";
             else {
-              await claudeProfile({ id: randomUUID34(), home, claudeSource: "default" }).profileDetails();
+              await claudeProfile({ id: randomUUID35(), home, claudeSource: "default" }).profileDetails();
               status = "detected";
             }
           } catch {
@@ -120398,6 +121139,16 @@ async function startDashboard(store, projectId, options = {}) {
       }
       if (req.method === "GET" && url2 === "/api/chat/history") {
         send(200, { conversations: store.setting("paused") ? [] : chat.history.list(allowed) });
+        return;
+      }
+      if (req.method === "GET" && url2 === "/api/attention") {
+        const paused = Boolean(store.setting("paused"));
+        send(200, {
+          paused,
+          items: attention.items(allowed, { chats: chat.attention(), own: chat.ownAgentSessions() }),
+          claude: usageExport?.sessionsView() ?? null,
+          heard: paused ? [] : attention.heard()
+        });
         return;
       }
       if (req.method === "GET" && url2 === "/api/chat/conversation") {
@@ -121053,7 +121804,7 @@ async function startDashboard(store, projectId, options = {}) {
           return;
         }
         try {
-          const folder = install ? appUpdateFolder() : join53(homedir33(), "Downloads");
+          const folder = install ? appUpdateFolder() : join54(homedir33(), "Downloads");
           if (install) mkdirSync16(folder, { recursive: true, mode: 448 });
           const file3 = await options.updates.download(folder);
           if (!install && process.platform === "darwin") await promisify30(execFile34)("/usr/bin/open", [file3]).catch(() => {
@@ -121096,6 +121847,30 @@ async function startDashboard(store, projectId, options = {}) {
         const { enabled } = external_exports.object({ enabled: external_exports.boolean() }).strict().parse(body);
         write(id2, () => setUpdateCheckEnabled(store, enabled));
         send(200, { enabled });
+        return;
+      }
+      if (url2 === "/api/attention/reviewed") {
+        const item2 = external_exports.object({ key: external_exports.string().regex(/^[a-f0-9]{64}$/), at: external_exports.iso.datetime() }).strict().parse(body);
+        write(id2, () => attention.review({ projectId: id2, ...item2 }));
+        send(200, { reviewed: true });
+        return;
+      }
+      if (url2 === "/api/attention/claude") {
+        const { enabled } = external_exports.object({ enabled: external_exports.boolean() }).strict().parse(body);
+        if (!usageExport) {
+          send(400, { error: "Open the YottaMod app to change this." });
+          return;
+        }
+        if (store.setting("paused")) {
+          send(400, { error: "Collection is paused." });
+          return;
+        }
+        try {
+          send(200, await usageExport.setSessionsEnabled(enabled));
+        } catch (error62) {
+          if (!(error62 instanceof ClaudeTelemetryError)) throw error62;
+          send(400, { error: error62.message });
+        }
         return;
       }
       if (url2 === "/api/claude-usage-export") {
@@ -121308,7 +122083,7 @@ async function startDashboard(store, projectId, options = {}) {
           const epoch = store.setting("authorization_epoch");
           if (!(await openCode().check()).models.length)
             throw new ChatSendError("model_unavailable", "OpenCode has no available models. Sign in to OpenCode and retry.");
-          const accountId = randomUUID34();
+          const accountId = randomUUID35();
           updateAccounts(store, (accounts) => {
             store.project(id2);
             if (closing || res.destroyed || epoch !== store.setting("authorization_epoch") || !access3.status().premium) throw Error("Account access changed");
@@ -121327,9 +122102,9 @@ async function startDashboard(store, projectId, options = {}) {
         } else if (request.action === "connect-muse" || request.action === "connect-antigravity" || request.action === "connect-cursor" || request.action === "connect-copilot" || request.action === "connect-grok" || request.action === "connect-goose" || request.action === "connect-qwen") {
           const localAgent = request.action === "connect-muse" ? muse() : request.action === "connect-antigravity" ? antigravity() : request.action === "connect-copilot" || request.action === "connect-grok" || request.action === "connect-goose" || request.action === "connect-qwen" ? terminalClis[request.action.slice(8)].agent() : void 0;
           write(id2, () => void 0);
-          const accountId = randomUUID34();
+          const accountId = randomUUID35();
           const managedCursor = !localAgent && chatAccounts(store).some((account2) => account2.provider === "cursor") ? coordinated(store.dataDir, () => {
-            const path2 = join53(privateDirectory(join53(store.dataDir, "cursor-accounts")), accountId);
+            const path2 = join54(privateDirectory(join54(store.dataDir, "cursor-accounts")), accountId);
             mkdirSync16(path2, { mode: 448 });
             return path2;
           }) : void 0;
@@ -121367,7 +122142,7 @@ async function startDashboard(store, projectId, options = {}) {
           try {
             await done;
           } catch (error62) {
-            if (managed) rmSync13(managed, { recursive: true, force: true });
+            if (managed) rmSync14(managed, { recursive: true, force: true });
             throw error62;
           } finally {
             res.off("close", onClose);
@@ -121445,7 +122220,7 @@ async function startDashboard(store, projectId, options = {}) {
         } else if (request.action === "remove") {
           const removed = chatAccounts(store).find((account2) => account2.id === request.id);
           if (removed?.apiSpend || removed?.organization) await deleteApiSpendKey(request.id);
-          const managed = removed && ["cursor-accounts", "claude-accounts"].some((folder) => removed.home === join53(store.dataDir, folder, removed.id));
+          const managed = removed && ["cursor-accounts", "claude-accounts"].some((folder) => removed.home === join54(store.dataDir, folder, removed.id));
           if (managed && removed.provider === "anthropic" && claude2?.executable)
             await new ClaudeChatAgent(claude2.executable, claude2.trusted, removed).signOut().catch(() => {
             });
@@ -121456,7 +122231,7 @@ async function startDashboard(store, projectId, options = {}) {
           }
           updateAccounts(store, (accounts) => accounts.filter((account2) => account2.id !== request.id));
           profileUsage.delete(request.id);
-          if (managed) rmSync13(removed.home, { recursive: true, force: true });
+          if (managed) rmSync14(removed.home, { recursive: true, force: true });
         } else if (request.action === "edit") {
           const { id: accountId, name: name2, automaticRouting, label: label4 } = request;
           updateAccounts(store, (accounts) => {
@@ -121480,7 +122255,7 @@ async function startDashboard(store, projectId, options = {}) {
           const provider4 = anthropic ? "anthropic" : "openai";
           const sameProfile = (account2) => claudeSource !== "keychain" && account2.claudeSource !== "keychain" && (account2.provider ?? "openai") === provider4 && account2.home === home;
           if (chatAccounts(store).some(sameProfile)) throw new Error("This profile is already registered.");
-          const accountId = randomUUID34();
+          const accountId = randomUUID35();
           const profile = { id: accountId, home, claudeSource };
           const check2 = () => {
             store.project(id2);
@@ -121583,7 +122358,7 @@ async function startDashboard(store, projectId, options = {}) {
             if (accounts.length >= 20) throw new ChatSendError("copilot_limit", "Disconnect an account before adding another.");
             const report2 = await provider4(copilotMonthlyUsage(login, command.token, fetch, /* @__PURE__ */ new Date(), command.organization));
             check2();
-            const account2 = { id: randomUUID34(), login, ...command.organization && { organization: command.organization } };
+            const account2 = { id: randomUUID35(), login, ...command.organization && { organization: command.organization } };
             await provider4(copilotCredential("save", account2.id, command.token));
             try {
               write(id2, () => {
@@ -121736,7 +122511,7 @@ async function startDashboard(store, projectId, options = {}) {
           } else {
             const epoch = slackEpoch;
             await slackOAuth.connect([...new Set(request.channels)], async (workspace, current2) => {
-              const oauthAccount = randomUUID34();
+              const oauthAccount = randomUUID35();
               const channels = workspace.channels.map((channel) => connectionSchema.parse({
                 provider: "slack",
                 channel: channel.id,
@@ -122038,7 +122813,7 @@ async function startDashboard(store, projectId, options = {}) {
         }
         case "/api/export": {
           const { chatHistory } = external_exports.object({ confirm: external_exports.literal(true), chatHistory: external_exports.boolean().optional() }).strict().parse(body);
-          const directory3 = privateDirectory(join53(store.dataDir, "exports"));
+          const directory3 = privateDirectory(join54(store.dataDir, "exports"));
           let inGit = false;
           try {
             gitRoot(directory3);
@@ -122046,8 +122821,8 @@ async function startDashboard(store, projectId, options = {}) {
           } catch {
           }
           if (inGit) throw new Error("Exports must stay outside Git");
-          const exportId = randomUUID34();
-          const path2 = join53(directory3, `yottamod-${id2}-${exportId}.json`);
+          const exportId = randomUUID35();
+          const path2 = join54(directory3, `yottamod-${id2}-${exportId}.json`);
           writeFileSync13(
             path2,
             JSON.stringify(store.export(id2, { chatHistory }), null, 2) + "\n",
@@ -122269,23 +123044,23 @@ var crashed = (error62) => {
 process.on("uncaughtExceptionMonitor", crashed);
 async function main(dataDir) {
   const store = new LedgerStore(dataDir, { create: false });
-  const { directory: directory3, socket } = dashboardIpc(store.dataDir), owner = join54(directory3, "owner");
+  const { directory: directory3, socket } = dashboardIpc(store.dataDir), owner = join55(directory3, "owner");
   let claimed = false;
   try {
     claimed = coordinated(directory3, () => {
-      if (existsSync25(owner)) {
+      if (existsSync26(owner)) {
         const stat6 = lstatSync9(owner);
         if (!stat6.isFile() || stat6.isSymbolicLink() || !mine(stat6.uid) || stat6.size > 16) throw new Error("Invalid dashboard ownership");
         const value = readFileSync23(owner, "utf8");
         if (!/^[1-9][0-9]*$/.test(value)) throw new Error("Invalid dashboard ownership");
         if (processAlive(Number(value))) return false;
-        if (!windows && existsSync25(socket)) {
+        if (!windows && existsSync26(socket)) {
           const info = lstatSync9(socket);
           if (!info.isSocket() || !mine(info.uid)) throw new Error("Unsafe stale socket");
           unlinkSync7(socket);
         }
         unlinkSync7(owner);
-      } else if (!windows && existsSync25(socket)) throw new Error("Unowned dashboard socket requires review");
+      } else if (!windows && existsSync26(socket)) throw new Error("Unowned dashboard socket requires review");
       writeFileSync14(owner, String(process.pid), { flag: "wx", mode: 384 });
       return true;
     });
@@ -122363,7 +123138,7 @@ async function main(dataDir) {
             if (!request.native) shared2 = true;
             else if (!nativeOwner && !shared2) nativeOwner = randomBytes10(32).toString("hex");
             if (request.native && request.manageProjects) nativeApp = app;
-            const result2 = { url: app.url, pid: process.pid, version: "0.6.41", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
+            const result2 = { url: app.url, pid: process.pid, version: "0.6.46", build: build2, ...request.native && nativeOwner ? { owner: nativeOwner } : {} };
             if (request.native) pending = { result: result2, expires: Date.now() + 3e4 };
             lastActivity = Date.now();
             client.end(JSON.stringify({ ok: true, data: result2 }) + "\n");
@@ -122421,7 +123196,7 @@ async function main(dataDir) {
   } catch (error62) {
     if (claimed) crashed(error62);
     if (claimed) coordinated(directory3, () => {
-      if (existsSync25(owner) && readFileSync23(owner, "utf8") === String(process.pid)) unlinkSync7(owner);
+      if (existsSync26(owner) && readFileSync23(owner, "utf8") === String(process.pid)) unlinkSync7(owner);
     });
     store.close();
     process.exitCode = 1;

@@ -20060,8 +20060,14 @@ var EVENT_TYPES = [
   "editor_interval",
   "chat_run_started",
   "chat_run_finished",
-  "chat_outcome_reported"
+  "chat_outcome_reported",
+  // Inbox (Dec 2026): when a session outside YottaMod asks its person something, moves on, or fails.
+  "turn_started",
+  "approval_requested",
+  "approval_resolved",
+  "turn_failed"
 ];
+var TURN_FAILURES = ["rate_limit", "sign_in", "billing", "server", "request", "output_limit", "unknown"];
 var identifier = external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_.:/@+-]+$/);
 var EventSchema = external_exports.object({
   id: identifier.default(() => randomUUID2()),
@@ -20092,6 +20098,10 @@ var metadataSchemas = {
   session_resumed: external_exports.object({ source: external_exports.literal("resume").optional() }),
   session_stopped: external_exports.object({ reason: external_exports.enum(["other", "explicit"]).optional() }),
   session_interrupted: external_exports.object({ turn_id: identifier.optional() }),
+  turn_started: external_exports.object({}),
+  approval_requested: external_exports.object({ tool_name: identifier.optional(), asks: external_exports.enum(["permission", "question", "plan"]) }),
+  approval_resolved: external_exports.object({}),
+  turn_failed: external_exports.object({ reason: external_exports.enum(TURN_FAILURES) }),
   turn_completed: external_exports.object({ turn_id: identifier.optional() }),
   repository_identified: external_exports.object({}),
   branch_changed: external_exports.object({ branch: external_exports.string().min(1).max(200).regex(/^[a-zA-Z0-9_./-]+$/) }),
@@ -20132,7 +20142,7 @@ function normalizeEvent(input2) {
     if (typeof value === "string" && redact(value) !== value) delete event.metadata[key];
   }
   event.metadata = metadataSchemas[event.type].parse(event.metadata);
-  if (event.type.startsWith("session_") || event.type.startsWith("tool_") || event.type === "turn_completed" || event.type === "usage_reported" || event.type === "model_request_observed") {
+  if (event.type.startsWith("session_") || event.type.startsWith("tool_") || event.type.startsWith("turn_") || event.type.startsWith("approval_") || event.type === "usage_reported" || event.type === "model_request_observed") {
     if (!event.sessionId) throw new Error("Session event requires sessionId");
   }
   if (event.type === "editor_interval") {
@@ -20841,10 +20851,10 @@ var CursorAdapter = class {
         out.push(normalizeEvent({ ...base, id: stableId([out[0].id, "interrupt"]), type: "session_interrupted", metadata: {} }));
       return out;
     }
-    const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p.status === "aborted" ? "session_interrupted" : "turn_completed" : void 0;
+    const type = event === "sessionStart" ? "session_started" : event === "sessionEnd" ? "session_stopped" : event === "stop" ? p.status === "aborted" ? "session_interrupted" : p.status === "error" ? "turn_failed" : "turn_completed" : void 0;
     if (!type)
       return [];
-    return [normalizeEvent({ ...base, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID4(), type, metadata: {} })];
+    return [normalizeEvent({ ...base, id: generation ? stableId(["cursor", c.projectId, conversation, event, generation]) : randomUUID4(), type, metadata: type === "turn_failed" ? { reason: "unknown" } : {} })];
   }
 };
 
@@ -20868,6 +20878,7 @@ import { randomUUID as randomUUID5 } from "node:crypto";
 function record2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
+var toolName = (value) => typeof value === "string" && /^[a-zA-Z0-9_.:/@+-]{1,200}$/.test(value) ? { tool_name: value } : {};
 var CodexAdapter = class {
   provider = "codex";
   integrationVersion = "0.2.0";
@@ -20879,7 +20890,7 @@ var CodexAdapter = class {
   normalize(payload, context) {
     const input2 = record2(payload);
     if (typeof input2.session_id !== "string") return [];
-    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop"].includes(String(input2.hook_event_name))) return [];
+    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop", "PermissionRequest"].includes(String(input2.hook_event_name))) return [];
     const base = { timestamp: context.timestamp, provider: this.provider, sessionId: input2.session_id, projectId: context.projectId, confidence: "observed", schemaVersion: 1 };
     let type;
     let metadata = {};
@@ -20900,6 +20911,10 @@ var CodexAdapter = class {
       case "Interrupt":
         type = "session_interrupted";
         metadata = { turn_id: input2.turn_id };
+        break;
+      case "PermissionRequest":
+        type = "approval_requested";
+        metadata = { asks: "permission", ...toolName(input2.tool_name) };
         break;
       case "Stop":
         type = "turn_completed";
@@ -21000,7 +21015,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.41";
+  integrationVersion = "0.6.46";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -21045,6 +21060,15 @@ var GeminiCliAdapter = class {
         id: opaqueId2(p.timestamp, "end") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID7(),
         type: "session_stopped",
         metadata: { reason }
+      })];
+    }
+    if (event === "Notification") {
+      if (p.notification_type !== "ToolPermission") return [];
+      return [normalizeEvent({
+        ...base,
+        id: opaqueId2(p.timestamp, "ask") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID7(),
+        type: "approval_requested",
+        metadata: { asks: "permission" }
       })];
     }
     if (event === "AfterAgent") {
