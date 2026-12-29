@@ -1,6 +1,6 @@
 ---
 name: spend
-description: Show this month's AI spend for the local project authorized in YottaMod, with a month-end forecast, cache hit rate, spend per commit and the costliest models.
+description: "Show this month's AI spend in the project you have open, with a month-end forecast, cache hit rate, spend per commit and the costliest models."
 disable-model-invocation: true
 ---
 

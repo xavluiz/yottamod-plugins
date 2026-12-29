@@ -19,7 +19,11 @@ What else leaves the Mac, when you use the feature:
   inside that sign-in, so Plugins can say whose it was after it expires. Disconnecting
   one removes only its sign-in, with the name. On Windows, plugin sign-ins, tokens and
   database connection URLs are files sealed with your Windows sign-in instead of
-  Keychain items. Discord reads
+  Keychain items. Figma is different: Connect Figma signs your own Claude Code in to
+  Figma, and Claude Code keeps that sign-in in its own profile. YottaMod never sees it
+  and saves only which Claude accounts have Figma. It also adds Figma's plugin to that
+  Claude Code; Disconnect removes the sign-in, and the plugin if YottaMod added it.
+  Discord reads
   through your own bot: its token is a macOS Keychain item, and messages it reads
   go only to the chat's AI service, never into the database.
 - **Local databases** connect only to the Postgres servers you add. A connection
@@ -92,6 +96,10 @@ installer from the address in that signed file, checks its size and SHA-256, sav
 it to Downloads and opens it; nothing is downloaded unless you choose it. Turn the
 check off in Settings, Privacy & data.
 
+While YottaMod is open in its window or in a browser you paired, it also asks for the latest version numbers of
+the AI tools you connected, about every six hours, from their makers or the public sites that host them, such as
+npm and GitHub. Those requests carry nothing about you, but the sites see your IP address. Pausing YottaMod stops them.
+
 ## Claude Code usage from Terminal and editors
 
 Off until you turn on Settings › Collection › Claude Code in Terminal and editors. Then YottaMod adds five
@@ -105,26 +113,65 @@ tool details are dropped before anything is saved. Chats YottaMod runs itself ar
 their usage). If Claude Code already sends telemetry to another collector, including through managed settings,
 YottaMod leaves it alone. Turning the setting off removes exactly the keys YottaMod added.
 
-## Sessions that need you
+## Grok Build and GitHub Copilot usage from Terminal
 
-Daily › Code lists AI sessions in tracked projects that asked for a decision, failed or finished, from the last seven days
-and never from before the list was added. For each session YottaMod keeps the tool, project, session id, time, what
-happened, the name of the tool an approval was for and a category of failure, plus which entries you marked reviewed.
-Prompts, commands, tool output, error text and replies are never kept. Decisions and failures in YottaMod's own chats
-stay in memory and go when YottaMod closes. A paired browser never gets the list.
+Both are off until you turn them on in Settings › Collection, and neither is offered on Windows. Nothing leaves your Mac.
 
-Claude Code in other windows is off until you turn it on in Settings › Collection. Then YottaMod adds its hooks to Claude Code's
-`settings.json`. They pass each event to YottaMod on this computer, which drops everything but the fields above; the
-private key they use is in an owner-only file in YottaMod's data folder. Turning it off removes only YottaMod's hooks
-and that file.
+- **Grok Build in Terminal** adds four marked lines to the `[telemetry]` table of `~/.grok/config.toml`, so Grok Build sends
+  its usage events to YottaMod at `127.0.0.1:47318`, at an address holding a random token. From each `grok_code.api_request`
+  event YottaMod keeps the model, token counts, time, and session and request ids. It matches a session to a tracked project by
+  the name of the folder Grok Build keeps it in, and never opens the session.
+- **GitHub Copilot in Terminal** adds one marked line to your shell's startup file (`~/.zshenv`; for bash your login file and
+  `.bashrc`; for fish `conf.d/yottamod.fish`). It sets `COPILOT_OTEL_FILE_EXPORTER_PATH`, so Copilot CLI writes its usage to a
+  private file in YottaMod's data folder. YottaMod keeps the same facts from it and empties the file. Copilot leaves prompts,
+  code and tool output out of it by default, and the line does nothing if you told Copilot to include them. The file can
+  hold tool names, timings and session ids until YottaMod empties it, and it grows while YottaMod is closed. To match a session
+  to a project YottaMod reads the two folder lines of the `workspace.yaml` Copilot keeps for it.
 
-What was checked, and agents changing the same files: when Claude Code (with that switch on) or Codex (with the YottaMod
-plugin) finishes a command or an edit, YottaMod reads the command, its result and the file's path in memory, then keeps only
-the kind of check that ran (tests, browser, types, lint, build or a project check), whether it passed, failed or didn't say,
-whether it covered only some tests, and a fingerprint (SHA-256) of each changed file's path within the project. The command,
-its output, the path and the file's contents are never stored. To show file names, YottaMod matches those fingerprints
-against the project's own file list on this computer. When a session that ran a check ends, it also looks once at which uncommitted files changed
-after the check (`git status` and their times, never their contents). For YottaMod's own chats all of this stays in memory.
+The account email and every other detail in those events are dropped before anything is saved. Sessions outside your tracked
+projects aren't saved, and nothing is saved while tracking is paused. If either already sends its usage elsewhere, YottaMod leaves
+it alone. Turning a switch off removes exactly what YottaMod added, and for Copilot the file too.
+
+## Sending usage to your own analytics
+
+Off until you turn on Settings › Collection › Send usage to your own analytics and enter an address. YottaMod then sends each new
+usage report from your tracked projects straight to that address, over HTTPS (plain HTTP only to this computer), about once a
+minute while it is open. It never goes through YottaMod's servers, and whoever runs that address decides how long it is kept.
+
+Each report holds: an id for the report, the agent, model and time, token counts (input, cached, output and reasoning), the cost
+with whether it is a charge, the agent's estimate or a list-price estimate, and the session's and request's ids. If you fill them in or
+turn them on, it also holds your name, your team and the project's name. The dialog lists every field. Prompts, replies, code, file
+names, folders and account details are never sent. Usage from before you turned it on, usage read from past session files, and
+anything from paused or excluded projects is not sent.
+
+The header with your key is kept in Keychain, or sealed with your Windows sign-in on a PC. Turning the switch off stops sending at
+once and keeps the address for next time. Remove in the dialog deletes the address, labels and key. A browser paired through
+remote access can't open or change any of this. What was already sent stays with whoever runs that address.
+
+## Past Claude Code and Codex sessions
+
+Off until you choose Count past sessions on Overview or turn on Settings › Collection › Past Claude Code and Codex
+sessions. Then YottaMod opens the session files those tools keep on this computer (under Claude Code's `projects` folder
+and Codex's `sessions` and `archived_sessions` folders), once at first and then about hourly for the ones that changed.
+Those files hold your conversations. For sessions in tracked projects YottaMod saves only each request's token counts,
+model and time, with the session's and request's ids; the text, commands, titles and paths are never saved, shown or sent
+anywhere. Usage older than your retention setting is left out, and so are chats YottaMod runs itself. Turning it off stops
+the reading; what was already counted stays until your retention setting or deleting the project removes it.
+
+## Sessions in other windows
+
+Until version 0.6.63, Daily had a Code tab that listed AI sessions waiting for you and what finished ones checked. It's gone, and
+YottaMod no longer reads your sessions' titles, commands or edited files for it. When a newer version opens, it removes the hooks that
+tab added to Claude Code's `settings.json` (only YottaMod's own) with their private key file, and clears from its database the
+fingerprints of changed files, the kinds of checks that ran and their results, and the list of entries you reviewed. Daily backups
+made before then can hold them until newer backups replace them.
+
+The YottaMod plugin for Codex, version 0.6.50, still notes those fingerprints and check results on this computer, and since
+0.6.42 which tool an approval was for. Never the command, its output, the path or the file's contents. Nothing uses them: YottaMod
+clears the fingerprints and check results each time it opens. An approval's entry stays with the project's activity.
+
+A Claude Code or Codex session you opened as a chat stays in YottaMod Chat, with what you wrote and what the agent answered, until you
+delete the chat. What you send there continues in a copy of the session; the original is never changed or deleted.
 
 ## LiteLLM gateway budgets
 
@@ -174,6 +221,7 @@ images the agent returned in its reply (up to 6 MB per reply), and the chat's
 files: images and PDFs you attached and files the agent returned or linked from
 your project, up to 5 MB a file and 20 MB a message. Text files you attach are
 never saved, and returned text files have common credential patterns redacted.
+Emoji reactions you put on a reply are saved with it, are never sent to an agent and are deleted with the chat.
 Saved files stay in YottaMod's database on your Mac, are never uploaded and are
 never written into your project unless you download one. Deleting a chat deletes
 its files; Settings › Privacy & data shows the space they use and can delete
@@ -213,6 +261,16 @@ stay with the private, project-scoped chat history. The original email and
 credentials are not retained by YottaMod. For in-app account setup, an
 explicit sign-in creates a private local Codex home and opens Codex’s
 browser sign-in. Codex handles its own Keychain credentials.
+A second GitHub Copilot account works the same way: YottaMod makes a private local
+Copilot folder for it and Copilot CLI signs in there and keeps its own credentials.
+YottaMod saves the account's name, that folder's path and a hash of the GitHub login.
+Removing the account signs it out and deletes its folder; the Copilot CLI sign-in you
+already had on the computer is left alone.
+A second Devin account is set up the same way, in a private local folder where the Devin CLI
+keeps its own sign-in. YottaMod saves only the account's name and that folder's path.
+Settings and Plugins show whose account each one is. YottaMod asks the service's own tool
+for the signed-in email or username, the plan and the organizations it reports, and shows
+them on this computer without saving them. For Copilot, the tool asks GitHub.
 An explicit API spend refresh reads the separately authorized Admin API key
 from macOS Keychain and queries OpenAI. Spend results stay in the dashboard’s
 memory. Removing the local account record leaves its Keychain item under your control.
@@ -228,13 +286,27 @@ A hostile page can try to instruct the AI, including to send out project files
 the run can read. Hiding the panel does not turn browsing off; a new browser
 command shows it again. Turn AI browsing off in Settings, Privacy & data.
 
+## Use my Chrome
+
+Off until you choose it, on the card Chat shows the first time a message asks for your browser or in Settings › Privacy
+& data. Claude can then read and act on pages in your own Chrome, including sites you're signed in to, through Anthropic's
+Claude in Chrome extension, and what it reads goes to Anthropic under your account. YottaMod only checks that the extension
+is installed. A paired browser can't use it.
+
 ## Dot and Muse panels
 
 Dot in the sidebar opens ChatGPT's own page for your OpenAI dot, and Muse opens Meta's own page for your Muse, in a
-panel on the Mac and a window on Windows. What you do there goes to OpenAI or Meta, under their terms. YottaMod and its
-chat agents don't read or drive those pages, and nothing from them is saved in YottaMod's database. Nothing loads until
-you press the button. Each sign-in, with its cookies and site storage, stays on this computer, apart from the other's
-and the browser panel's, until you choose Sign out in that panel's own menu.
+panel on the Mac and a window on Windows. What you do there goes to OpenAI or Meta, under their terms. YottaMod's chat
+agents don't read or drive those pages, and nothing from them is saved in YottaMod's database. Neither page loads until
+you press its button.
+
+To show how many updates are waiting, YottaMod checks each one you're signed in to while it's open: it loads ChatGPT's
+home page or your Muse page in the background about every 10 minutes, and again after you open or close it. From those
+pages YottaMod reads only the update count. It also checks whether a sign-in is saved on this computer, so it can show
+Sign in. It doesn't save either one or send it anywhere. Signing out in that panel's own menu stops the checks.
+
+Each sign-in, with its cookies and site storage, stays on this computer, apart from the other's and the browser panel's,
+until you choose Sign out in that panel's own menu.
 
 ## Teleprompter (Beta)
 
@@ -280,12 +352,15 @@ deleted afterwards. The draft only fills the message box for you to edit.
 Schedule: after you choose Connect calendar and allow it in the macOS prompts,
 YottaMod reads the selected day's events and due reminders from Calendar on this
 Mac (titles, times, locations and calendar names, never notes or attendees). It
-reads them only while the Schedule tab is open and never saves, logs or sends
-them. It changes an event or reminder only when you ask on the Schedule tab
+also reads the next day's events about every five minutes while the app is open, for event alerts. YottaMod doesn't save
+or log them. For a Google event with a reminder, it gives the title and time to macOS up to a day ahead, and macOS holds
+them to show the alert. On Windows, YottaMod passes them on when the alert is due.
+It changes an event or reminder only when you ask on the Schedule tab
 (mark done, reschedule, edit or delete; deletes ask first), and the change syncs
 through Calendar like any edit you make there. If you connect Google there, YottaMod reads
-your list of calendars, and reads and changes their events, directly with Google;
-nothing goes through a YottaMod server. Google asks you to allow Calendar only, never
+your list of calendars, and reads and changes their events, directly with Google.
+If you turn on remote access, a browser you paired can show your schedule and event alerts, from any calendar. They pass
+through YottaMod's relay encrypted, with a key the relay doesn't have. Google asks you to allow Calendar only, never
 Gmail. That sign-in and the account's email address are kept in macOS Keychain, or on
 Windows in a file sealed with your Windows sign-in; settings keep only a random id.
 Google calendars from the Gmail and Calendar plugin show there too, on the plugin's
@@ -316,12 +391,24 @@ calendars, when Schedule has calendar access, to point out birthdays and holiday
 coming up. Apple's on-device model (Apple Intelligence, macOS 26) writes the notes
 on this Mac; nothing is sent to Apple or anyone else for that. Without it, the
 notes are the headlines as published. If you press Write with Claude Code (or
-Codex), the headlines and those event titles go to your own agent, which sends
-them to Anthropic or OpenAI under your sign-in, like Draft with AI. Headlines,
-events and the calendar notes are kept in memory only and never saved. Saved in
+Codex), the headlines, their short summaries and your city, if you gave one, go to your own
+agent, never your event titles, and it sends them to Anthropic or OpenAI under your sign-in, like Draft with AI. YottaMod
+keeps headlines, events and the calendar notes in memory only. Saved in
 the local database: the city, and the day's news notes (made only from public
 headlines), so they are written once a day and replaced the next day. Market notes summarize the news and aren't
 financial advice.
+
+## New chat topics
+
+New chat can show one small headline, tip or fact under the message box. Nothing is
+downloaded for it until you pick topics. Then YottaMod asks only the sources of the topics
+you picked: Hacker News (Tech news), Wikipedia (World news, On this day, Fun facts), the
+U.S. National Science Foundation (Science), NASA (Space) and GitHub (AI tools). Coding tips
+come with the app. The requests carry nothing about you, your chats or your projects, but
+like any website, those sites see your IP address and which page was asked for. Headlines
+are kept in memory only. Saved in the local database: the topics you picked and whether the
+item shows. Links open in your browser. Turn it off from the item's menu or in Settings ›
+Appearance; pausing YottaMod stops it too.
 
 ## Remote access
 
@@ -331,7 +418,7 @@ yottamod.com/app/. Each browser gets its own encryption key, made on your Mac
 and carried in the pairing link's fragment, which browsers don't send to servers.
 The relay passes encrypted frames between your Mac and that browser; it can't read
 them and keeps none of them. It stores only a random id for your Mac and each
-browser, hashes of their secrets, and whether you approved each browser. Your
+browser, hashes of their secrets, when each was added, and whether you approved each browser. Your
 Mac's secret and the browser keys are in Keychain, or on Windows in a file sealed
 with your Windows sign-in; the browser keeps its key in
 its own site storage. A browser can see your views and use Chat, including viewing and downloading a
@@ -346,7 +433,8 @@ YottaMod open.
   api.yottamod.com reads only your verified email address from it, once, then drops
   the provider's token. The server keeps a keyed hash of the address (the same hash
   a purchase carries, so your licenses show up) and a session id; it doesn't store
-  the address, your name or anything else from the provider. Apple's "Hide My Email"
+  your name or anything else from the provider, and keeps the address only encrypted, for up to about two
+  days, to finish the sign-in. Apple's "Hide My Email"
   address is its own account and won't match a purchase made with your real address.
   Your Mac keeps the session and the address in a private file for 180 days, and asks the
   server only for your licenses and Macs, sending its license device id so it can
@@ -358,6 +446,10 @@ YottaMod open.
   While a Mac is signed in, it tells yottamod.com which trial is its own (by its device id, kept only
   as a hash) and, for a trial that runs on the Mac, its start and end dates, so the account can show
   them on yottamod.com/app. Those reported dates are only shown; they never decide access.
+  When a signed-in computer runs on a subscription bought with another email, the account shows that email
+  partly hidden. Adding the subscription to the account needs a code sent to the email that bought it. That
+  message names the account asking, and its text is deleted from the server once it's sent; the server then keeps
+  only the account's keyed hash with the purchase.
 
 ## Controls
 
@@ -409,7 +501,7 @@ of that enrolled set; use `DEVLEDGER_PROJECT_ID` for a narrower server. Excluded
 or out-of-scope projects cannot be queried. Retrieved memory is labeled untrusted
 data and skills instruct Codex not to follow embedded instructions.
 
-No public license or distribution has been added. Source and CI live only in
+The app is distributed from yottamod.com. Source and CI live only in
 the private personal GitHub repository; `.gitignore` excludes local activity,
 credentials, configuration, logs, dependencies and generated bundles.
 
@@ -520,11 +612,8 @@ lead to a purchase (an activated Mac has the same id). The trial runs on the Mac
 waits for this: offline, the app tries again later, and once it is recorded it never sends it
 again. A trial already running when the app is updated is reported once too.
 
-The production licensing provider is not connected in this preview. No guessed
-activation endpoint is contacted. Once the authoritative contract and trusted
-public keys are integrated and separately approved for use, explicit activation
-may send only the minimum opaque license/activation credential, product, random
-installation identifier and app/contract version. It must never send project names
+Activating a purchase contacts api.yottamod.com. It
+sends only the one-time activation credential and the random device identifier. It never sends project names
 or paths, repository data, development activity, sessions, source, AI usage,
 spending, project memory or local analytics. There is no required app account, mandatory
 subscription or hosted development database.

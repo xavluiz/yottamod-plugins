@@ -1,6 +1,6 @@
 ---
 name: briefing
-description: Summarize recent activity, reported usage, verified outcomes, and unfinished work for the local project authorized in YottaMod.
+description: "Sum up recent activity, usage, verified outcomes and unfinished work in the project you have open."
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: weekly
-description: Review this week, Monday through now, for the local project authorized in YottaMod: what got done, what it cost, and what is still open.
+description: "Review this week, Monday through now, in the project you have open. Covers what got done, what it cost and what is still open."
 disable-model-invocation: true
 ---
 

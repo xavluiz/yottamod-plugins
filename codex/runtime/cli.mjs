@@ -4874,10 +4874,10 @@ function partPattern(schema2) {
   const own2 = schema2._zod.pattern?.source;
   const inner = def.innerType ?? schema2._zod.innerType;
   if (inner) {
-    const before2 = inner._zod.pattern?.source;
+    const before = inner._zod.pattern?.source;
     const after = partPattern(inner);
-    if (own2 && before2 && after && after !== before2) {
-      return own2.replace(cleanRegex(before2), () => cleanRegex(after));
+    if (own2 && before && after && after !== before) {
+      return own2.replace(cleanRegex(before), () => cleanRegex(after));
     }
     return own2;
   }
@@ -5082,7 +5082,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve4) {
+function isRecursive(inst, stack, resolve3) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -5092,7 +5092,7 @@ function isRecursive(inst, stack, resolve4) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve4);
+      const answer = isRecursive(child, stack, resolve3);
       if (answer > result)
         result = answer;
     }
@@ -5103,7 +5103,7 @@ function isRecursive(inst, stack, resolve4) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve4) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -5167,7 +5167,7 @@ function isRecursive(inst, stack, resolve4) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve4 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
       merge3(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -20078,7 +20078,7 @@ var LicenseRequiredError = class extends Error {
 };
 var LicenseService = class {
   /** previewUntil: in a build that can't sell licenses yet, trials stay open until this time if it is later than their trial length. */
-  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.50", previewUntil = null) {
+  constructor(secure = platformLicenseStore(), provider2 = new UnconfiguredLicensingProvider(), keys = productionVerificationKeys, major = 0, appVersion = "0.6.85", previewUntil = null) {
     this.secure = secure;
     this.provider = provider2;
     this.keys = keys;
@@ -20469,7 +20469,7 @@ var YottaModLicenseService = class {
           ...result(
             "licensed",
             true,
-            paidThrough > now ? "Annual subscription verified. Paid through " + date5(paidThrough) + ", and works offline until then." : "Your paid year ended on " + date5(paidThrough) + ". YottaMod keeps working until " + date5(c.expiresAt * 1e3) + " while a renewal goes through. If your card needs updating, open Billing from your account.",
+            paidThrough > now ? "Subscription verified. Paid through " + date5(paidThrough) + ", and works offline until then." : "Your subscription was paid through " + date5(paidThrough) + ". YottaMod keeps working until " + date5(c.expiresAt * 1e3) + " while a renewal goes through. If your card needs updating, open Billing from your account.",
             null,
             c.major
           ),
@@ -20909,12 +20909,12 @@ async function openNativeDashboard(run2 = promisify(execFile), applications, pla
   const app = await nativeApplication(platform, run2, applications);
   if (!app) throw new Error("Native YottaMod application unavailable");
   if (platform === "win32") {
-    await new Promise((resolve4, reject) => {
+    await new Promise((resolve3, reject) => {
       const child = spawn(app, [nativeDashboardLink + "?section=" + section], { detached: true, stdio: "ignore" });
       child.once("error", reject);
       child.once("spawn", () => {
         child.unref();
-        resolve4();
+        resolve3();
       });
     });
     return;
@@ -21876,6 +21876,15 @@ var PricingCatalog = class {
 
 // packages/core/billing.ts
 var billingProvider = (provider2) => ({ codex: "openai", claude_code: "anthropic", gemini_cli: "google" })[provider2] ?? provider2;
+var resellers = /* @__PURE__ */ new Set(["cursor", "github_copilot", "opencode", "grok_build", "devin"]);
+var makers = [[/^claude-/, "anthropic"], [/^(?:gpt-|codex-|o\d)/, "openai"], [/^gemini-/, "google"], [/^grok-/, "xai"]];
+function pricedAs(agent, model) {
+  if (!resellers.has(agent)) return { provider: billingProvider(agent), model, resold: false };
+  const name = model.slice(model.lastIndexOf("/") + 1);
+  const provider2 = makers.find(([pattern2]) => pattern2.test(name))?.[1];
+  if (!provider2) return { provider: agent, model, resold: true };
+  return { provider: provider2, model: provider2 === "anthropic" ? name.replace(/(\d)\.(?=\d)/g, "$1-") : name, resold: true };
+}
 
 // packages/core/tasks.ts
 import { randomUUID as randomUUID5 } from "node:crypto";
@@ -21929,7 +21938,8 @@ var EVENT_TYPES = [
   "chat_run_started",
   "chat_run_finished",
   "chat_outcome_reported",
-  // Inbox (Dec 2026): when a session outside YottaMod asks its person something, moves on, or fails.
+  // When a session asks its person something, moves on, or fails. Only turn_failed is still recorded (Cursor); the others come from
+  // earlier versions and plugins (Daily's Code tab, removed Dec 27 2026) and must stay readable.
   "turn_started",
   "approval_requested",
   "approval_resolved",
@@ -21985,7 +21995,9 @@ var metadataSchemas = {
     attempt: external_exports.number().int().min(0).optional(),
     reasoning_tokens: external_exports.number().int().min(0).optional(),
     cache_creation_tokens: external_exports.number().int().min(0).optional(),
-    provenance: external_exports.enum(["hook", "telemetry", "explicit_import"]).optional(),
+    provenance: external_exports.enum(["hook", "telemetry", "explicit_import", "session_file"]).optional(),
+    /** How long the cache writes last, which sets their price. Known only when every write in the request had the same. */
+    cache_ttl: external_exports.enum(["5m", "1h"]).optional(),
     coverage: external_exports.enum(["partial", "complete_attempt"]).optional(),
     task_id: external_exports.uuid().optional()
   }),
@@ -21998,18 +22010,20 @@ var toolSchema = external_exports.object({
   outcome: external_exports.enum(["success", "failure", "unknown"]).optional(),
   outcome_source: external_exports.enum(["exit_code", "mcp_is_error", "lifecycle_hook", "unavailable"]).optional(),
   response_format: external_exports.enum(["structured", "text", "unavailable"]).optional(),
-  // Daily › Code (Dec 2026, checks.ts): fingerprints of the files a tool changed and the checks a command ran. Never a path or a command.
+  // Sent by the Codex plugin 0.6.50 for Daily's Code tab, which is gone. Accepted so its events still count, and dropped below.
   edits: external_exports.array(external_exports.string().regex(/^[a-f0-9]{64}$/)).max(50).optional(),
   edited: external_exports.literal(true).optional(),
   checks: external_exports.array(external_exports.object({ kind: external_exports.enum(["tests", "browser", "types", "lint", "build", "project"]), result: external_exports.enum(["passed", "failed", "unknown"]), some: external_exports.literal(true).optional() })).max(8).optional()
 });
 for (const key of ["tool_started", "tool_completed", "tool_failed"]) metadataSchemas[key] = toolSchema;
+var retiredWork = ["edits", "edited", "checks"];
 function normalizeEvent(input2) {
   const event = EventSchema.parse(input2);
   for (const value of [event.id, event.provider, event.model, event.sessionId, event.parentSessionId, event.agentId]) {
     if (value && redact(value) !== value) throw new Error("Sensitive identifier rejected");
   }
   event.metadata = metadataSchemas[event.type].parse(event.metadata);
+  for (const key of retiredWork) delete event.metadata[key];
   for (const [key, value] of Object.entries(event.metadata)) {
     if (typeof value === "string" && redact(value) !== value) delete event.metadata[key];
   }
@@ -22199,50 +22213,58 @@ function catalogEstimator(catalog) {
   return estimate;
 }
 function buildEstimator(snapshots) {
-  const records = snapshots.flatMap(
-    (s) => s.snapshot.models.map((model) => ({ snapshotId: s.id, model }))
-  );
   const groups = /* @__PURE__ */ new Map();
-  for (const record3 of records)
-    for (const id of [record3.model.model, ...record3.model.aliases]) {
-      const key = record3.model.provider + "/" + id, group = groups.get(key) ?? [];
-      group.push(record3);
-      groups.set(key, group);
+  for (const { id: snapshotId2, snapshot } of snapshots)
+    for (const model of snapshot.models) {
+      const record3 = {
+        snapshotId: snapshotId2,
+        model,
+        retrieved: Date.parse(model.retrievedAt),
+        from: model.effectiveFrom === null ? -Infinity : Date.parse(model.effectiveFrom),
+        until: model.effectiveUntil === null ? Infinity : Date.parse(model.effectiveUntil)
+      };
+      for (const id of [model.model, ...model.aliases]) {
+        const key = model.provider + "/" + id, group = groups.get(key);
+        if (group) group.push(record3);
+        else groups.set(key, [record3]);
+      }
     }
+  const official = (r) => Number(r.model.verification === "official");
+  const choices = /* @__PURE__ */ new Map();
+  const choicesFor = (provider2, model) => {
+    const key = provider2 + "/" + model, known = choices.get(key);
+    if (known !== void 0) return known;
+    const bedrock = bedrockCatalogModel(model);
+    const matches = groups.get(key) ?? (bedrock ? groups.get(bedrockCatalogProvider + "/" + bedrock) : void 0) ?? [];
+    const listed = matches.map((r) => ({ ...r, facts: JSON.stringify([r.model.contextTokens, r.model.reasoningBilling, r.model.rates]) }));
+    const found = new Set(matches.map((r) => r.model.model)).size !== 1 ? null : {
+      newest: [...listed].sort((a, b) => official(b) - official(a) || b.retrieved - a.retrieved),
+      oldest: [...listed].sort((a, b) => a.retrieved - b.retrieved || official(b) - official(a))
+    };
+    choices.set(key, found);
+    return found;
+  };
   return (usage) => {
     const time3 = Date.parse(usage.timestamp);
     if (!Number.isFinite(time3)) throw Error("Invalid usage timestamp");
-    const bedrock = bedrockCatalogModel(usage.model);
-    const matches = groups.get(usage.provider + "/" + usage.model) ?? (bedrock ? groups.get(bedrockCatalogProvider + "/" + bedrock) : void 0) ?? [];
-    if (new Set(matches.map((r) => r.model.model)).size !== 1) return null;
-    const inRange = matches.filter(
-      (r) => (r.model.effectiveFrom === null || Date.parse(r.model.effectiveFrom) <= time3) && (r.model.effectiveUntil === null || time3 < Date.parse(r.model.effectiveUntil))
-    );
-    const eligible = inRange.map((record3) => ({
-      record: record3,
-      quote: calculateCatalogPrice(record3.model, {
-        ...usage,
-        cacheTtl: usage.cacheTtl ?? singleWriteTtl[record3.model.provider]
-      })
-    })).filter((item) => item.quote !== null);
-    const before2 = eligible.filter(
-      (item) => Date.parse(item.record.model.retrievedAt) <= time3
-    );
-    let chosen2;
-    if (before2.length) {
-      const official = before2.filter(
-        (item) => item.record.model.verification === "official"
-      );
-      chosen2 = (official.length ? official : before2).sort(
-        (a, b) => Date.parse(b.record.model.retrievedAt) - Date.parse(a.record.model.retrievedAt)
-      )[0];
-    } else {
-      chosen2 = eligible.sort(
-        (a, b) => Date.parse(a.record.model.retrievedAt) - Date.parse(b.record.model.retrievedAt) || Number(b.record.model.verification === "official") - Number(a.record.model.verification === "official")
-      )[0];
-    }
-    if (!chosen2?.quote) return null;
-    const selected = chosen2.record, quote2 = chosen2.quote;
+    const found = choicesFor(usage.provider, usage.model);
+    if (!found) return null;
+    const unpriced = /* @__PURE__ */ new Set();
+    const first = (records, known) => {
+      for (const record3 of records) {
+        if (record3.from > time3 || time3 >= record3.until || record3.retrieved <= time3 !== known || unpriced.has(record3.facts)) continue;
+        const quote3 = calculateCatalogPrice(record3.model, {
+          ...usage,
+          cacheTtl: usage.cacheTtl ?? singleWriteTtl[record3.model.provider]
+        });
+        if (quote3) return { record: record3, quote: quote3 };
+        unpriced.add(record3.facts);
+      }
+      return void 0;
+    };
+    const chosen2 = first(found.newest, true) ?? first(found.oldest, false);
+    if (!chosen2) return null;
+    const { record: selected, quote: quote2 } = chosen2;
     const historical = selected.model.effectiveFrom !== null && Date.parse(selected.model.effectiveFrom) <= time3;
     return {
       ...quote2,
@@ -22624,30 +22646,39 @@ var SpendingIntelligence = class {
             ];
           }
         } else if (e.model) {
+          const listed = pricedAs(e.provider, e.model);
+          const written = Boolean(m.cache_creation_tokens) && listed.resold && listed.provider === "anthropic";
           const quote2 = autoEstimate({
-            provider: billingProvider(e.provider),
-            model: e.model,
+            provider: listed.provider,
+            model: listed.model,
             timestamp: e.timestamp,
             input: Number(m.input_tokens),
             cached: Number(m.cached_input_tokens),
             output: Number(m.output_tokens),
             cacheCreation: m.cache_creation_tokens,
-            reasoning: m.reasoning_tokens,
+            // These agents' output already includes reasoning, so there is nothing to add for it.
+            reasoning: listed.resold ? void 0 : m.reasoning_tokens,
+            // They don't say how long a cache write lasts; five minutes is Anthropic's default and its lower price.
+            cacheTtl: m.cache_ttl ?? (written ? "5m" : void 0),
             // Only Chat reports a whole run at once; collectors report single requests, with their source.
             runTotal: m.request_id === void 0 && m.provenance === void 0
           });
           if (quote2) {
             estimate = quote2.amountUsd;
             pricingProvenance = quote2.provenance;
-            pricingAssumptions = quote2.assumptions;
+            pricingAssumptions = [
+              ...quote2.assumptions,
+              ...listed.resold ? ["The model maker's list price, not what " + e.provider + " charges."] : [],
+              ...written ? ["Cache writes priced at the five-minute rate; the report doesn't say how long they last."] : []
+            ];
           }
         }
       }
-      if (estimate === null && e.provider === "claude_code" && m.cost_basis === "estimated" && m.cost_usd !== void 0) {
+      if (estimate === null && (e.provider === "claude_code" || e.provider === "opencode") && m.cost_basis === "estimated" && m.cost_usd !== void 0) {
         estimate = Number(m.cost_usd);
         pricingProvenance = { kind: "agent_estimate", source: e.provider };
         pricingAssumptions = [
-          "Claude Code's own estimate at list prices; the report doesn't say how long its cache writes last."
+          e.provider === "opencode" ? "OpenCode's own figure at the model's listed price." : "Claude Code's own estimate at list prices; the report doesn't say how long its cache writes last."
         ];
       }
       return {
@@ -22749,7 +22780,8 @@ var SpendingIntelligence = class {
     if (observe) for (const r of usage) observe(
       r.timestamp,
       r.actualUsd != null ? "reported" : r.reportedEstimateUsd != null ? "agent" : "list",
-      r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd
+      r.actualUsd ?? r.reportedEstimateUsd ?? r.apiEquivalentUsd,
+      r.eventId
     );
     const totals = aggregate(usage);
     const taskModels = /* @__PURE__ */ new Map();
@@ -23783,7 +23815,7 @@ var AlertEngine = class {
 
 // packages/core/notifications.ts
 import { execFile as execFile2 } from "node:child_process";
-var run = (file2, args) => new Promise((resolve4, reject) => execFile2(file2, args, { timeout: 2e3, maxBuffer: 4096, windowsHide: true }, (error62) => error62 ? reject(new Error("Local notification unavailable")) : resolve4()));
+var run = (file2, args) => new Promise((resolve3, reject) => execFile2(file2, args, { timeout: 2e3, maxBuffer: 4096, windowsHide: true }, (error62) => error62 ? reject(new Error("Local notification unavailable")) : resolve3()));
 async function notifyMac(engine, projectId, platform = process.platform, runner = run) {
   if (platform !== "darwin")
     return { supported: false, attempted: 0 };
@@ -23803,6 +23835,38 @@ async function notifyMac(engine, projectId, platform = process.platform, runner 
 import { setTimeout as delay } from "node:timers/promises";
 
 // packages/native/windows-contract.ts
+var agentPages = {
+  dot: {
+    name: "Dot",
+    account: "ChatGPT",
+    home: "https://chatgpt.com/dots/",
+    homeLabel: "Go to your dot",
+    keeps: "Your dot and its messages stay in ChatGPT.",
+    // Google finishes a sign-in through accounts.youtube.com, and may show gds.google.com (recovery details) first.
+    sites: ["chatgpt.com", "openai.com", "accounts.google.com", "accounts.youtube.com", "gds.google.com", "appleid.apple.com", "login.microsoftonline.com", "login.live.com"],
+    updates: {
+      signInCookie: "__Secure-next-auth.session-token",
+      url: "https://chatgpt.com/",
+      visible: true,
+      script: String.raw`const rows = [...document.querySelectorAll('[data-sidebar-destination^="builtin:orbit:"]')]; if (!rows.length) return null; return Math.max(...rows.map(row => { const count = [...row.querySelectorAll('span[aria-hidden="true"]')].map(item => /^(\d+)\+?$/.exec(item.textContent.trim())).find(Boolean); return count ? Number(count[1]) : 0; }));`
+    }
+  },
+  // Opening muse.ai passes through auth.muse.ai, Facebook, Instagram and auth.meta.com before it shows anything.
+  muse: {
+    name: "Muse",
+    account: "Meta",
+    home: "https://muse.ai/",
+    homeLabel: "Go to your Muse",
+    keeps: "Your Muse and its messages stay with Meta.",
+    sites: ["muse.ai", "meta.ai", "meta.com", "facebook.com", "instagram.com"],
+    updates: {
+      signInCookie: "hatch_sess",
+      url: "https://muse.ai/",
+      visible: false,
+      script: String.raw`const title = /^(?:\((\d+)\) )?Muse$/.exec(document.title); return title ? Number(title[1] || 0) : null;`
+    }
+  }
+};
 function runtimeEnvironment(env) {
   const kept = {};
   for (const key of [
@@ -24295,6 +24359,36 @@ var LedgerStore = class {
       return { stored: true };
     });
   }
+  /**
+   * One session's past usage in one transaction, skipping what is already stored, expired or malformed. Returns how many
+   * were stored, or undefined when collection was paused or changed since the caller started. `ingest` would rebuild the
+   * session's summary after every request, which takes minutes for a long one.
+   */
+  ingestPastUsage(inputs, authorizationEpoch) {
+    const events = inputs.flatMap((input2) => {
+      try {
+        return [normalizeEvent(input2)];
+      } catch {
+        return [];
+      }
+    }).filter((event) => event.type === "usage_reported" && Date.parse(event.timestamp) <= Date.now());
+    return coordinated(this.dataDir, () => this.transaction(() => {
+      if (this.setting("paused") || authorizationEpoch !== Number(this.setting("authorization_epoch"))) return void 0;
+      const cutoff = Date.now() - Number(this.setting("retention_days")) * 864e5;
+      const sessions = /* @__PURE__ */ new Map();
+      let stored = 0;
+      for (const event of events) {
+        this.project(event.projectId);
+        if (Date.parse(event.timestamp) < cutoff || this.db.prepare("SELECT 1 FROM events WHERE id=?").get(event.id)) continue;
+        this.db.prepare("INSERT INTO events VALUES (?,?,?,?,?,?,?)").run(event.id, event.projectId, event.provider, event.sessionId ?? null, event.type, event.timestamp, JSON.stringify(event));
+        this.db.prepare("INSERT INTO usage VALUES (?,?,?,?)").run(event.id, event.projectId, event.timestamp, JSON.stringify(event.metadata));
+        if (event.sessionId) sessions.set(event.projectId + event.provider + event.sessionId, event);
+        stored++;
+      }
+      for (const event of sessions.values()) this.projectSession(event.projectId, event.provider, event.sessionId);
+      return stored;
+    }));
+  }
   projectSession(projectId, provider2, sessionId) {
     const events = this.sessionEvents(projectId, provider2, sessionId, true);
     const summary = analyzeSession(events);
@@ -24382,6 +24476,15 @@ var LedgerStore = class {
     if (projectId) this.project(projectId);
     return this.db.prepare(`SELECT o.* FROM outcomes o JOIN projects p ON p.id=o.project_id WHERE p.excluded=0 AND o.created_at>=? AND o.created_at<=? ${projectId ? "AND p.id=?" : ""} ORDER BY o.created_at DESC,o.id DESC LIMIT ?`).all(...projectId ? [since, until, projectId, limit] : [since, until, limit]);
   }
+  /**
+   * Clears what only Daily's Code tab kept (removed Dec 27 2026). Runs each time the app opens, because an older Codex plugin
+   * (0.6.50) can still write it. The events themselves stay.
+   */
+  forgetCodeTab() {
+    this.transaction(() => this.db.exec(`UPDATE events SET payload=json_remove(payload,'$.metadata.edits','$.metadata.edited','$.metadata.checks')
+        WHERE type IN ('tool_completed','tool_failed') AND (payload LIKE '%"edits":%' OR payload LIKE '%"edited":%' OR payload LIKE '%"checks":%');
+      DROP TABLE IF EXISTS attention_reviewed; DELETE FROM settings WHERE key='attention_since';`));
+  }
   prune(now = Date.now()) {
     const cutoff = new Date(now - Number(this.setting("retention_days")) * 864e5).toISOString();
     return this.transaction(() => {
@@ -24458,7 +24561,8 @@ var LedgerStore = class {
     return {
       turns: has("chat_history_turns") ? this.db.prepare(`SELECT run_id, project_id, session_id, prompt, complexity, response FROM chat_history_turns${where} ORDER BY rowid`).all(...args).map((row) => ({ ...row, response: JSON.parse(String(row.response)) })) : [],
       sessionPreferences: has("chat_session_preferences") ? this.db.prepare(`SELECT * FROM chat_session_preferences${where}`).all(...args) : [],
-      ratings: has("chat_ratings") ? this.db.prepare(`SELECT * FROM chat_ratings${where}`).all(...args) : []
+      ratings: has("chat_ratings") ? this.db.prepare(`SELECT * FROM chat_ratings${where}`).all(...args) : [],
+      ...has("chat_reactions") && { reactions: this.db.prepare(`SELECT * FROM chat_reactions${where}`).all(...args).map((row) => ({ ...row, reactions: JSON.parse(String(row.reactions)) })) }
     };
   }
   /** Copies of the whole database in the data folder's backups directory (see backups.ts). */
@@ -24584,7 +24688,7 @@ function socketRequest(dataDir, request, maxBytes) {
   } catch (error62) {
     if (error62.code !== "ENOENT") return Promise.reject(error62);
   }
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve3, reject) => {
     const client = createConnection(socket);
     let input2 = "";
     client.setTimeout(2e3, () => client.destroy(new Error("Dashboard request timed out")));
@@ -24596,7 +24700,7 @@ function socketRequest(dataDir, request, maxBytes) {
       try {
         const value = JSON.parse(input2);
         if (!value.ok) throw new Error("Dashboard launch rejected");
-        resolve4(value.data);
+        resolve3(value.data);
         client.destroy();
       } catch (error62) {
         reject(error62);
@@ -24631,7 +24735,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   } finally {
     store.close();
   }
-  const current = (result) => result.version === "0.6.50";
+  const current = (result) => result.version === "0.6.85";
   const validate2 = (result) => {
     if (!validDashboardUrl(result.url)) throw new Error("Invalid local dashboard URL");
     return result;
@@ -24643,7 +24747,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
     await dashboardRequest(canonical, { shutdown: true }).catch(() => {
     });
     for (let attempt = 0; attempt < 50; attempt++) {
-      await new Promise((resolve4) => setTimeout(resolve4, 100));
+      await new Promise((resolve3) => setTimeout(resolve3, 100));
       try {
         await dashboardRequest(canonical, { nativeAction: "consume" });
       } catch (error62) {
@@ -24668,7 +24772,7 @@ async function launchDashboard(dataDir, request, runtime = fileURLToPath2(new UR
   });
   child.unref();
   for (let attempt = 0; attempt < 60; attempt++) {
-    await new Promise((resolve4) => setTimeout(resolve4, 100));
+    await new Promise((resolve3) => setTimeout(resolve3, 100));
     if (failure2) throw failure2;
     try {
       const result = validate2(await dashboardRequest(canonical, request));
@@ -24813,6 +24917,7 @@ var ModelAdvisor = class {
               cached: Number(m2.cached_input_tokens),
               output: Number(m2.output_tokens),
               cacheCreation: m2.cache_creation_tokens,
+              cacheTtl: m2.cache_ttl,
               reasoning: m2.reasoning_tokens
             })?.amountUsd ?? null : null;
           if (p.maxInputTokens && Number(m2.input_tokens) > p.maxInputTokens || m2.cache_creation_tokens || m2.input_tokens === void 0 || m2.cached_input_tokens === void 0 || m2.output_tokens === void 0)
@@ -25473,176 +25578,8 @@ var VSCodeAdapter = class {
 
 // packages/collector/codex.ts
 import { randomUUID as randomUUID9 } from "node:crypto";
-
-// packages/core/checks.ts
-import { realpathSync as realpathSync5 } from "node:fs";
-import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute2, join as join11, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
-var maxEdits = 50;
-var maxChecks = 8;
-function shellSegments(command) {
-  const segments = [];
-  let text = "", quote2 = "", before2 = "";
-  const push = (after) => {
-    if (text.trim()) {
-      segments.push({ text: text.trim(), before: before2, after });
-      before2 = after;
-    }
-    text = "";
-  };
-  const source = command.slice(0, 2e4).replace(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g, "$3");
-  for (let i = 0; i < source.length; i++) {
-    const c = source[i];
-    if (quote2) {
-      text += c;
-      if (c === "\\" && quote2 === '"') text += source[++i] ?? "";
-      else if (c === quote2) quote2 = "";
-      continue;
-    }
-    if (c === "\\") {
-      text += source[i + 1] === "\n" ? " " : c + (source[i + 1] ?? "");
-      i++;
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      quote2 = c;
-      text += c;
-      continue;
-    }
-    if (c === "&" && (source[i - 1] === ">" || source[i + 1] === ">")) {
-      text += c;
-      continue;
-    }
-    if (c === "#" && /(^|\s)$/.test(text)) {
-      while (i + 1 < source.length && source[i + 1] !== "\n") i++;
-      continue;
-    }
-    if (c === "\n" || c === ";") {
-      push(";");
-      continue;
-    }
-    if (c === "&" || c === "|") {
-      const twice = source[i + 1] === c;
-      if (twice) i++;
-      push(twice ? c + c : c);
-      continue;
-    }
-    text += c;
-  }
-  push("");
-  return segments;
-}
-var wrappers = /^(?:(?:[A-Za-z_]\w*=(?:'[^']*'|"[^"]*"|\S*)|time|command|sudo|nice|env|xvfb-run|npx(?:\s+(?:--yes|-y|--no-install|--no))?|bunx|pnpm\s+(?:exec|dlx)|yarn\s+(?:exec|dlx)|npm\s+exec(?:\s+--)?|poetry\s+run|uv\s+run|pipenv\s+run|bundle\s+exec|timeout\s+(?:-\S+\s+)*\S+)\s+)+/;
-var nothingRuns = /(?:^|\s)(?:--help|-h|--version|--list|--list-tests|--listTests|--collect-only|--co|--no-run|--dry-run)(?:\s|=|$)/;
-var tools = [
-  ["browser", /^(?:playwright\s+test|cypress\s+run|wdio|testcafe|nightwatch)\b/],
-  ["tests", /^(?:jest|vitest(?!\s+(?:init|list))|mocha|ava|tap|pytest|py\.test|tox|nox|rspec|phpunit|bats|ctest)(?:\s|$)|^(?:\S*\/)?python[\d.]*\s+(?:-\w\s+)*-m\s+(?:pytest|unittest)\b|^python[\d.]*\s+manage\.py\s+test\b|^node\s.*--test\b|^(?:go|swift|dotnet|mix|bun|deno|flutter|rails)\s+test\b|^cargo\s+(?:test|nextest)\b|^rake\s+(?:test|spec)\b|^(?:mvn|\.\/mvnw)\s.*\b(?:test|verify)\b|^(?:gradle|\.\/gradlew)\s.*\b\w*[tT]est\w*\b|^xcodebuild\s.*\btest\b|^make\s+tests?\b|^just\s+tests?\b/],
-  ["types", /^(?:tsc|vue-tsc)(?!\s.*(?:--build|-b)\b)(?:\s|$)|^(?:mypy|pyright|basedpyright|svelte-check|flow\s+check|ty\s+check)\b|^cargo\s+check\b/],
-  ["lint", /^(?:eslint|oxlint|stylelint|flake8|pylint|rubocop|swiftlint|shellcheck|golangci-lint)(?:\s|$)|^(?:biome|ruff)\s+(?:check|lint|ci)\b|^cargo\s+clippy\b|^go\s+vet\b|^(?:prettier|black)\s.*--check\b|^make\s+lint\b|^next\s+lint\b/],
-  ["build", /^(?:tsc)\s.*(?:--build|-b)\b|^(?:vite|next|astro|nuxt|expo|webpack|rollup|parcel|ng)\s+build\b|^webpack(?:\s|$)|^(?:go|cargo|swift|dotnet|docker|deno|flutter)\s+build\b|^(?:gradle|\.\/gradlew)\s.*\b(?:build|assemble\w*)\b|^xcodebuild\s.*\bbuild\b|^make(?:\s+(?:build|all))?$/],
-  ["project", /^(?:make|just)\s+(?:check|ci|verify)\b|^pre-commit\s+run\b|^(?:gradle|\.\/gradlew)\s.*\bcheck\b/]
-];
-var scripts = [
-  ["browser", /e2e|playwright|cypress|browser/i],
-  ["types", /^(?:type-?check|types|tsc)(?::|$)|(?::|^)type-?check$/i],
-  ["lint", /lint/i],
-  ["tests", /^(?:t|tst|tests?)(?::|$)|(?::|-)tests?$/i],
-  ["build", /^build(?::|$)/i],
-  ["project", /^(?:check|verify|validate|ci)(?::|$)/i]
-];
-var managers = /^(?:npm|pnpm|yarn|bun)\s+(.*)$/;
-function checkKind(segment) {
-  const text = segment.replace(/^[({]\s*/, "").replace(wrappers, "").replace(/^(?:\.\/)?node_modules\/\.bin\//, "");
-  if (nothingRuns.test(text)) return void 0;
-  let kind, rest = text;
-  const managed = managers.exec(text);
-  if (managed) {
-    const words = managed[1].split(/\s+/);
-    while (words[0]?.startsWith("-")) {
-      const flag = words.shift();
-      if (/^(?:-C|--dir|--prefix|--cwd|-w|--workspace|--filter|-F)$/.test(flag)) words.shift();
-    }
-    const direct = words.join(" ");
-    if (words[0] === "run" || words[0] === "run-script") words.shift();
-    while (words[0]?.startsWith("-")) words.shift();
-    const script = words.shift() ?? "";
-    kind = scripts.find(([, pattern2]) => pattern2.test(script))?.[0] ?? tools.find(([, pattern2]) => pattern2.test(direct))?.[0];
-    rest = words.join(" ");
-  } else kind = tools.find(([, pattern2]) => pattern2.test(text))?.[0];
-  if (!kind) return void 0;
-  const some = (kind === "tests" || kind === "browser") && /(?:^|\s)(?:-t|-k|-g|-run|--run\s+\S+|-m\s+(?!pytest|unittest)\S+|--grep|--filter|--testNamePattern|--testPathPattern|--only|--test-name-pattern|-Dtest|--tests|-only-testing)(?:[\s=:]|$)|\S+\.(?:test|spec)\.\w+|(?:^|[\s/])test_\w+\.py|_test\.(?:py|go|rb)\b|_spec\.rb\b|\.py::/.test(" " + (managed ? rest : text.replace(/^\S+/, "")));
-  return { kind, some };
-}
-function summaryResult(kind, output2) {
-  if (typeof output2 !== "string") return "unknown";
-  const text = output2.slice(-8e3).replace(/\u001b\[[\d;]*m/g, "");
-  if (kind === "types") return /error TS\d+:|\bFound [1-9]\d* errors?\b/.test(text) ? "failed" : /\bFound 0 errors\b|Success: no issues found|\b0 errors, 0 warnings/.test(text) ? "passed" : "unknown";
-  if (kind !== "tests" && kind !== "browser") return "unknown";
-  if (/^\s*(?:#|ℹ)\s*fail [1-9]/m.test(text) || /\b[1-9]\d* (?:failed|failing|failures?)\b/i.test(text) || /test result: FAILED|^FAIL(?:ED)?\b/m.test(text)) return "failed";
-  if (/^\s*(?:#|ℹ)\s*fail 0\b/m.test(text) || /\b[1-9]\d* (?:passed|passing)\b/i.test(text) || /test result: ok\.|\b[1-9]\d* examples?, 0 failures|^ok\s+\S+\s+[\d.]+s/m.test(text)) return "passed";
-  return "unknown";
-}
-var before = /^(?:cd|export|source|\.|set|pushd|unset|echo|mkdir|sleep|true)(?:\s|$)/;
-var shellWrites = /^(?:sed\s+(?:-\S+\s+)*-i|perl\s+-\w*i|tee\s+(?!\/dev|\/tmp)|patch\s|apply_patch|git\s+(?:apply|am|merge|rebase|cherry-pick|revert|pull|restore|stash\s+(?:pop|apply)|reset\s+--hard)\b|(?:rm|mv|cp)\s)/;
-var redirects = /(?:^|[^\d&>=<-])>{1,2}\s*(?!&|\/dev\/|\/tmp\/|\/private\/tmp\/|\/var\/folders\/|\$TMPDIR|"?\$\{?TMPDIR)[^\s>&|]/;
-var quoted = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
-function commandWork(command, exit, output2) {
-  if (typeof command !== "string" || !command.trim()) return {};
-  const segments = shellSegments(command), pipefail = /\bpipefail\b/.test(command);
-  const checks = [];
-  segments.forEach((segment, index) => {
-    const found = checkKind(segment.text);
-    if (!found || segments.length === 1 && (exit === 126 || exit === 127)) return;
-    const after = segments.slice(index).map((item) => item.after).filter(Boolean), earlier = segments.slice(0, index);
-    const through = (separator) => separator === "&&" || pipefail && separator === "|";
-    let result = "unknown";
-    if (exit === 0 && after.every(through) && !earlier.some((item) => item.after === "||")) result = "passed";
-    else if (exit !== void 0 && exit !== 0 && exit !== 126 && exit !== 127 && exit < 124 && after.every((separator) => pipefail && separator === "|") && earlier.every((item) => item.after === ";" || item.after === "&&" && before.test(item.text))) result = "failed";
-    if (result === "unknown" && segments.filter((item) => checkKind(item.text)?.kind === found.kind).length === 1) result = summaryResult(found.kind, output2);
-    checks.push({ kind: found.kind, result, ...found.some && { some: true } });
-  });
-  const writes = segments.some(({ text }) => {
-    const plain = text.replace(quoted, '""');
-    return !checkKind(text) && (shellWrites.test(plain.replace(wrappers, "")) || redirects.test(plain));
-  });
-  return { ...checks.length && { checks: checks.slice(0, maxChecks) }, ...writes && { edited: true } };
-}
-var browserTool = (name) => typeof name === "string" && /^mcp__\w*(?:playwright|chrome|browser|puppeteer)/i.test(name);
-function projectFile(root, path, cwd = root) {
-  if (typeof path !== "string" || !path || path.length > 4096) return void 0;
-  let full = isAbsolute2(path) ? path : resolve2(cwd, path);
-  try {
-    full = join11(realpathSync5(dirname3(full)), basename2(full));
-  } catch {
-  }
-  const inside = relative2(root, full);
-  if (!inside || inside === ".." || inside.startsWith(".." + sep2) || isAbsolute2(inside)) return void 0;
-  const file2 = inside.split(sep2).join("/");
-  return file2.startsWith(".git/") ? void 0 : file2;
-}
-var fileId = (projectId, file2) => stableId(["file", projectId, file2]);
-function editWork(projectId, root, paths, cwd = root) {
-  const files = [...new Set(paths.flatMap((path) => projectFile(root, path, cwd) ?? []))];
-  return files.length ? { edits: files.slice(0, maxEdits).map((file2) => fileId(projectId, file2)) } : {};
-}
-function patchFiles(patch) {
-  return typeof patch === "string" ? [...patch.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$/gm)].map((match) => match[1]) : [];
-}
-
-// packages/collector/codex.ts
 function record2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
-}
-var toolName = (value) => typeof value === "string" && /^[a-zA-Z0-9_.:/@+-]{1,200}$/.test(value) ? { tool_name: value } : {};
-function codexWork(input2, projectId, root, outcome) {
-  const command = record2(input2.tool_input).command, response = record2(input2.tool_response);
-  const output2 = [input2.tool_response, response.output, response.stdout].find((value) => typeof value === "string");
-  if (browserTool(input2.tool_name)) return outcome === "failure" ? {} : { checks: [{ kind: "browser", result: "unknown" }] };
-  const patch = input2.tool_name === "apply_patch" || typeof command === "string" && /^\s*apply_patch\b/.test(command);
-  if (patch) {
-    if (outcome === "failure" || !root || typeof output2 === "string" && /verification failed|^Failed to|^error/im.test(output2.slice(0, 400))) return {};
-    return editWork(projectId, root, patchFiles(command), typeof input2.cwd === "string" ? input2.cwd : root);
-  }
-  return input2.tool_name === "Bash" ? commandWork(command, typeof response.exit_code === "number" ? response.exit_code : void 0, output2) : {};
 }
 var CodexAdapter = class {
   provider = "codex";
@@ -25655,7 +25592,7 @@ var CodexAdapter = class {
   normalize(payload, context) {
     const input2 = record2(payload);
     if (typeof input2.session_id !== "string") return [];
-    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop", "PermissionRequest"].includes(String(input2.hook_event_name))) return [];
+    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop"].includes(String(input2.hook_event_name))) return [];
     const base2 = { timestamp: context.timestamp, provider: this.provider, sessionId: input2.session_id, projectId: context.projectId, confidence: "observed", schemaVersion: 1 };
     let type;
     let metadata = {};
@@ -25676,10 +25613,6 @@ var CodexAdapter = class {
       case "Interrupt":
         type = "session_interrupted";
         metadata = { turn_id: input2.turn_id };
-        break;
-      case "PermissionRequest":
-        type = "approval_requested";
-        metadata = { asks: "permission", ...toolName(input2.tool_name) };
         break;
       case "Stop":
         type = "turn_completed";
@@ -25702,8 +25635,7 @@ var CodexAdapter = class {
         metadata = { tool_name: input2.tool_name, tool_call_id: input2.tool_use_id, ...type === "tool_started" ? {} : {
           outcome,
           outcome_source: outcomeSource,
-          response_format: typeof input2.tool_response === "string" ? "text" : input2.tool_response && typeof input2.tool_response === "object" && !Array.isArray(input2.tool_response) ? "structured" : "unavailable",
-          ...codexWork(input2, base2.projectId, context.root, outcome)
+          response_format: typeof input2.tool_response === "string" ? "text" : input2.tool_response && typeof input2.tool_response === "object" && !Array.isArray(input2.tool_response) ? "structured" : "unavailable"
         } };
         id = stableId([this.provider, base2.projectId, base2.sessionId, input2.hook_event_name, input2.tool_use_id]);
         break;
@@ -25781,7 +25713,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.50";
+  integrationVersion = "0.6.85";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -25827,15 +25759,6 @@ var GeminiCliAdapter = class {
         id: opaqueId2(p.timestamp, "end") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID11(),
         type: "session_stopped",
         metadata: { reason }
-      })];
-    }
-    if (event === "Notification") {
-      if (p.notification_type !== "ToolPermission") return [];
-      return [normalizeEvent({
-        ...base2,
-        id: opaqueId2(p.timestamp, "ask") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID11(),
-        type: "approval_requested",
-        metadata: { asks: "permission" }
       })];
     }
     if (event === "AfterAgent") {
@@ -25902,18 +25825,18 @@ var identity2 = Object.freeze({ name: "YottaMod", version: "0.5.0", package: "yo
 
 // packages/collector/index.ts
 import { readdirSync as readdirSync5, readFileSync as readFileSync7, unlinkSync as unlinkSync4, lstatSync as lstatSync7, existsSync as existsSync10, mkdirSync as mkdirSync4, chmodSync as chmodSync4 } from "node:fs";
-import { join as join12 } from "node:path";
+import { join as join11 } from "node:path";
 import { execFileSync as execFileSync4 } from "node:child_process";
 import { randomUUID as randomUUID12 } from "node:crypto";
 import { DatabaseSync as DatabaseSync3 } from "node:sqlite";
 var MAX_QUEUE = 2e3;
 var queueName = /^(?:editor-v1-)?(?:[a-f0-9-]{36}|[a-f0-9]{64})\.json$/;
 function enqueue(dataDir, event, epoch, max = MAX_QUEUE) {
-  const queue = join12(dataDir, "queue");
+  const queue = join11(dataDir, "queue");
   if (existsSync10(queue) && (lstatSync7(queue).isSymbolicLink() || !lstatSync7(queue).isDirectory())) throw new Error("Unsafe queue directory");
   mkdirSync4(queue, { recursive: true, mode: 448 });
   chmodSync4(queue, 448);
-  const path = join12(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
+  const path = join11(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
   rejectSymlink(path);
   const key = `${event.projectId}:${event.provider}`;
   if (existsSync10(path)) {
@@ -25940,16 +25863,16 @@ function queueEvent(store, input2, max = MAX_QUEUE, expectedEpoch) {
   });
 }
 function drainQueue(store, max = 100) {
-  const directory = join12(store.dataDir, "queue");
+  const directory = join11(store.dataDir, "queue");
   const files = coordinated(store.dataDir, () => {
     if (!existsSync10(directory)) return [];
     if (lstatSync7(directory).isSymbolicLink() || !lstatSync7(directory).isDirectory()) throw new Error("Unsafe queue directory");
-    for (const name of readdirSync5(directory).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync4(join12(directory, name));
+    for (const name of readdirSync5(directory).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync4(join11(directory, name));
     return readdirSync5(directory).filter((f) => queueName.test(f)).sort().slice(0, max);
   });
   let stored = 0, dropped = 0;
   for (const filename of files) {
-    const path = join12(directory, filename);
+    const path = join11(directory, filename);
     let queued;
     coordinated(store.dataDir, () => {
       if (!existsSync10(path)) return;
@@ -26024,7 +25947,7 @@ function observeGit(store, projectId) {
 // packages/collector/telemetry.ts
 var envelope = external_exports.object({
   version: external_exports.literal(1),
-  provider: external_exports.enum(["codex", "claude_code"]),
+  provider: external_exports.enum(["codex", "claude_code", "github_copilot", "grok_build"]),
   projectId: external_exports.uuid(),
   sessionId: external_exports.string().min(1).max(200),
   timestamp: external_exports.iso.datetime({ offset: true }),
@@ -26047,6 +25970,7 @@ function normalizeTelemetry(input2) {
     cached_input_tokens: cached2,
     cache_creation_tokens: creation,
     output_tokens: count(claude2 ? "output_tokens" : "gen_ai.usage.output_tokens"),
+    ...claude2 ? {} : { reasoning_tokens: count("gen_ai.usage.reasoning.output_tokens") },
     request_id: e.requestId,
     attempt: e.attempt,
     provenance: "telemetry",
@@ -26057,15 +25981,15 @@ function normalizeTelemetry(input2) {
 }
 function ingestTelemetry(store, input2) {
   const event = normalizeTelemetry(input2);
-  const accepted = queueEvent(store, event);
-  return { accepted, ...accepted ? { replay: drainQueue(store) } : {} };
+  const accepted = queueEvent(store, event), replay = accepted ? drainQueue(store) : void 0;
+  return { accepted, stored: Boolean(replay?.stored), ...replay && { replay } };
 }
 
 // packages/cli/index.ts
 import { parseArgs } from "node:util";
-import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync6 } from "node:fs";
-import { resolve as resolve3, dirname as dirname4 } from "node:path";
-var help = `YottaMod 0.6.50 \u2014 Your AI. Under control.
+import { readFileSync as readFileSync8, writeFileSync as writeFileSync4, realpathSync as realpathSync5 } from "node:fs";
+import { resolve as resolve2, dirname as dirname3 } from "node:path";
+var help = `YottaMod 0.6.85 \u2014 Your AI. Under control.
 
 yottamod <command> (or npm run yottamod -- <command>) [options]
 
@@ -26310,8 +26234,8 @@ async function runCli(args, access = licensing2, ui = {}) {
           result = { retentionDays: Number(values.days), expiredEventsRemoved: store.prune() };
           break;
         case "export": {
-          const target = resolve3(required2("output"));
-          const parent = realpathSync6(dirname4(target));
+          const target = resolve2(required2("output"));
+          const parent = realpathSync5(dirname3(target));
           let root;
           try {
             root = gitRoot(parent);
@@ -26340,7 +26264,7 @@ async function runCli(args, access = licensing2, ui = {}) {
     store?.close();
   }
 }
-if (process.argv[1] && realpathSync6(process.argv[1]) === fileURLToPath3(import.meta.url)) await runCli(process.argv.slice(2));
+if (process.argv[1] && realpathSync5(process.argv[1]) === fileURLToPath3(import.meta.url)) await runCli(process.argv.slice(2));
 export {
   runCli
 };

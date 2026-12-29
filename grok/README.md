@@ -12,6 +12,9 @@ grok plugin install yottamod --trust
 
 Then start a new session in a project YottaMod tracks.
 
+The Grok Build desktop app and Cursor can also show the plugins you added to Claude Code. If YottaMod is
+already listed there, you don't need to add it again.
+
 - `/yottamod:briefing`: activity, usage and spend, verified outcomes and unfinished work.
 - `/yottamod:spend`: this month's spend, month-end forecast, cache hit rate and top models.
 - `/yottamod:weekly`: this week's review, Monday through now.

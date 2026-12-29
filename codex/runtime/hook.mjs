@@ -30,7 +30,7 @@ function legacyHookRuntimePresent(runtimeUrl) {
 
 // packages/collector/index.ts
 import { readdirSync as readdirSync5, readFileSync as readFileSync5, unlinkSync as unlinkSync3, lstatSync as lstatSync5, existsSync as existsSync7, mkdirSync as mkdirSync2, chmodSync as chmodSync4 } from "node:fs";
-import { join as join8 } from "node:path";
+import { join as join7 } from "node:path";
 import { DatabaseSync as DatabaseSync3 } from "node:sqlite";
 
 // packages/storage/diagnostics.ts
@@ -5154,10 +5154,10 @@ function partPattern(schema) {
   const own2 = schema._zod.pattern?.source;
   const inner = def.innerType ?? schema._zod.innerType;
   if (inner) {
-    const before2 = inner._zod.pattern?.source;
+    const before = inner._zod.pattern?.source;
     const after = partPattern(inner);
-    if (own2 && before2 && after && after !== before2) {
-      return own2.replace(cleanRegex(before2), () => cleanRegex(after));
+    if (own2 && before && after && after !== before) {
+      return own2.replace(cleanRegex(before), () => cleanRegex(after));
     }
     return own2;
   }
@@ -5362,7 +5362,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve3) {
+function isRecursive(inst, stack, resolve2) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -5372,7 +5372,7 @@ function isRecursive(inst, stack, resolve3) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve3);
+      const answer = isRecursive(child, stack, resolve2);
       if (answer > result)
         result = answer;
     }
@@ -5383,7 +5383,7 @@ function isRecursive(inst, stack, resolve3) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve2) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -5447,7 +5447,7 @@ function isRecursive(inst, stack, resolve3) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve2 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -20061,7 +20061,8 @@ var EVENT_TYPES = [
   "chat_run_started",
   "chat_run_finished",
   "chat_outcome_reported",
-  // Inbox (Dec 2026): when a session outside YottaMod asks its person something, moves on, or fails.
+  // When a session asks its person something, moves on, or fails. Only turn_failed is still recorded (Cursor); the others come from
+  // earlier versions and plugins (Daily's Code tab, removed Dec 27 2026) and must stay readable.
   "turn_started",
   "approval_requested",
   "approval_resolved",
@@ -20117,7 +20118,9 @@ var metadataSchemas = {
     attempt: external_exports.number().int().min(0).optional(),
     reasoning_tokens: external_exports.number().int().min(0).optional(),
     cache_creation_tokens: external_exports.number().int().min(0).optional(),
-    provenance: external_exports.enum(["hook", "telemetry", "explicit_import"]).optional(),
+    provenance: external_exports.enum(["hook", "telemetry", "explicit_import", "session_file"]).optional(),
+    /** How long the cache writes last, which sets their price. Known only when every write in the request had the same. */
+    cache_ttl: external_exports.enum(["5m", "1h"]).optional(),
     coverage: external_exports.enum(["partial", "complete_attempt"]).optional(),
     task_id: external_exports.uuid().optional()
   }),
@@ -20130,18 +20133,20 @@ var toolSchema = external_exports.object({
   outcome: external_exports.enum(["success", "failure", "unknown"]).optional(),
   outcome_source: external_exports.enum(["exit_code", "mcp_is_error", "lifecycle_hook", "unavailable"]).optional(),
   response_format: external_exports.enum(["structured", "text", "unavailable"]).optional(),
-  // Daily › Code (Dec 2026, checks.ts): fingerprints of the files a tool changed and the checks a command ran. Never a path or a command.
+  // Sent by the Codex plugin 0.6.50 for Daily's Code tab, which is gone. Accepted so its events still count, and dropped below.
   edits: external_exports.array(external_exports.string().regex(/^[a-f0-9]{64}$/)).max(50).optional(),
   edited: external_exports.literal(true).optional(),
   checks: external_exports.array(external_exports.object({ kind: external_exports.enum(["tests", "browser", "types", "lint", "build", "project"]), result: external_exports.enum(["passed", "failed", "unknown"]), some: external_exports.literal(true).optional() })).max(8).optional()
 });
 for (const key of ["tool_started", "tool_completed", "tool_failed"]) metadataSchemas[key] = toolSchema;
+var retiredWork = ["edits", "edited", "checks"];
 function normalizeEvent(input2) {
   const event = EventSchema.parse(input2);
   for (const value of [event.id, event.provider, event.model, event.sessionId, event.parentSessionId, event.agentId]) {
     if (value && redact(value) !== value) throw new Error("Sensitive identifier rejected");
   }
   event.metadata = metadataSchemas[event.type].parse(event.metadata);
+  for (const key of retiredWork) delete event.metadata[key];
   for (const [key, value] of Object.entries(event.metadata)) {
     if (typeof value === "string" && redact(value) !== value) delete event.metadata[key];
   }
@@ -20584,6 +20589,36 @@ var LedgerStore = class {
       return { stored: true };
     });
   }
+  /**
+   * One session's past usage in one transaction, skipping what is already stored, expired or malformed. Returns how many
+   * were stored, or undefined when collection was paused or changed since the caller started. `ingest` would rebuild the
+   * session's summary after every request, which takes minutes for a long one.
+   */
+  ingestPastUsage(inputs, authorizationEpoch) {
+    const events = inputs.flatMap((input2) => {
+      try {
+        return [normalizeEvent(input2)];
+      } catch {
+        return [];
+      }
+    }).filter((event) => event.type === "usage_reported" && Date.parse(event.timestamp) <= Date.now());
+    return coordinated(this.dataDir, () => this.transaction(() => {
+      if (this.setting("paused") || authorizationEpoch !== Number(this.setting("authorization_epoch"))) return void 0;
+      const cutoff = Date.now() - Number(this.setting("retention_days")) * 864e5;
+      const sessions = /* @__PURE__ */ new Map();
+      let stored = 0;
+      for (const event of events) {
+        this.project(event.projectId);
+        if (Date.parse(event.timestamp) < cutoff || this.db.prepare("SELECT 1 FROM events WHERE id=?").get(event.id)) continue;
+        this.db.prepare("INSERT INTO events VALUES (?,?,?,?,?,?,?)").run(event.id, event.projectId, event.provider, event.sessionId ?? null, event.type, event.timestamp, JSON.stringify(event));
+        this.db.prepare("INSERT INTO usage VALUES (?,?,?,?)").run(event.id, event.projectId, event.timestamp, JSON.stringify(event.metadata));
+        if (event.sessionId) sessions.set(event.projectId + event.provider + event.sessionId, event);
+        stored++;
+      }
+      for (const event of sessions.values()) this.projectSession(event.projectId, event.provider, event.sessionId);
+      return stored;
+    }));
+  }
   projectSession(projectId, provider, sessionId) {
     const events = this.sessionEvents(projectId, provider, sessionId, true);
     const summary = analyzeSession(events);
@@ -20671,6 +20706,15 @@ var LedgerStore = class {
     if (projectId) this.project(projectId);
     return this.db.prepare(`SELECT o.* FROM outcomes o JOIN projects p ON p.id=o.project_id WHERE p.excluded=0 AND o.created_at>=? AND o.created_at<=? ${projectId ? "AND p.id=?" : ""} ORDER BY o.created_at DESC,o.id DESC LIMIT ?`).all(...projectId ? [since, until, projectId, limit] : [since, until, limit]);
   }
+  /**
+   * Clears what only Daily's Code tab kept (removed Dec 27 2026). Runs each time the app opens, because an older Codex plugin
+   * (0.6.50) can still write it. The events themselves stay.
+   */
+  forgetCodeTab() {
+    this.transaction(() => this.db.exec(`UPDATE events SET payload=json_remove(payload,'$.metadata.edits','$.metadata.edited','$.metadata.checks')
+        WHERE type IN ('tool_completed','tool_failed') AND (payload LIKE '%"edits":%' OR payload LIKE '%"edited":%' OR payload LIKE '%"checks":%');
+      DROP TABLE IF EXISTS attention_reviewed; DELETE FROM settings WHERE key='attention_since';`));
+  }
   prune(now = Date.now()) {
     const cutoff = new Date(now - Number(this.setting("retention_days")) * 864e5).toISOString();
     return this.transaction(() => {
@@ -20747,7 +20791,8 @@ var LedgerStore = class {
     return {
       turns: has("chat_history_turns") ? this.db.prepare(`SELECT run_id, project_id, session_id, prompt, complexity, response FROM chat_history_turns${where} ORDER BY rowid`).all(...args).map((row) => ({ ...row, response: JSON.parse(String(row.response)) })) : [],
       sessionPreferences: has("chat_session_preferences") ? this.db.prepare(`SELECT * FROM chat_session_preferences${where}`).all(...args) : [],
-      ratings: has("chat_ratings") ? this.db.prepare(`SELECT * FROM chat_ratings${where}`).all(...args) : []
+      ratings: has("chat_ratings") ? this.db.prepare(`SELECT * FROM chat_ratings${where}`).all(...args) : [],
+      ...has("chat_reactions") && { reactions: this.db.prepare(`SELECT * FROM chat_reactions${where}`).all(...args).map((row) => ({ ...row, reactions: JSON.parse(String(row.reactions)) })) }
     };
   }
   /** Copies of the whole database in the data folder's backups directory (see backups.ts). */
@@ -20879,176 +20924,8 @@ var VSCodeAdapter = class {
 
 // packages/collector/codex.ts
 import { randomUUID as randomUUID5 } from "node:crypto";
-
-// packages/core/checks.ts
-import { realpathSync as realpathSync3 } from "node:fs";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute2, join as join7, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
-var maxEdits = 50;
-var maxChecks = 8;
-function shellSegments(command) {
-  const segments = [];
-  let text = "", quote2 = "", before2 = "";
-  const push = (after) => {
-    if (text.trim()) {
-      segments.push({ text: text.trim(), before: before2, after });
-      before2 = after;
-    }
-    text = "";
-  };
-  const source = command.slice(0, 2e4).replace(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g, "$3");
-  for (let i = 0; i < source.length; i++) {
-    const c = source[i];
-    if (quote2) {
-      text += c;
-      if (c === "\\" && quote2 === '"') text += source[++i] ?? "";
-      else if (c === quote2) quote2 = "";
-      continue;
-    }
-    if (c === "\\") {
-      text += source[i + 1] === "\n" ? " " : c + (source[i + 1] ?? "");
-      i++;
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      quote2 = c;
-      text += c;
-      continue;
-    }
-    if (c === "&" && (source[i - 1] === ">" || source[i + 1] === ">")) {
-      text += c;
-      continue;
-    }
-    if (c === "#" && /(^|\s)$/.test(text)) {
-      while (i + 1 < source.length && source[i + 1] !== "\n") i++;
-      continue;
-    }
-    if (c === "\n" || c === ";") {
-      push(";");
-      continue;
-    }
-    if (c === "&" || c === "|") {
-      const twice = source[i + 1] === c;
-      if (twice) i++;
-      push(twice ? c + c : c);
-      continue;
-    }
-    text += c;
-  }
-  push("");
-  return segments;
-}
-var wrappers = /^(?:(?:[A-Za-z_]\w*=(?:'[^']*'|"[^"]*"|\S*)|time|command|sudo|nice|env|xvfb-run|npx(?:\s+(?:--yes|-y|--no-install|--no))?|bunx|pnpm\s+(?:exec|dlx)|yarn\s+(?:exec|dlx)|npm\s+exec(?:\s+--)?|poetry\s+run|uv\s+run|pipenv\s+run|bundle\s+exec|timeout\s+(?:-\S+\s+)*\S+)\s+)+/;
-var nothingRuns = /(?:^|\s)(?:--help|-h|--version|--list|--list-tests|--listTests|--collect-only|--co|--no-run|--dry-run)(?:\s|=|$)/;
-var tools = [
-  ["browser", /^(?:playwright\s+test|cypress\s+run|wdio|testcafe|nightwatch)\b/],
-  ["tests", /^(?:jest|vitest(?!\s+(?:init|list))|mocha|ava|tap|pytest|py\.test|tox|nox|rspec|phpunit|bats|ctest)(?:\s|$)|^(?:\S*\/)?python[\d.]*\s+(?:-\w\s+)*-m\s+(?:pytest|unittest)\b|^python[\d.]*\s+manage\.py\s+test\b|^node\s.*--test\b|^(?:go|swift|dotnet|mix|bun|deno|flutter|rails)\s+test\b|^cargo\s+(?:test|nextest)\b|^rake\s+(?:test|spec)\b|^(?:mvn|\.\/mvnw)\s.*\b(?:test|verify)\b|^(?:gradle|\.\/gradlew)\s.*\b\w*[tT]est\w*\b|^xcodebuild\s.*\btest\b|^make\s+tests?\b|^just\s+tests?\b/],
-  ["types", /^(?:tsc|vue-tsc)(?!\s.*(?:--build|-b)\b)(?:\s|$)|^(?:mypy|pyright|basedpyright|svelte-check|flow\s+check|ty\s+check)\b|^cargo\s+check\b/],
-  ["lint", /^(?:eslint|oxlint|stylelint|flake8|pylint|rubocop|swiftlint|shellcheck|golangci-lint)(?:\s|$)|^(?:biome|ruff)\s+(?:check|lint|ci)\b|^cargo\s+clippy\b|^go\s+vet\b|^(?:prettier|black)\s.*--check\b|^make\s+lint\b|^next\s+lint\b/],
-  ["build", /^(?:tsc)\s.*(?:--build|-b)\b|^(?:vite|next|astro|nuxt|expo|webpack|rollup|parcel|ng)\s+build\b|^webpack(?:\s|$)|^(?:go|cargo|swift|dotnet|docker|deno|flutter)\s+build\b|^(?:gradle|\.\/gradlew)\s.*\b(?:build|assemble\w*)\b|^xcodebuild\s.*\bbuild\b|^make(?:\s+(?:build|all))?$/],
-  ["project", /^(?:make|just)\s+(?:check|ci|verify)\b|^pre-commit\s+run\b|^(?:gradle|\.\/gradlew)\s.*\bcheck\b/]
-];
-var scripts = [
-  ["browser", /e2e|playwright|cypress|browser/i],
-  ["types", /^(?:type-?check|types|tsc)(?::|$)|(?::|^)type-?check$/i],
-  ["lint", /lint/i],
-  ["tests", /^(?:t|tst|tests?)(?::|$)|(?::|-)tests?$/i],
-  ["build", /^build(?::|$)/i],
-  ["project", /^(?:check|verify|validate|ci)(?::|$)/i]
-];
-var managers = /^(?:npm|pnpm|yarn|bun)\s+(.*)$/;
-function checkKind(segment) {
-  const text = segment.replace(/^[({]\s*/, "").replace(wrappers, "").replace(/^(?:\.\/)?node_modules\/\.bin\//, "");
-  if (nothingRuns.test(text)) return void 0;
-  let kind, rest = text;
-  const managed = managers.exec(text);
-  if (managed) {
-    const words = managed[1].split(/\s+/);
-    while (words[0]?.startsWith("-")) {
-      const flag = words.shift();
-      if (/^(?:-C|--dir|--prefix|--cwd|-w|--workspace|--filter|-F)$/.test(flag)) words.shift();
-    }
-    const direct = words.join(" ");
-    if (words[0] === "run" || words[0] === "run-script") words.shift();
-    while (words[0]?.startsWith("-")) words.shift();
-    const script = words.shift() ?? "";
-    kind = scripts.find(([, pattern2]) => pattern2.test(script))?.[0] ?? tools.find(([, pattern2]) => pattern2.test(direct))?.[0];
-    rest = words.join(" ");
-  } else kind = tools.find(([, pattern2]) => pattern2.test(text))?.[0];
-  if (!kind) return void 0;
-  const some = (kind === "tests" || kind === "browser") && /(?:^|\s)(?:-t|-k|-g|-run|--run\s+\S+|-m\s+(?!pytest|unittest)\S+|--grep|--filter|--testNamePattern|--testPathPattern|--only|--test-name-pattern|-Dtest|--tests|-only-testing)(?:[\s=:]|$)|\S+\.(?:test|spec)\.\w+|(?:^|[\s/])test_\w+\.py|_test\.(?:py|go|rb)\b|_spec\.rb\b|\.py::/.test(" " + (managed ? rest : text.replace(/^\S+/, "")));
-  return { kind, some };
-}
-function summaryResult(kind, output2) {
-  if (typeof output2 !== "string") return "unknown";
-  const text = output2.slice(-8e3).replace(/\u001b\[[\d;]*m/g, "");
-  if (kind === "types") return /error TS\d+:|\bFound [1-9]\d* errors?\b/.test(text) ? "failed" : /\bFound 0 errors\b|Success: no issues found|\b0 errors, 0 warnings/.test(text) ? "passed" : "unknown";
-  if (kind !== "tests" && kind !== "browser") return "unknown";
-  if (/^\s*(?:#|ℹ)\s*fail [1-9]/m.test(text) || /\b[1-9]\d* (?:failed|failing|failures?)\b/i.test(text) || /test result: FAILED|^FAIL(?:ED)?\b/m.test(text)) return "failed";
-  if (/^\s*(?:#|ℹ)\s*fail 0\b/m.test(text) || /\b[1-9]\d* (?:passed|passing)\b/i.test(text) || /test result: ok\.|\b[1-9]\d* examples?, 0 failures|^ok\s+\S+\s+[\d.]+s/m.test(text)) return "passed";
-  return "unknown";
-}
-var before = /^(?:cd|export|source|\.|set|pushd|unset|echo|mkdir|sleep|true)(?:\s|$)/;
-var shellWrites = /^(?:sed\s+(?:-\S+\s+)*-i|perl\s+-\w*i|tee\s+(?!\/dev|\/tmp)|patch\s|apply_patch|git\s+(?:apply|am|merge|rebase|cherry-pick|revert|pull|restore|stash\s+(?:pop|apply)|reset\s+--hard)\b|(?:rm|mv|cp)\s)/;
-var redirects = /(?:^|[^\d&>=<-])>{1,2}\s*(?!&|\/dev\/|\/tmp\/|\/private\/tmp\/|\/var\/folders\/|\$TMPDIR|"?\$\{?TMPDIR)[^\s>&|]/;
-var quoted = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
-function commandWork(command, exit, output2) {
-  if (typeof command !== "string" || !command.trim()) return {};
-  const segments = shellSegments(command), pipefail = /\bpipefail\b/.test(command);
-  const checks = [];
-  segments.forEach((segment, index) => {
-    const found = checkKind(segment.text);
-    if (!found || segments.length === 1 && (exit === 126 || exit === 127)) return;
-    const after = segments.slice(index).map((item) => item.after).filter(Boolean), earlier = segments.slice(0, index);
-    const through = (separator) => separator === "&&" || pipefail && separator === "|";
-    let result = "unknown";
-    if (exit === 0 && after.every(through) && !earlier.some((item) => item.after === "||")) result = "passed";
-    else if (exit !== void 0 && exit !== 0 && exit !== 126 && exit !== 127 && exit < 124 && after.every((separator) => pipefail && separator === "|") && earlier.every((item) => item.after === ";" || item.after === "&&" && before.test(item.text))) result = "failed";
-    if (result === "unknown" && segments.filter((item) => checkKind(item.text)?.kind === found.kind).length === 1) result = summaryResult(found.kind, output2);
-    checks.push({ kind: found.kind, result, ...found.some && { some: true } });
-  });
-  const writes = segments.some(({ text }) => {
-    const plain = text.replace(quoted, '""');
-    return !checkKind(text) && (shellWrites.test(plain.replace(wrappers, "")) || redirects.test(plain));
-  });
-  return { ...checks.length && { checks: checks.slice(0, maxChecks) }, ...writes && { edited: true } };
-}
-var browserTool = (name) => typeof name === "string" && /^mcp__\w*(?:playwright|chrome|browser|puppeteer)/i.test(name);
-function projectFile(root, path, cwd = root) {
-  if (typeof path !== "string" || !path || path.length > 4096) return void 0;
-  let full = isAbsolute2(path) ? path : resolve2(cwd, path);
-  try {
-    full = join7(realpathSync3(dirname2(full)), basename2(full));
-  } catch {
-  }
-  const inside = relative2(root, full);
-  if (!inside || inside === ".." || inside.startsWith(".." + sep2) || isAbsolute2(inside)) return void 0;
-  const file2 = inside.split(sep2).join("/");
-  return file2.startsWith(".git/") ? void 0 : file2;
-}
-var fileId = (projectId, file2) => stableId(["file", projectId, file2]);
-function editWork(projectId, root, paths, cwd = root) {
-  const files = [...new Set(paths.flatMap((path) => projectFile(root, path, cwd) ?? []))];
-  return files.length ? { edits: files.slice(0, maxEdits).map((file2) => fileId(projectId, file2)) } : {};
-}
-function patchFiles(patch) {
-  return typeof patch === "string" ? [...patch.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$/gm)].map((match) => match[1]) : [];
-}
-
-// packages/collector/codex.ts
 function record2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
-}
-var toolName = (value) => typeof value === "string" && /^[a-zA-Z0-9_.:/@+-]{1,200}$/.test(value) ? { tool_name: value } : {};
-function codexWork(input2, projectId, root, outcome) {
-  const command = record2(input2.tool_input).command, response = record2(input2.tool_response);
-  const output2 = [input2.tool_response, response.output, response.stdout].find((value) => typeof value === "string");
-  if (browserTool(input2.tool_name)) return outcome === "failure" ? {} : { checks: [{ kind: "browser", result: "unknown" }] };
-  const patch = input2.tool_name === "apply_patch" || typeof command === "string" && /^\s*apply_patch\b/.test(command);
-  if (patch) {
-    if (outcome === "failure" || !root || typeof output2 === "string" && /verification failed|^Failed to|^error/im.test(output2.slice(0, 400))) return {};
-    return editWork(projectId, root, patchFiles(command), typeof input2.cwd === "string" ? input2.cwd : root);
-  }
-  return input2.tool_name === "Bash" ? commandWork(command, typeof response.exit_code === "number" ? response.exit_code : void 0, output2) : {};
 }
 var CodexAdapter = class {
   provider = "codex";
@@ -21061,7 +20938,7 @@ var CodexAdapter = class {
   normalize(payload, context) {
     const input2 = record2(payload);
     if (typeof input2.session_id !== "string") return [];
-    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop", "PermissionRequest"].includes(String(input2.hook_event_name))) return [];
+    if (typeof input2.agent_id === "string" && !["SubagentStart", "SubagentStop"].includes(String(input2.hook_event_name))) return [];
     const base = { timestamp: context.timestamp, provider: this.provider, sessionId: input2.session_id, projectId: context.projectId, confidence: "observed", schemaVersion: 1 };
     let type;
     let metadata = {};
@@ -21082,10 +20959,6 @@ var CodexAdapter = class {
       case "Interrupt":
         type = "session_interrupted";
         metadata = { turn_id: input2.turn_id };
-        break;
-      case "PermissionRequest":
-        type = "approval_requested";
-        metadata = { asks: "permission", ...toolName(input2.tool_name) };
         break;
       case "Stop":
         type = "turn_completed";
@@ -21108,8 +20981,7 @@ var CodexAdapter = class {
         metadata = { tool_name: input2.tool_name, tool_call_id: input2.tool_use_id, ...type === "tool_started" ? {} : {
           outcome,
           outcome_source: outcomeSource,
-          response_format: typeof input2.tool_response === "string" ? "text" : input2.tool_response && typeof input2.tool_response === "object" && !Array.isArray(input2.tool_response) ? "structured" : "unavailable",
-          ...codexWork(input2, base.projectId, context.root, outcome)
+          response_format: typeof input2.tool_response === "string" ? "text" : input2.tool_response && typeof input2.tool_response === "object" && !Array.isArray(input2.tool_response) ? "structured" : "unavailable"
         } };
         id = stableId([this.provider, base.projectId, base.sessionId, input2.hook_event_name, input2.tool_use_id]);
         break;
@@ -21187,7 +21059,7 @@ var modelId2 = (...values) => values.find(
 );
 var GeminiCliAdapter = class {
   provider = "gemini_cli";
-  integrationVersion = "0.6.50";
+  integrationVersion = "0.6.85";
   capabilities = {
     sessions: "supported",
     tools: "supported",
@@ -21233,15 +21105,6 @@ var GeminiCliAdapter = class {
         id: opaqueId2(p.timestamp, "end") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID7(),
         type: "session_stopped",
         metadata: { reason }
-      })];
-    }
-    if (event === "Notification") {
-      if (p.notification_type !== "ToolPermission") return [];
-      return [normalizeEvent({
-        ...base,
-        id: opaqueId2(p.timestamp, "ask") ? stableId([this.provider, context.projectId, sessionId, event, p.timestamp]) : randomUUID7(),
-        type: "approval_requested",
-        metadata: { asks: "permission" }
       })];
     }
     if (event === "AfterAgent") {
@@ -21307,11 +21170,11 @@ var adapters = new AdapterRegistry().register(new CodexAdapter()).register(new C
 var MAX_QUEUE = 2e3;
 var queueName = /^(?:editor-v1-)?(?:[a-f0-9-]{36}|[a-f0-9]{64})\.json$/;
 function enqueue(dataDir, event, epoch, max = MAX_QUEUE) {
-  const queue = join8(dataDir, "queue");
+  const queue = join7(dataDir, "queue");
   if (existsSync7(queue) && (lstatSync5(queue).isSymbolicLink() || !lstatSync5(queue).isDirectory())) throw new Error("Unsafe queue directory");
   mkdirSync2(queue, { recursive: true, mode: 448 });
   chmodSync4(queue, 448);
-  const path = join8(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
+  const path = join7(queue, `${event.type === "editor_interval" ? "editor-v1-" : ""}${stableId(["queue", event.id])}.json`);
   rejectSymlink(path);
   const key = `${event.projectId}:${event.provider}`;
   if (existsSync7(path)) {
@@ -21330,16 +21193,16 @@ function enqueue(dataDir, event, epoch, max = MAX_QUEUE) {
   return "queued";
 }
 function drainQueue(store, max = 100) {
-  const directory = join8(store.dataDir, "queue");
+  const directory = join7(store.dataDir, "queue");
   const files = coordinated(store.dataDir, () => {
     if (!existsSync7(directory)) return [];
     if (lstatSync5(directory).isSymbolicLink() || !lstatSync5(directory).isDirectory()) throw new Error("Unsafe queue directory");
-    for (const name of readdirSync5(directory).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync3(join8(directory, name));
+    for (const name of readdirSync5(directory).filter((f) => /^(?:editor-v1-)?[a-f0-9-]+\.json\.[a-f0-9-]+\.tmp$/.test(f))) unlinkSync3(join7(directory, name));
     return readdirSync5(directory).filter((f) => queueName.test(f)).sort().slice(0, max);
   });
   let stored = 0, dropped = 0;
   for (const filename of files) {
-    const path = join8(directory, filename);
+    const path = join7(directory, filename);
     let queued;
     coordinated(store.dataDir, () => {
       if (!existsSync7(path)) return;
@@ -21381,14 +21244,14 @@ function drainQueue(store, max = 100) {
 function collectHook(payload, dataDir = defaultDataDir(), provider = "codex") {
   let accepted = 0, duplicates = 0;
   try {
-    if (!existsSync7(join8(dataDir, "ledger.sqlite"))) return { status: "unavailable", count: 0 };
+    if (!existsSync7(join7(dataDir, "ledger.sqlite"))) return { status: "unavailable", count: 0 };
     privateDirectory(dataDir);
     const adapter = adapters.get(provider);
     const cwd = adapter.projectDirectory(payload);
     const root = cwd ? gitRoot(cwd) : void 0;
     const status = coordinated(dataDir, () => {
-      for (const suffix of ["", "-wal", "-shm"]) rejectSymlink(join8(dataDir, "ledger.sqlite") + suffix);
-      const db = new DatabaseSync3(join8(dataDir, "ledger.sqlite"), { readOnly: true });
+      for (const suffix of ["", "-wal", "-shm"]) rejectSymlink(join7(dataDir, "ledger.sqlite") + suffix);
+      const db = new DatabaseSync3(join7(dataDir, "ledger.sqlite"), { readOnly: true });
       try {
         db.exec("PRAGMA busy_timeout=40");
         if (Number(db.prepare("PRAGMA user_version").get().user_version) !== 2) return "upgrade_required";

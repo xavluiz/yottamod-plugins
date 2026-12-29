@@ -1,0 +1,23 @@
+{
+  "name": "yottamod",
+  "displayName": "YottaMod",
+  "version": "0.6.51",
+  "description": "Your AI. Under control. Ask about AI spend, usage, verified outcomes and unfinished work in the YottaMod project you have open, read from the data on your computer.",
+  "homepage": "https://yottamod.com/",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "yottamod"
+  ],
+  "logo": "./assets/logo.png",
+  "mcpServers": {
+    "yottamod": {
+      "command": "node",
+      "args": [
+        "${CURSOR_PLUGIN_ROOT}/server/server.mjs",
+        "--here",
+        "--host",
+        "cursor"
+      ]
+    }
+  }
+}

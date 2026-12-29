@@ -1,6 +1,6 @@
 ---
 name: yottamod
-description: Show your AI usage, spend and efficiency from YottaMod: tokens by agent and model, spend this month with a forecast, cache hit rate, reported charges and estimates kept apart. Main entry point for $yottamod, $yottamod usage [today|yesterday|week|month], $yottamod spend [today|yesterday|week|month], $yottamod weekly, $yottamod dashboard [spend] and $yottamod chat.
+description: "Show your AI usage, spend and efficiency from YottaMod: tokens by agent and model, spend this month with a forecast, cache hit rate, reported charges and estimates kept apart. Main entry point for $yottamod, $yottamod usage [today|yesterday|week|month], $yottamod spend [today|yesterday|week|month], $yottamod weekly, $yottamod dashboard [spend] and $yottamod chat."
 ---
 
 For `$yottamod dashboard`, `$yottamod dashboard spend` or `$yottamod chat`, run the
