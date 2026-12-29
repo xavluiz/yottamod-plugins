@@ -12,7 +12,7 @@
       "displayName": "YottaMod",
       "source": "./grok",
       "description": "Your AI. Under control. Ask about AI spend, usage, verified outcomes and unfinished work in the YottaMod project you have open, read from the data on your computer.",
-      "version": "0.6.51"
+      "version": "0.6.52"
     }
   ]
 }

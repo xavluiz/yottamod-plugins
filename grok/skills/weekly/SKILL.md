@@ -4,6 +4,10 @@ description: "Review this week, Monday through now, in the project you have open
 disable-model-invocation: true
 ---
 
+If the YottaMod tools take a `folder`, pass the absolute path of the folder this
+chat is working in on every call. If a tool says that folder isn't tracked, tell
+the user what it says and don't try other folders.
+
 Use `get_development_summary`, `get_usage_summary`, `get_spend_summary`,
 `get_recent_accomplishments`, `get_unfinished_work` and
 `get_project_decisions` from the YottaMod MCP server, for Monday 00:00 local

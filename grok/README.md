@@ -20,7 +20,9 @@ already listed there, you don't need to add it again.
 - `/yottamod:weekly`: this week's review, Monday through now.
 
 There is nothing to configure: the plugin reads the tracked project Grok was
-started in, and never an untracked folder. It reads activity, reported usage,
+started in, and never an untracked folder. The desktop app doesn't say which
+folder is open, so there Grok passes the chat's folder and YottaMod answers only
+if you track that project. It reads activity, reported usage,
 project decisions, verified outcomes and open work for that one project.
 YottaMod does not read Grok Build's own usage yet.
 

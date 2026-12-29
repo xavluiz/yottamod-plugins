@@ -4,6 +4,10 @@ description: "Show this month's AI spend in the project you have open, with a mo
 disable-model-invocation: true
 ---
 
+If the YottaMod tools take a `folder`, pass the absolute path of the folder this
+chat is working in on every call. If a tool says that folder isn't tracked, tell
+the user what it says and don't try other folders.
+
 Use `get_spend_summary` and `get_efficiency_summary` from the YottaMod MCP
 server. Default to this month so far unless the user names another window.
 
